@@ -64,6 +64,8 @@ Apple Foundation Models was also tested on intentionally incorrect input after w
 
 These checks verify that Local Polish now runs the selected LLM for Default mode after warmup. The deterministic cleanup remains the immediate first-run fallback while the model warms.
 
+Apple requests are bounded to one second during normal dictation. If macOS throttles the on-device model, for example at very low battery or under heavy system load, Ground Control cools the helper down and falls back to the installed fast local model or deterministic cleanup instead of blocking the paste path.
+
 ## Recommendation
 
 Use Apple Foundation Models as the default Local Polish engine on eligible Macs because it is built into macOS, downloads nothing, and corrected all deliberate mistake tests. Keep Qwen2.5 0.5B MLX as the recommended speed choice for users who prefer minimum latency. The benchmark does not justify claiming Apple is faster; the choice is about native integration and zero download.
