@@ -5616,9 +5616,9 @@
     "semantic_hash": ""
   },
   "backend/tests/unit/test_apple_polish.py": {
-    "mtime": 1798577452.3904147,
-    "seen": 1798579568.003368,
-    "ast_hash": "8917598d2757e34b338abf732bc1bc87",
+    "mtime": 1798587922.7870586,
+    "seen": 1798587940.539916,
+    "ast_hash": "ac5bc10352227126adb797825c2d9548",
     "semantic_hash": ""
   },
   "backend/tests/unit/test_benchmark_script.py": {
@@ -5715,6 +5715,12 @@
     "mtime": 1798580832.5332103,
     "seen": 1798584277.589932,
     "ast_hash": "297d28b86114e1efe1e9200b04c91612",
+    "semantic_hash": ""
+  },
+  "apps/desktop/src/vite-env.d.ts": {
+    "mtime": 1794753966.0,
+    "seen": 1798587940.539762,
+    "ast_hash": "0352474ba2918efe13895edbc3780d94",
     "semantic_hash": ""
   },
   "landing-page/package-lock.json": {

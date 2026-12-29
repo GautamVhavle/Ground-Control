@@ -43,11 +43,27 @@ def test_status_parses_native_helper_contract(tmp_path: Path) -> None:
     assert status.reason == "available"
 
 
-def test_missing_helper_reports_unavailable_without_raising(tmp_path: Path) -> None:
+def test_missing_helper_reports_unavailable_without_raising(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(_apple, "_macos_major_version", lambda: 26)
     status = _apple.get_apple_foundation_status(tmp_path / "missing")
 
     assert status.model_available is False
     assert status.reason == "helper_missing"
+
+
+def test_older_macos_reports_os_too_old(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(_apple, "_macos_major_version", lambda: 15)
+    status = _apple.get_apple_foundation_status(tmp_path / "missing")
+
+    assert status.model_available is False
+    assert status.os_supported is False
+    assert status.reason == "os_too_old"
 
 
 def test_persistent_helper_rewrites_text_and_ignores_default_model_work(tmp_path: Path) -> None:
