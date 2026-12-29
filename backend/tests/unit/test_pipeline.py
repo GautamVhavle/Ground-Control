@@ -371,6 +371,27 @@ class TestPipelineClipboardStage:
         assert result is not None
         assert result.pasted is False
 
+    def test_macos_shell_defers_paste_to_the_app_process(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import sys as _sys
+        import unittest.mock as _mock
+
+        monkeypatch.setattr(_sys, "platform", "darwin")
+        monkeypatch.setenv("GROUNDCONTROL_NATIVE_PASTE", "1")
+        pipeline = _make_pipeline()
+        paste_mock = _mock.MagicMock()
+
+        with _mock.patch("groundcontrol.system.clipboard.copy_text"):
+            with _mock.patch("groundcontrol.system.clipboard.paste_text", paste_mock):
+                result = pipeline.run(_make_audio_buffer(), auto_paste=True)  # type: ignore[union-attr]
+
+        assert result is not None
+        assert result.copied_to_clipboard is True
+        assert result.pasted is False
+        assert result.paste_deferred is True
+        paste_mock.assert_not_called()
+
     def test_auto_paste_restores_previous_clipboard_when_enabled(self) -> None:
         from unittest.mock import MagicMock, patch
 

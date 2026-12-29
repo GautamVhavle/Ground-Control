@@ -672,6 +672,8 @@ export interface PipelineResultPayload {
   total_latency_seconds: number;
   copied_to_clipboard: boolean;
   pasted: boolean;
+  /** True when the Tauri shell must send Command+V after receiving this event. */
+  paste_deferred?: boolean;
   /** Label of the context captured at record start (e.g. "screenshot"), if any. */
   context_summary?: string | null;
   /** `"voice_agent"` when the transcript is a question for the Voice Agent, else null. */

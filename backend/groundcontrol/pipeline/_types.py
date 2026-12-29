@@ -69,6 +69,7 @@ class PipelineResult:
         latency: Per-stage latency breakdown; ``latency.transcription_seconds`` is the STT time.
         copied_to_clipboard: ``True`` if the text was successfully placed on the clipboard.
         pasted: ``True`` if a Ctrl+V keystroke was sent after copying.
+        paste_deferred: ``True`` when the desktop shell will send the paste keystroke.
         context_summary: Short label of the captured context (``"screenshot"``), or ``None``.
         handled_by: ``"clipboard"`` for normal runs; ``"voice_agent"`` when the transcript is a
             question for the Voice Agent (no LLM stage, nothing copied or pasted).
@@ -86,6 +87,7 @@ class PipelineResult:
     latency: PipelineStageLatency = field(default_factory=PipelineStageLatency)
     copied_to_clipboard: bool = False
     pasted: bool = False
+    paste_deferred: bool = False
     context_summary: str | None = None
     handled_by: str = "clipboard"
 

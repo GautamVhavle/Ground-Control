@@ -12,6 +12,8 @@ pipeline session hands to the agent. Nothing is copied or pasted.
 
 from __future__ import annotations
 
+import os
+import sys
 import threading
 import time
 from typing import TYPE_CHECKING, Final
@@ -415,6 +417,7 @@ class DefaultTranscriptionPipeline:
         clipboard_start = time.perf_counter()
         copied = False
         pasted = False
+        deferred_paste = False
         try:
             from groundcontrol.system.clipboard import (
                 copy_text,
@@ -432,17 +435,27 @@ class DefaultTranscriptionPipeline:
             copy_text(final_text)
             copied = True
 
-            if auto_paste and not suppress_paste:
+            native_shell_paste = (
+                auto_paste
+                and not suppress_paste
+                and sys.platform == "darwin"
+                and os.environ.get("GROUNDCONTROL_NATIVE_PASTE") == "1"
+            )
+            if native_shell_paste:
+                # The transcript is on NSPasteboard. The Tauri process owns the app's
+                # Accessibility grant and sends Command+V as soon as it receives the result.
+                deferred_paste = True
+            elif auto_paste and not suppress_paste:
                 paste_text(delay_seconds=self._paste_delay_ms / 1000)
                 pasted = True
-                if snapshot is not None:
-                    timer = threading.Timer(
-                        0.18,
-                        _restore_clipboard_snapshot,
-                        args=(snapshot, final_text),
-                    )
-                    timer.daemon = True
-                    timer.start()
+            if snapshot is not None and (pasted or deferred_paste):
+                timer = threading.Timer(
+                    0.32 if deferred_paste else 0.18,
+                    _restore_clipboard_snapshot,
+                    args=(snapshot, final_text),
+                )
+                timer.daemon = True
+                timer.start()
         except Exception as exc:
             logger.warning("Clipboard operation failed", error=str(exc))
         finally:
@@ -475,6 +488,7 @@ class DefaultTranscriptionPipeline:
             latency=latency,
             copied_to_clipboard=copied,
             pasted=pasted,
+            paste_deferred=deferred_paste,
             context_summary=context_summary,
         )
 

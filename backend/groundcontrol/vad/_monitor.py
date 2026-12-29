@@ -2,7 +2,7 @@
 
 Subscribes to raw audio chunks from an :class:`~groundcontrol.audio.AudioCaptureEngine`.
 The chunk callback runs on the PortAudio thread and only enqueues a copy of the
-audio; a ``vad-monitor`` worker thread ticks at ~10 Hz, resamples a rolling window to
+audio; a ``vad-monitor`` worker thread ticks at ~20 Hz, resamples a rolling window to
 16 kHz, runs the :class:`VoiceActivityDetector` over it and fires a throttled result
 callback with the speech probability.
 """
@@ -33,8 +33,8 @@ _VAD_SAMPLE_RATE: Final = 16_000  # Silero VAD expected sample rate
 _WINDOW_SAMPLES: Final = _VAD_CHUNK_SIZE * 8  # ~256 ms of 16 kHz audio given to the model
 _METER_WINDOWS: Final = 4  # the meter reports the max over this many trailing windows
 _QUEUE_MAXLEN: Final = 64  # ~2 s of chunks; the oldest are dropped if the worker stalls
-_TICK_INTERVAL_S: Final = 0.1
-_HEARTBEAT_INTERVAL_S: Final = 0.5
+_TICK_INTERVAL_S: Final = 0.05
+_HEARTBEAT_INTERVAL_S: Final = 0.1
 _MIN_DELTA: Final = 0.02
 _JOIN_TIMEOUT_S: Final = 1.0
 _ERROR_LOG_INTERVAL_S: Final = 1.0
@@ -49,7 +49,7 @@ class VadMonitor:
     The *result_callback* receives the speech probability (0.0-1.0).  It is called
     from the ``vad-monitor`` worker thread, only when the value moved by at least
     *min_delta* since the last call or *heartbeat_interval_s* elapsed, so it fires
-    at most ~10 times per second.
+    at most ~20 times per second.
 
     Args:
         vad: A loaded (or loadable) :class:`VoiceActivityDetector`.

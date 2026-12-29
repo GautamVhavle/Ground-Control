@@ -5,6 +5,7 @@ mod permissions;
 mod hotkeys;
 mod sidecar;
 pub mod updater;
+mod native_paste;
 
 use std::io::{BufRead, BufReader};
 use std::path::PathBuf;
@@ -153,7 +154,10 @@ fn spawn_backend_process() -> Result<(Child, ChildStdout), String> {
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
     #[cfg(target_os = "macos")]
-    command.env("GROUNDCONTROL_NATIVE_HOTKEYS", "1");
+    {
+        command.env("GROUNDCONTROL_NATIVE_HOTKEYS", "1");
+        command.env("GROUNDCONTROL_NATIVE_PASTE", "1");
+    }
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -965,6 +969,7 @@ pub fn run() {
             updater::download_update,
             updater::install_update,
             updater::open_release_page,
+            native_paste::paste_clipboard,
         ]);
 
     // macOS gets the standard application menu (About, Edit, Window, Quit and the

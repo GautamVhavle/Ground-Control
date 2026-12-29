@@ -12,6 +12,19 @@ import { notify } from "@/stores/notifications";
 import { useRecordingStore } from "@/stores/recording";
 import type { SettingsResponse, WebSocketMessage } from "@/types/api";
 
+/** Whether a completed transcript must be pasted by the native Tauri process. */
+export function shouldRequestNativePaste(
+  type: WebSocketMessage["type"],
+  payload: WebSocketMessage["payload"],
+  tauriAvailable: boolean = isTauri(),
+): boolean {
+  return (
+    tauriAvailable &&
+    type === "transcription_result" &&
+    payload.paste_deferred === true
+  );
+}
+
 /** Keep the tray, hotkeys and recording controls synchronized across navigation. */
 export function useDesktopEvents(settings: SettingsResponse | undefined) {
   const llmEnabled = settings?.llm.enabled;
@@ -46,6 +59,14 @@ export function useDesktopEvents(settings: SettingsResponse | undefined) {
     } else if (type === "pipeline_started") {
       useRecordingStore.setState({ isProcessing: true });
     } else if (type === "transcription_result" || type === "pipeline_skipped" || type === "error") {
+      if (shouldRequestNativePaste(type, payload)) {
+        void invoke<void>("paste_clipboard").catch((err: unknown) => {
+          notify.error(
+            "Could not paste the transcript",
+            err instanceof Error ? err.message : String(err),
+          );
+        });
+      }
       useRecordingStore.setState({ isProcessing: false });
       if (type === "error")
         notify.error(
