@@ -431,7 +431,9 @@ class CorrectionRuntime:
         cfg = get_settings().corrections
         if not cfg.enabled:
             return None
+        apple_attempted = False
         if cfg.provider == "apple" and self.apple_status().available:
+            apple_attempted = True
             try:
                 service = self._ensure_apple_service()
                 if not service.is_ready:
@@ -450,13 +452,12 @@ class CorrectionRuntime:
                     return result
             except Exception as exc:
                 logger.warning(
-                    "Apple Foundation Models unavailable - using deterministic cleanup",
+                    "Apple Foundation Models was unavailable or slow - trying fast fallback",
                     error=str(exc),
                 )
-            return fast_default_polish(text)
         info = self.resolve_model()
         if info is None:
-            return None
+            return fast_default_polish(text) if apple_attempted else None
         kind = _service_kind(info)
         if kind is None:
             return None

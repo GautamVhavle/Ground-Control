@@ -25,7 +25,8 @@ from groundcontrol.corrections._prompts import (
 )
 
 _STATUS_TIMEOUT_S: Final = 2.0
-_REQUEST_TIMEOUT_S: Final = 20.0
+_REQUEST_TIMEOUT_S: Final = 1.0
+_WARMUP_TIMEOUT_S: Final = 20.0
 _APPLE_MODEL_ID: Final = "apple-foundation-models"
 _APPLE_MODEL_NAME: Final = "Apple Foundation Models"
 
@@ -149,6 +150,7 @@ class AppleFoundationCorrectionService:
         self._process: subprocess.Popen[str] | None = None
         self._request_id = 0
         self._ready = False
+        self._slow_until = 0.0
         self._lock = threading.Lock()
 
     @property
@@ -171,6 +173,7 @@ class AppleFoundationCorrectionService:
                 prompt="OK",
                 temperature=0.0,
                 max_tokens=1,
+                timeout=_WARMUP_TIMEOUT_S,
             )
             self._ready = True
 
@@ -238,6 +241,8 @@ class AppleFoundationCorrectionService:
                 process.kill()
 
     def _ensure_process_locked(self) -> None:
+        if time.monotonic() < self._slow_until:
+            raise RuntimeError("Apple Foundation Models is cooling down after a slow request")
         if self._process is not None and self._process.poll() is None:
             return
         if self._helper is None or not self._helper.is_file():
@@ -258,7 +263,13 @@ class AppleFoundationCorrectionService:
         self._ready = False
 
     def _request_locked(
-        self, *, instructions: str, prompt: str, temperature: float, max_tokens: int
+        self,
+        *,
+        instructions: str,
+        prompt: str,
+        temperature: float,
+        max_tokens: int,
+        timeout: float = _REQUEST_TIMEOUT_S,
     ) -> str:
         process = self._process
         if process is None or process.stdin is None or process.stdout is None:
@@ -278,9 +289,10 @@ class AppleFoundationCorrectionService:
         selector = selectors.DefaultSelector()
         selector.register(process.stdout, selectors.EVENT_READ)
         try:
-            events = selector.select(_REQUEST_TIMEOUT_S)
+            events = selector.select(timeout)
             if not events:
                 self._stop_process_locked()
+                self._slow_until = time.monotonic() + 60.0
                 raise TimeoutError("Apple Foundation Models timed out")
             line = process.stdout.readline()
         finally:
