@@ -10,6 +10,11 @@ from typing import TYPE_CHECKING, Any
 
 from loguru import logger
 
+from groundcontrol.corrections._apple import (
+    AppleFoundationCorrectionService,
+    AppleFoundationStatus,
+    get_apple_foundation_status,
+)
 from groundcontrol.corrections._prompts import (
     build_messages,
     fast_default_polish,
@@ -355,8 +360,16 @@ class CorrectionRuntime:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._service: LocalCorrectionService | MlxCorrectionService | None = None
+        self._apple_service: AppleFoundationCorrectionService | None = None
+        self._apple_status: AppleFoundationStatus | None = None
         self._signature: tuple[str, int, int, str] | None = None
         self._warming = False
+
+    def apple_status(self, *, refresh: bool = False) -> AppleFoundationStatus:
+        """Return cached Apple Foundation Models eligibility for this runtime."""
+        if self._apple_status is None or refresh:
+            self._apple_status = get_apple_foundation_status()
+        return self._apple_status
 
     def resolve_model(self) -> ModelInfo | None:
         """Return the configured (or default) installed correction model, if any."""
@@ -381,6 +394,8 @@ class CorrectionRuntime:
 
     def is_ready(self) -> bool:
         """Whether a correction model is currently loaded in memory."""
+        if self._apple_service is not None and self._apple_service.is_ready:
+            return True
         service = self._service
         return service is not None and service.is_ready
 
@@ -389,6 +404,9 @@ class CorrectionRuntime:
         from groundcontrol.config.settings import get_settings
 
         if not get_settings().corrections.enabled:
+            return
+        if get_settings().corrections.provider == "apple" and self.apple_status().available:
+            self._ensure_apple_service().warm_up()
             return
         info = self.resolve_model()
         if info is None:
@@ -419,6 +437,31 @@ class CorrectionRuntime:
         cfg = get_settings().corrections
         if not cfg.enabled:
             return None
+        if cfg.provider == "apple" and self.apple_status().available:
+            if mode_id == "default":
+                return fast_default_polish(text)
+            try:
+                service = self._ensure_apple_service()
+                if not service.is_ready:
+                    self._start_background_warm()
+                    if not allow_load:
+                        return fast_default_polish(text)
+                    service.load()
+                result = service.correct(
+                    text,
+                    mode_id=mode_id,
+                    mode_prompt=mode_prompt,
+                    temperature=cfg.temperature,
+                    max_tokens=cfg.max_tokens,
+                )
+                if result is not None:
+                    return result
+            except Exception as exc:
+                logger.warning(
+                    "Apple Foundation Models unavailable - using deterministic cleanup",
+                    error=str(exc),
+                )
+            return fast_default_polish(text)
         info = self.resolve_model()
         if info is None:
             return None
@@ -458,7 +501,11 @@ class CorrectionRuntime:
         with self._lock:
             if self._service is not None:
                 self._service.shutdown()
+            if self._apple_service is not None:
+                self._apple_service.shutdown()
             self._service = None
+            self._apple_service = None
+            self._apple_status = None
             self._signature = None
             self._warming = False
 
@@ -476,6 +523,12 @@ class CorrectionRuntime:
                     self._warming = False
 
         threading.Thread(target=_warm, daemon=True, name="correction-warmup").start()
+
+    def _ensure_apple_service(self) -> AppleFoundationCorrectionService:
+        with self._lock:
+            if self._apple_service is None:
+                self._apple_service = AppleFoundationCorrectionService()
+            return self._apple_service
 
     def _ensure_service(
         self, info: ModelInfo, kind: str

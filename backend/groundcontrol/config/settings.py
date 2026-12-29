@@ -304,6 +304,10 @@ class CorrectionSettings(BaseModel):
         default=True,
         description="Polish text with the on-device correction model when it is installed",
     )
+    provider: Literal["auto", "mlx", "gguf", "apple"] = Field(
+        default="auto",
+        description="Polishing runtime; apple opts into Apple Foundation Models on eligible Macs",
+    )
     model_id: str | None = Field(
         default=None,
         description=("Correction model id to use; None selects the installed default model first"),

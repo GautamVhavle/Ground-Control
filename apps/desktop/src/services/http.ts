@@ -3,6 +3,7 @@
  */
 
 import {
+  type AppleFoundationStatusResponse,
   type AgentResultResponse,
   type AgentStatus,
   type AgentTurnAcceptedResponse,
@@ -419,6 +420,16 @@ export function fetchCorrectionStatus(
   baseUrl: string = DEFAULT_BACKEND_URL,
 ): Promise<CorrectionStatusResponse> {
   return request<CorrectionStatusResponse>(`${baseUrl}/api/corrections/status`);
+}
+
+export function fetchAppleFoundationStatus(
+  refresh = false,
+  baseUrl: string = DEFAULT_BACKEND_URL,
+): Promise<AppleFoundationStatusResponse> {
+  const query = refresh ? "?refresh=true" : "";
+  return request<AppleFoundationStatusResponse>(
+    `${baseUrl}/api/corrections/apple/status${query}`,
+  );
 }
 
 export function processCorrection(

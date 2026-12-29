@@ -18,11 +18,23 @@ class CorrectionStatusResponse(BaseModel):
     """Current Local Polish state for the dashboard and Transformations page."""
 
     enabled: bool
+    provider: str = "auto"
     model_id: str | None = None
     model_name: str | None = None
     installed: bool = False
     ready: bool = False
     size_bytes: int = 0
+
+
+class AppleFoundationStatusResponse(BaseModel):
+    """Apple Foundation Models eligibility on this Mac."""
+
+    platform_supported: bool
+    os_supported: bool
+    framework_available: bool
+    model_available: bool
+    reason: str
+    recommended_fallback: str
 
 
 class CorrectionProcessRequest(BaseModel):
@@ -43,9 +55,20 @@ class CorrectionProcessResponse(BaseModel):
 def _response_model() -> CorrectionStatusResponse:
     cfg = get_settings().corrections
     runtime = get_correction_runtime()
+    if cfg.provider == "apple" and runtime.apple_status().available:
+        return CorrectionStatusResponse(
+            enabled=cfg.enabled,
+            provider=cfg.provider,
+            model_id="apple-foundation-models",
+            model_name="Apple Foundation Models",
+            installed=True,
+            ready=runtime.is_ready(),
+            size_bytes=0,
+        )
     info = runtime.resolve_model()
     return CorrectionStatusResponse(
         enabled=cfg.enabled,
+        provider=cfg.provider,
         model_id=info.id if info is not None else cfg.model_id,
         model_name=info.name if info is not None else None,
         installed=info is not None,
@@ -64,6 +87,24 @@ async def correction_status() -> CorrectionStatusResponse:
     return _response_model()
 
 
+@router.get(
+    "/apple/status",
+    response_model=AppleFoundationStatusResponse,
+    summary="Apple Foundation Models eligibility",
+)
+async def apple_foundation_status(refresh: bool = False) -> AppleFoundationStatusResponse:
+    """Report whether the macOS 26 Apple model can run on this Mac."""
+    status = get_correction_runtime().apple_status(refresh=refresh)
+    return AppleFoundationStatusResponse(
+        platform_supported=status.platform_supported,
+        os_supported=status.os_supported,
+        framework_available=status.framework_available,
+        model_available=status.model_available,
+        reason=status.reason,
+        recommended_fallback=status.recommended_fallback,
+    )
+
+
 @router.post(
     "/process",
     response_model=CorrectionProcessResponse,
@@ -80,7 +121,8 @@ async def process_text(body: CorrectionProcessRequest) -> CorrectionProcessRespo
             detail="Ask AI and Voice Agent use the general LLM, not Local Polish",
         )
     runtime = get_correction_runtime()
-    if runtime.resolve_model() is None:
+    apple_selected = cfg.corrections.provider == "apple" and runtime.apple_status().available
+    if runtime.resolve_model() is None and not apple_selected:
         raise HTTPException(
             status_code=409,
             detail="No Local Polish model is downloaded. Download one on the Models page.",

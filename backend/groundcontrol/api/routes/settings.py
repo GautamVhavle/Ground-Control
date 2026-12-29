@@ -167,7 +167,9 @@ async def patch_settings_endpoint(
     # disabling, and thread-count changes unload the loaded GGUF so memory is released
     # (and the next run reloads with the new model/threads).
     _corrections_changed = body.corrections is not None and (
-        "model_id" in body.corrections or body.corrections.get("enabled") is False
+        "model_id" in body.corrections
+        or "provider" in body.corrections
+        or body.corrections.get("enabled") is False
     )
     _threads_changed = body.advanced is not None and bool(
         {"cpu_threads", "gpu_enabled"} & body.advanced.keys()
@@ -180,14 +182,13 @@ async def patch_settings_endpoint(
         from groundcontrol.corrections import get_correction_runtime
 
         runtime = get_correction_runtime()
-        if runtime.resolve_model() is not None:
-            import threading
+        import threading
 
-            threading.Thread(
-                target=runtime.warm_up,
-                daemon=True,
-                name="correction-enable-warm",
-            ).start()
+        threading.Thread(
+            target=runtime.warm_up,
+            daemon=True,
+            name="correction-enable-warm",
+        ).start()
 
     # Warn once if the new language is not supported by the already-loaded model.
     if body.speech is not None and "language" in body.speech:

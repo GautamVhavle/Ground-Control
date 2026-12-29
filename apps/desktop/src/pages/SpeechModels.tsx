@@ -30,6 +30,7 @@ import { useSpeechStatus } from "@/hooks/useSpeechStatus";
 import {
   deleteModel,
   downloadModel,
+  fetchAppleFoundationStatus,
   fetchCorrectionStatus,
   fetchDiskUsage,
   fetchDownloads,
@@ -44,6 +45,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { PageShell } from "@/components/layout/PageShell";
 import { LanguageSupportWarning } from "@/components/speech/LanguageSupportWarning";
 import { cn } from "@/lib/utils";
 import { summarizeModelDownloads } from "@/lib/modelDownloads";
@@ -110,6 +113,11 @@ export function SpeechModels(): React.JSX.Element {
   const { data: correctionStatus } = useQuery({
     queryKey: ["correction-status", backendUrl],
     queryFn: () => fetchCorrectionStatus(backendUrl),
+  });
+  const { data: appleStatus } = useQuery({
+    queryKey: ["apple-foundation-status", backendUrl],
+    queryFn: () => fetchAppleFoundationStatus(false, backendUrl),
+    staleTime: 60_000,
   });
   const { data: diskUsage } = useQuery({
     queryKey: ["disk-usage", backendUrl],
@@ -201,7 +209,7 @@ export function SpeechModels(): React.JSX.Element {
   const selectMutation = useMutation({
     mutationFn: (model: ModelInfoResponse) => {
       if (model.engine === "correction") {
-        return patchSettings({ corrections: { model_id: model.id } }, backendUrl);
+        return patchSettings({ corrections: { model_id: model.id, provider: "auto" } }, backendUrl);
       }
       return patchSettings(
         { llm: { provider: "llama_cpp", active_model_id: model.path } },
@@ -215,6 +223,23 @@ export function SpeechModels(): React.JSX.Element {
       notify.success("Model selected", "Ground Control will use it for the next request");
     },
     onError: (err: Error) => notify.error("Could not select model", err.message),
+  });
+
+  const appleMutation = useMutation({
+    mutationFn: (provider: "apple" | "auto") =>
+      patchSettings({ corrections: { provider } }, backendUrl),
+    onSuccess: (_settings, provider) => {
+      void queryClient.invalidateQueries({ queryKey: ["settings", backendUrl] });
+      void queryClient.invalidateQueries({ queryKey: ["correction-status", backendUrl] });
+      void queryClient.invalidateQueries({ queryKey: ["apple-foundation-status", backendUrl] });
+      notify.success(
+        provider === "apple" ? "Apple Foundation Models selected" : "Qwen Local Polish selected",
+        provider === "apple"
+          ? "Apple Intelligence will run local rewrites on eligible Macs"
+          : "Ground Control will use your installed Qwen model",
+      );
+    },
+    onError: (err: Error) => notify.error("Could not select the polish engine", err.message),
   });
 
   const engineBusy =
@@ -449,27 +474,84 @@ export function SpeechModels(): React.JSX.Element {
     title: string,
     description: string | null,
     items: ModelInfoResponse[],
+    leading?: React.ReactNode,
   ): React.JSX.Element | null =>
-    items.length === 0 ? null : (
+    items.length === 0 && !leading ? null : (
       <section aria-labelledby={id}>
         <div className="mb-1.5 flex items-baseline gap-2 px-1">
           <h2 id={id} className="section-label !mb-0">{title}</h2>
           {description && <p className="text-[10.5px] text-zinc-500">{description}</p>}
         </div>
-        <div className="settings-group">{items.map(renderModelRow)}</div>
+        <div className="settings-group">{leading}{items.map(renderModelRow)}</div>
       </section>
     );
 
-  return (
-    <div className="mx-auto flex w-full max-w-[900px] flex-col gap-5 py-4">
-      <header className="flex items-center justify-between gap-4 px-1">
-        <div>
-          <h1 className="text-[22px] font-semibold tracking-[-0.025em]">Models</h1>
-          <p className="mt-0.5 text-[13px] text-muted-foreground">
-            Download only what you use. Nothing ships inside the app.
-          </p>
+  const appleReason = (() => {
+    switch (appleStatus?.reason) {
+      case "available":
+        return "Eligible on this Mac. Runs Apple's on-device model without a download.";
+      case "os_too_old":
+        return "Requires macOS 26 or later.";
+      case "apple_intelligence_disabled":
+        return "Turn on Apple Intelligence in System Settings to use this model.";
+      case "model_not_ready":
+        return "Apple Intelligence is still preparing its on-device model.";
+      case "device_not_eligible":
+        return "This Mac does not support Apple Intelligence.";
+      case "helper_missing":
+        return "This build does not include the native Apple model helper.";
+      default:
+        return "Apple Foundation Models is unavailable on this Mac.";
+    }
+  })();
+  const appleInUse =
+    correctionStatus?.provider === "apple" && correctionStatus.model_id === "apple-foundation-models";
+  const appleAvailable = appleStatus?.model_available === true;
+  const appleRow = appleStatus ? (
+    <div
+      className={cn("settings-row !items-start", appleInUse && "bg-[#0A84FF]/[0.045]")}
+      data-active={appleInUse ? "true" : "false"}
+    >
+      <span className="settings-icon mt-0.5" data-tone={appleInUse ? "accent" : undefined} aria-hidden>
+        <Sparkles className="h-[15px] w-[15px]" strokeWidth={1.8} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <h3 className="settings-title">Apple Foundation Models</h3>
+          {appleAvailable ? <BadgePill tone="green">Eligible on this Mac</BadgePill> : <BadgePill>Unavailable</BadgePill>}
+          {appleInUse && <BadgePill tone="blue">In use</BadgePill>}
+          {appleAvailable && <BadgePill>0 MB download</BadgePill>}
         </div>
-        <div className="flex items-center gap-2">
+        <p className="settings-description">{appleReason}</p>
+        {!appleAvailable && appleStatus.recommended_fallback && (
+          <p className="mt-1 text-[10.5px] text-zinc-500">
+            Keep using {appleStatus.recommended_fallback} for Local Polish.
+          </p>
+        )}
+      </div>
+      {appleAvailable && (
+        <Button
+          size="sm"
+          variant={appleInUse ? "outline" : "default"}
+          onClick={() => appleMutation.mutate(appleInUse ? "auto" : "apple")}
+          disabled={appleMutation.isPending}
+          aria-label={appleInUse ? "Switch back to Qwen" : "Try Apple Foundation Models"}
+          className="h-7 rounded-md px-2.5 text-[11px]"
+        >
+          {appleMutation.isPending && <Spinner size={11} aria-hidden />}
+          {appleInUse ? "Use Qwen instead" : "Try Apple model"}
+        </Button>
+      )}
+    </div>
+  ) : null;
+
+  return (
+    <PageShell>
+      <PageHeader
+        title="Models"
+        description="Download only what you use. Nothing ships inside the app."
+        actions={
+          <>
           {diskUsage && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.045] px-2.5 py-1 text-[11px] tabular-nums text-zinc-400">
               <HardDrive className="h-3 w-3" aria-hidden />
@@ -492,8 +574,9 @@ export function SpeechModels(): React.JSX.Element {
             <Upload className="h-3.5 w-3.5" aria-hidden />
             Import model
           </Button>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       {engines.length > 0 && (
         <section aria-labelledby="engines-heading">
@@ -590,7 +673,7 @@ export function SpeechModels(): React.JSX.Element {
           <Spinner size={18} />
           Loading models…
         </div>
-      ) : speechModels.length === 0 && correctionModels.length === 0 && voiceModels.length === 0 && llmModels.length === 0 ? (
+      ) : speechModels.length === 0 && correctionModels.length === 0 && voiceModels.length === 0 && llmModels.length === 0 && !appleStatus ? (
         <div className="flex flex-col items-center gap-3 py-16 text-center">
           <Cpu className="h-9 w-9 text-zinc-600" />
           <p className="text-sm text-muted-foreground">No speech models found</p>
@@ -598,11 +681,11 @@ export function SpeechModels(): React.JSX.Element {
       ) : (
         <div className="flex flex-col gap-5">
           {renderSection("speech-recognition-heading", "SPEECH RECOGNITION", null, speechModels)}
-          {renderSection("local-polish-heading", "LOCAL POLISH", "Private grammar and tone", correctionModels)}
+          {renderSection("local-polish-heading", "LOCAL POLISH", "Private grammar and tone", correctionModels, appleRow)}
           {renderSection("local-language-heading", "LOCAL LANGUAGE", "Imported GGUF models for llama.cpp", llmModels)}
           {renderSection("voice-models-heading", "Voice", "Reads Voice Agent answers aloud", voiceModels)}
         </div>
       )}
-    </div>
+    </PageShell>
   );
 }

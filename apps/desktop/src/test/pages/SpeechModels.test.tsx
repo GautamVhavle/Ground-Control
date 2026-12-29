@@ -9,6 +9,7 @@ import { SpeechModels } from "@/pages/SpeechModels";
 import { deleteModel, downloadModel, postSpeechLoad } from "@/services/http";
 import type {
   DownloadJobResponse,
+  AppleFoundationStatusResponse,
   ModelInfoResponse,
   SpeechEngineStatus,
   WebSocketMessage,
@@ -66,6 +67,7 @@ vi.mock("@/stores/connection", () => ({
 // ---------------------------------------------------------------------------
 
 vi.mock("@/services/http", () => ({
+  fetchAppleFoundationStatus: vi.fn(),
   fetchCorrectionStatus: vi.fn(),
   fetchModels: vi.fn(),
   fetchSpeechStatus: vi.fn(),
@@ -75,6 +77,7 @@ vi.mock("@/services/http", () => ({
   postSpeechUnload: vi.fn(),
   downloadModel: vi.fn(),
   deleteModel: vi.fn(),
+  patchSettings: vi.fn(),
 }));
 
 let wsHandler: ((msg: WebSocketMessage) => void) | null = null;
@@ -168,17 +171,20 @@ function setupQueries({
   models = [] as ModelInfoResponse[],
   speechStatus = BASE_STATUS,
   downloads = [] as DownloadJobResponse[],
+  appleStatus = null as AppleFoundationStatusResponse | null,
   isLoading = false,
 }: {
   models?: ModelInfoResponse[];
   speechStatus?: SpeechEngineStatus | null;
   downloads?: DownloadJobResponse[];
+  appleStatus?: AppleFoundationStatusResponse | null;
   isLoading?: boolean;
 } = {}): void {
   mockUseQuery.mockImplementation(({ queryKey }: { queryKey: string[] }) => {
     if (queryKey[0] === "models") return { data: models, isLoading };
     if (queryKey[0] === "speech-status") return { data: speechStatus, isLoading };
     if (queryKey[0] === "downloads") return { data: downloads, isLoading: false };
+    if (queryKey[0] === "apple-foundation-status") return { data: appleStatus, isLoading: false };
     return { data: undefined, isLoading: false };
   });
   mockUseMutation.mockReturnValue({ mutate: vi.fn(), isPending: false, variables: undefined });
@@ -217,6 +223,45 @@ describe("SpeechModels - heading", () => {
     setupQueries();
     render(<SpeechModels />);
     expect(screen.getByRole("heading", { name: /^models$/i })).toBeInTheDocument();
+  });
+});
+
+describe("SpeechModels - Apple Foundation Models eligibility", () => {
+  it("shows eligibility and an explicit try action on a supported Mac", () => {
+    setupQueries({
+      appleStatus: {
+        platform_supported: true,
+        os_supported: true,
+        framework_available: true,
+        model_available: true,
+        reason: "available",
+        recommended_fallback: "Qwen2.5 0.5B Instruct",
+      },
+    });
+    render(<SpeechModels />);
+
+    expect(screen.getByText("Apple Foundation Models")).toBeInTheDocument();
+    expect(screen.getByText("Eligible on this Mac")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try Apple Foundation Models" })).toBeEnabled();
+  });
+
+  it("explains unavailability and keeps Qwen available", () => {
+    setupQueries({
+      models: [makeModel({ engine: "correction", model_type: "correction", name: "Qwen2.5 0.5B Instruct" })],
+      appleStatus: {
+        platform_supported: true,
+        os_supported: false,
+        framework_available: true,
+        model_available: false,
+        reason: "os_too_old",
+        recommended_fallback: "Qwen2.5 0.5B Instruct",
+      },
+    });
+    render(<SpeechModels />);
+
+    expect(screen.getByText("Requires macOS 26 or later.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try Apple Foundation Models" })).toBeNull();
+    expect(screen.getByText("Qwen2.5 0.5B Instruct")).toBeInTheDocument();
   });
 });
 

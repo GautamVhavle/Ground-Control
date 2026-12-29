@@ -58,6 +58,13 @@ require_file "$TAURI_DIR/resources/THIRD_PARTY_NOTICES.txt"
 if [[ ! -d "$TAURI_DIR/phonon-worker" ]]; then
   mkdir -p "$TAURI_DIR/phonon-worker"
 fi
+if [[ ! -x "$TAURI_DIR/apple-polish/ground-control-apple-polish" ]] && [[ "$(uname -s)" == "Darwin" ]]; then
+  if bash "$MACOS_SCRIPT_DIR/build-apple-polish.sh"; then
+    :
+  else
+    log_warn "Apple Foundation Models helper unavailable on this SDK; Qwen Local Polish remains enabled"
+  fi
+fi
 
 if [[ "$INSTALL_DEPS" -eq 1 ]]; then
   log_step "Installing frontend dependencies"

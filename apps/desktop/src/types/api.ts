@@ -158,6 +158,7 @@ export interface LLMSettings {
 /** On-device Local Polish settings (`corrections` section). */
 export interface CorrectionSettings {
   enabled: boolean;
+  provider?: "auto" | "mlx" | "gguf" | "apple";
   model_id: string | null;
   temperature: number;
   max_tokens: number;
@@ -489,11 +490,22 @@ export interface LLMGenerateResponse {
 /** Response from `GET /api/corrections/status`. */
 export interface CorrectionStatusResponse {
   enabled: boolean;
+  provider?: string;
   model_id: string | null;
   model_name: string | null;
   installed: boolean;
   ready: boolean;
   size_bytes: number;
+}
+
+/** Eligibility returned by `GET /api/corrections/apple/status`. */
+export interface AppleFoundationStatusResponse {
+  platform_supported: boolean;
+  os_supported: boolean;
+  framework_available: boolean;
+  model_available: boolean;
+  reason: string;
+  recommended_fallback: string;
 }
 
 /** Request for `POST /api/corrections/process`. */
