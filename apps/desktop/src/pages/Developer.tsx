@@ -2,10 +2,10 @@
  * Developer page - system information, debug toggle, and log level controls.
  */
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Terminal, Info, ScrollText, RefreshCw } from "lucide-react";
+import { Terminal, Info, ScrollText, RefreshCw, Copy, Search } from "lucide-react";
 
 import { fetchHealth, fetchLogs, fetchSettings, patchSettings } from "@/services/http";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { useConnectionStore } from "@/stores/connection";
 import { useBackendHealth } from "@/hooks/useBackendHealth";
@@ -35,6 +36,8 @@ export function Developer() {
   const backendUrl = useConnectionStore((s) => s.backendUrl);
   const status = useConnectionStore((s) => s.status);
   const queryClient = useQueryClient();
+  const [logFilter, setLogFilter] = useState("");
+  const [logLevel, setLogLevel] = useState("ALL");
 
   const { isUp, state: backendState } = useBackendHealth();
 
@@ -72,7 +75,7 @@ export function Developer() {
     refetch: refetchLogs,
   } = useQuery({
     queryKey: ["logs", backendUrl],
-    queryFn: () => fetchLogs(500, backendUrl),
+    queryFn: () => fetchLogs(3000, backendUrl, 24),
     refetchInterval: 10_000,
     enabled: status === "connected",
   });
@@ -82,6 +85,25 @@ export function Developer() {
   useEffect(() => {
     logEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [logData?.lines.length]);
+
+  const visibleLogs = useMemo(() => {
+    const needle = logFilter.trim().toLowerCase();
+    return (logData?.lines ?? []).filter((line) => {
+      const levelMatches =
+        logLevel === "ALL" ||
+        (logLevel === "ERROR" && (line.includes("| ERROR") || line.includes("| CRITICAL"))) ||
+        line.includes(`| ${logLevel}`);
+      return levelMatches && (!needle || line.toLowerCase().includes(needle));
+    });
+  }, [logData?.lines, logFilter, logLevel]);
+
+  const copyVisibleLogs = () => {
+    if (visibleLogs.length === 0) return;
+    void navigator.clipboard
+      .writeText(visibleLogs.join("\n"))
+      .then(() => notify.success("Copied logs", `${visibleLogs.length} recent entries copied`))
+      .catch(() => notify.error("Could not copy logs"));
+  };
 
   const isLoading = healthLoading || settingsLoading;
 
@@ -256,23 +278,61 @@ export function Developer() {
               </div>
               <CardDescription>
                 {logData
-                  ? `Last ${logData.lines.length} of ${logData.total_lines} lines - ${logData.log_file}`
-                  : "Refreshes every 10 seconds"}
+                  ? `Past 24 hours: ${visibleLogs.length} shown of ${logData.total_lines} entries across ${logData.files?.length ?? 1} log file(s)`
+                  : "Past 24 hours across rotating daily log files. Refreshes every 10 seconds."}
               </CardDescription>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <div className="relative min-w-[180px] flex-1">
+                  <Search
+                    className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden
+                  />
+                  <Input
+                    value={logFilter}
+                    onChange={(event) => setLogFilter(event.currentTarget.value)}
+                    placeholder="Search the last 24 hours"
+                    aria-label="Search recent logs"
+                    className="h-8 rounded-lg pl-8 text-xs"
+                  />
+                </div>
+                <Select value={logLevel} onValueChange={setLogLevel}>
+                  <SelectTrigger className="h-8 w-28 text-xs" aria-label="Filter log level">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {["ALL", ...LOG_LEVELS].map((level) => (
+                      <SelectItem key={level} value={level}>
+                        {level}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 gap-1.5 rounded-lg"
+                  disabled={visibleLogs.length === 0}
+                  onClick={copyVisibleLogs}
+                >
+                  <Copy className="h-3.5 w-3.5" aria-hidden />
+                  Copy logs
+                </Button>
+              </div>
             </CardHeader>
             <CardContent className="p-0">
               <div
-                className="h-80 overflow-y-auto rounded-b-lg bg-black/40 px-3 py-2 font-mono text-[11px] leading-5 text-green-400"
+                className="h-96 overflow-y-auto rounded-b-lg bg-black/40 px-3 py-2 font-mono text-[11px] leading-5 text-green-400"
                 role="log"
                 aria-label="Backend log output"
                 aria-live="polite"
               >
                 {logsLoading ? (
                   <span className="text-muted-foreground">Loading logs…</span>
-                ) : !logData || logData.lines.length === 0 ? (
+                ) : !logData || visibleLogs.length === 0 ? (
                   <span className="text-muted-foreground">No log entries found.</span>
                 ) : (
-                  logData.lines.map((line, i) => (
+                  visibleLogs.map((line, i) => (
                     <div
                       key={i}
                       className={

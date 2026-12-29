@@ -193,10 +193,10 @@ describe("Settings - loading state", () => {
     expect(screen.getByRole("heading", { name: /settings/i })).toBeInTheDocument();
   });
 
-  it("does not show tabs while loading", () => {
+  it("does not show settings sections while loading", () => {
     setupQuery(null, true);
     render(<Settings />);
-    expect(screen.queryByRole("tab", { name: /general/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /dictation/i })).not.toBeInTheDocument();
   });
 });
 
@@ -206,24 +206,39 @@ describe("Settings - loaded state", () => {
     expect(screen.getByRole("heading", { name: /settings/i })).toBeInTheDocument();
   });
 
-  it("renders all tab triggers", () => {
+  it("renders every settings section on one page without tabs", () => {
     render(<Settings />);
-    expect(screen.getByRole("tab", { name: /general/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /dictation/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /^ai$/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /paste/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /advanced/i })).toBeInTheDocument();
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    for (const heading of [
+      "Application",
+      "Dictation shortcuts",
+      "Dictation",
+      "Local AI",
+      "Paste",
+      "Advanced",
+      "Software update",
+    ]) {
+      expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
+    }
   });
 
-  it("shows General tab content by default", () => {
+  it("shows the primary application controls immediately", () => {
     render(<Settings />);
     expect(screen.getByLabelText("Start on login")).toBeInTheDocument();
     expect(screen.getByLabelText("Start minimized")).toBeInTheDocument();
   });
 
-  it("shows the record hotkey in General tab", () => {
+  it("shows the record hotkey", () => {
     render(<Settings />);
     expect(screen.getByText("Ctrl + Shift + R")).toBeInTheDocument();
+  });
+
+  it("does not show duplicate or non-functional macOS controls", () => {
+    render(<Settings />);
+    expect(screen.queryByText("Enable LLM correction")).not.toBeInTheDocument();
+    expect(screen.queryByText("Auto-copy")).not.toBeInTheDocument();
+    expect(screen.getByText("Local Polish engine")).toBeInTheDocument();
+    expect(screen.getByText("AI temperature")).toBeInTheDocument();
   });
 });
 
@@ -257,7 +272,7 @@ describe("Settings - updates", () => {
 
 describe("Settings - speech language warning", () => {
   function openSpeechTab(): void {
-    fireEvent.mouseDown(screen.getByRole("tab", { name: /dictation/i }));
+    // All settings sections are rendered on one page.
   }
 
   it("warns when the loaded model does not support the selected language", () => {

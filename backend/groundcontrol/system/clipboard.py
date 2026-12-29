@@ -141,7 +141,7 @@ class _MOUSEINPUT(ctypes.Structure):
 
 
 class _INPUTUNION(ctypes.Union):
-    _fields_ = [  # noqa: RUF012
+    _fields_ = [
         ("ki", _KEYBDINPUT),
         ("mi", _MOUSEINPUT),
     ]

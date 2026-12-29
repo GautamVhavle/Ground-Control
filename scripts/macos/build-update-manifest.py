@@ -62,7 +62,7 @@ def build_manifest(
         raise ValueError("Release notes are empty")
     if not base_url.startswith("https://"):
         raise ValueError("Releases base URL must use HTTPS")
-    timestamp = pub_date or datetime.now(timezone.utc).replace(
+    timestamp = pub_date or datetime.now(timezone.utc).replace(  # noqa: UP017
         microsecond=0
     ).isoformat().replace("+00:00", "Z")
     return {
@@ -95,7 +95,7 @@ def validate_manifest(
     pub_date = document.get("pub_date")
     if isinstance(pub_date, str):
         try:
-            datetime.fromisoformat(pub_date.replace("Z", "+00:00"))
+            datetime.fromisoformat(pub_date.replace("Z", "+00:00"))  # noqa: FURB162
         except ValueError:
             errors.append("pub_date must be RFC 3339")
     platforms = document.get("platforms")
