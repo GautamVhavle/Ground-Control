@@ -8,6 +8,8 @@ Ground Control prefers Apple Foundation Models for Local Polish on eligible Macs
 
 Apple Foundation Models is selected by default on eligible Macs. Qwen stays installed and can be selected in **AI Providers** when lowest latency is the priority.
 
+The integration follows Apple's official Foundation Models framework documentation: `SystemLanguageModel`, `LanguageModelSession`, and `GenerationOptions` are available on macOS 26 and later. Siri is not exposed as a general chat-model API; App Intents let Siri invoke actions exposed by an app. Ground Control therefore uses Foundation Models directly for on-device text correction and keeps Siri integration as a separate future App Intents feature.
+
 ## Test Machine
 
 | Item | Value |

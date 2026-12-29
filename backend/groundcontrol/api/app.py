@@ -447,16 +447,14 @@ def _make_lifespan(
             else:
                 logger.info("LLM post-processing disabled - skipping provider initialisation")
 
-            # Default cleanup is deterministic and never touches the MLX polish model.
-            # Eagerly loading that model here contends with the first speech decode and
-            # made the first dictation noticeably slower. Only warm it when the saved
-            # active mode actually needs a language-model rewrite.
+            # Local Polish now uses the selected on-device LLM for Default corrections
+            # too. Warm it off the startup path so intentional grammar and spelling
+            # mistakes can be corrected as soon as the app is ready.
             _active_mode = next(
                 (m for m in _cfg.llm.modes if m.id == _cfg.llm.active_mode_id),
                 None,
             )
             _mode_needs_polish_model = _active_mode is not None and _active_mode.id not in {
-                "default",
                 "ask_ai",
                 "voice_agent",
             }
@@ -464,14 +462,13 @@ def _make_lifespan(
                 from groundcontrol.corrections import get_correction_runtime
 
                 correction_runtime = get_correction_runtime()
-                if correction_runtime.resolve_model() is not None:
-                    _startup_tasks.append(
-                        StartupTask(
-                            "corrections",
-                            correction_runtime.warm_up,
-                            "Failed to preload the Local Polish model",
-                        )
+                _startup_tasks.append(
+                    StartupTask(
+                        "corrections",
+                        correction_runtime.warm_up,
+                        "Failed to preload the Local Polish model",
                     )
+                )
 
             def _publish_speech_event(event_type: str, payload: dict[str, Any]) -> None:
                 connection_manager.broadcast_from_thread(
