@@ -71,7 +71,7 @@ macos = [
 # Phonon-2 worker runtime: install into .venv-phonon only (see scripts/setup-phonon-dev.ps1).
 # Never add to the main .venv, `all` or `build` extras (pulls in torch).
 phonon = [
-    "fermion-research==0.2.12",
+    "fermion-research==0.3.36",
 ]
 all = [
     "groundcontrol[speech,llm,downloads,audio,vad,hotkeys,agent,macos]",
