@@ -54,7 +54,9 @@ def test_rejects_empty_signature_and_wrong_platform() -> None:
         version="1.3.0", signature="signed", notes="Release", pub_date="2026-12-30T00:00:00Z"
     )
     document["platforms"]["windows-x86_64-msi"] = {"signature": "x", "url": "https://x"}
-    assert any("unexpected platforms" in problem for problem in manifest.validate_manifest(document))
+    assert any(
+        "unexpected platforms" in problem for problem in manifest.validate_manifest(document)
+    )
 
 
 def test_extracts_matching_changelog_section() -> None:

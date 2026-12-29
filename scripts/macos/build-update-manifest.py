@@ -62,9 +62,9 @@ def build_manifest(
         raise ValueError("Release notes are empty")
     if not base_url.startswith("https://"):
         raise ValueError("Releases base URL must use HTTPS")
-    timestamp = pub_date or datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace(
-        "+00:00", "Z"
-    )
+    timestamp = pub_date or datetime.now(timezone.utc).replace(
+        microsecond=0
+    ).isoformat().replace("+00:00", "Z")
     return {
         "version": version,
         "notes": notes,
@@ -159,7 +159,9 @@ def main(argv: list[str] | None = None) -> int:
         if getattr(args, name) in (None, "")
     ]
     if missing:
-        parser.error(f"missing required arguments: {', '.join('--' + item for item in missing)}")
+        parser.error(
+            f"missing required arguments: {', '.join('--' + item for item in missing)}"
+        )
     try:
         expected_archive = asset_name(args.version)
         if args.archive.name != expected_archive:

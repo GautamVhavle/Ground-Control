@@ -1,11 +1,11 @@
 //! Tauri application entry point and Python sidecar lifecycle management.
 
-mod permissions;
 #[cfg(target_os = "macos")]
 mod hotkeys;
+mod native_paste;
+mod permissions;
 mod sidecar;
 pub mod updater;
-mod native_paste;
 
 use std::io::{BufRead, BufReader};
 use std::path::PathBuf;
@@ -36,7 +36,6 @@ const SIDECAR_NAME: &str = "ground-control-backend";
 
 /// Prefix printed by the Python backend on stdout to announce its bound port.
 const PORT_ANNOUNCE_PREFIX: &str = "GROUNDCONTROL_PORT=";
-
 
 const TRAY_ID: &str = "main-tray";
 const MENU_SHOW: &str = "show";
@@ -216,9 +215,22 @@ struct TrayControls {
 }
 
 #[tauri::command]
-fn sync_tray(controls: State<'_, TrayControls>, recording: bool, llm_enabled: bool) -> Result<(), String> {
-    controls.llm.set_checked(llm_enabled).map_err(|e| e.to_string())?;
-    controls.recording.set_text(if recording { "Stop Recording" } else { "Start Recording" })
+fn sync_tray(
+    controls: State<'_, TrayControls>,
+    recording: bool,
+    llm_enabled: bool,
+) -> Result<(), String> {
+    controls
+        .llm
+        .set_checked(llm_enabled)
+        .map_err(|e| e.to_string())?;
+    controls
+        .recording
+        .set_text(if recording {
+            "Stop Recording"
+        } else {
+            "Start Recording"
+        })
         .map_err(|e| e.to_string())
 }
 
@@ -258,15 +270,30 @@ fn transition_backend_state(
 
 fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     let show = MenuItem::with_id(app, MENU_SHOW, "Show Window", true, None::<&str>)?;
-    let llm = CheckMenuItem::with_id(app, MENU_LLM, "LLM Post-processing", true, false, None::<&str>)?;
+    let llm = CheckMenuItem::with_id(
+        app,
+        MENU_LLM,
+        "LLM Post-processing",
+        true,
+        false,
+        None::<&str>,
+    )?;
     let recording = MenuItem::with_id(app, MENU_RECORDING, "Start Recording", true, None::<&str>)?;
     let settings = MenuItem::with_id(app, MENU_SETTINGS, "Settings", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, MENU_QUIT, "Quit Ground Control", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[
-        &show, &PredefinedMenuItem::separator(app)?,
-        &llm, &recording, &PredefinedMenuItem::separator(app)?,
-        &settings, &PredefinedMenuItem::separator(app)?, &quit,
-    ])?;
+    let menu = Menu::with_items(
+        app,
+        &[
+            &show,
+            &PredefinedMenuItem::separator(app)?,
+            &llm,
+            &recording,
+            &PredefinedMenuItem::separator(app)?,
+            &settings,
+            &PredefinedMenuItem::separator(app)?,
+            &quit,
+        ],
+    )?;
     app.manage(TrayControls { llm, recording });
     let app_for_menu = app.clone();
     let app_for_tray = app.clone();
@@ -278,11 +305,16 @@ fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
         .show_menu_on_left_click(false);
     #[cfg(target_os = "macos")]
     let tray_builder = tray_builder
-        .icon(tauri::image::Image::from_bytes(include_bytes!("../icons/tray-template.png"))?)
+        .icon(tauri::image::Image::from_bytes(include_bytes!(
+            "../icons/tray-template.png"
+        ))?)
         .icon_as_template(true);
     #[cfg(not(target_os = "macos"))]
-    let tray_builder = tray_builder
-        .icon(app.default_window_icon().expect("missing default window icon").clone());
+    let tray_builder = tray_builder.icon(
+        app.default_window_icon()
+            .expect("missing default window icon")
+            .clone(),
+    );
     tray_builder
         .on_menu_event(move |_tray, event| {
             let id = event.id().as_ref();
@@ -480,9 +512,8 @@ async fn run_production_mode(
         let port = status.lock().await.port;
         if !wait_for_healthy(port, STARTUP_TIMEOUT).await {
             app.state::<SidecarSlot>().terminate_current();
-            let msg = format!(
-                "Backend failed to become healthy after {MAX_RESTART_ATTEMPTS} attempts"
-            );
+            let msg =
+                format!("Backend failed to become healthy after {MAX_RESTART_ATTEMPTS} attempts");
             if schedule_restart(&app, &status, &mut attempts, msg).await {
                 return;
             }
@@ -613,12 +644,7 @@ async fn select_overlay_mode(app: AppHandle, mode_id: String) -> Result<(), Stri
 
     // Fire the backend call.  We don't propagate the error to the frontend
     // because the window is closing regardless - failures are logged only.
-    match http_client()
-        .post(&url)
-        .json(&body)
-        .send()
-        .await
-    {
+    match http_client().post(&url).json(&body).send().await {
         Ok(resp) if !resp.status().is_success() => {
             let status = resp.status();
             let text = resp.text().await.unwrap_or_default();
@@ -672,7 +698,11 @@ async fn open_overlay_menu(
     let chrome_h: f64 = 37.0;
     let footer_h: f64 = if can_use_modes { 0.0 } else { 30.0 };
     let menu_w: f64 = 220.0;
-    let body_h = if mode_count == 0 { 104.0 } else { mode_count as f64 * item_h };
+    let body_h = if mode_count == 0 {
+        104.0
+    } else {
+        mode_count as f64 * item_h
+    };
     let menu_h: f64 = chrome_h + body_h + footer_h;
 
     // Nudge so the menu appears just below-right of the cursor.
@@ -733,7 +763,9 @@ async fn reopen_overlay(app: AppHandle) -> Result<(), String> {
             .accept_first_mouse(true)
             .visible(true);
     #[cfg(target_os = "macos")]
-    let overlay_builder = overlay_builder.visible_on_all_workspaces(true).focused(false);
+    let overlay_builder = overlay_builder
+        .visible_on_all_workspaces(true)
+        .focused(false);
     overlay_builder
         .build()
         .map_err(|e| format!("Failed to open overlay window: {e}"))?;
@@ -986,7 +1018,10 @@ pub fn run() {
             }
             // Clicking the Dock icon while the main window is hidden reopens it.
             #[cfg(target_os = "macos")]
-            RunEvent::Reopen { has_visible_windows, .. } => {
+            RunEvent::Reopen {
+                has_visible_windows,
+                ..
+            } => {
                 if !has_visible_windows {
                     if let Some(window) = app.get_webview_window("main") {
                         let _ = window.show();
@@ -1007,11 +1042,15 @@ mod tests {
         assert!(privacy_settings_url("accessibility")
             .unwrap()
             .ends_with("Privacy_Accessibility"));
-        assert!(privacy_settings_url("input_monitoring").unwrap().ends_with("Privacy_ListenEvent"));
+        assert!(privacy_settings_url("input_monitoring")
+            .unwrap()
+            .ends_with("Privacy_ListenEvent"));
         assert!(privacy_settings_url("screen_recording")
             .unwrap()
             .ends_with("Privacy_ScreenCapture"));
-        assert!(privacy_settings_url("microphone").unwrap().ends_with("Privacy_Microphone"));
+        assert!(privacy_settings_url("microphone")
+            .unwrap()
+            .ends_with("Privacy_Microphone"));
     }
 
     #[test]

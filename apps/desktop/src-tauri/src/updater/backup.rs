@@ -29,7 +29,9 @@ pub fn data_roots() -> DataRoots {
 
     #[cfg(target_os = "macos")]
     {
-        let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
+        let home = std::env::var_os("HOME")
+            .map(PathBuf::from)
+            .unwrap_or_default();
         DataRoots {
             roaming: roaming_override
                 .unwrap_or_else(|| home.join("Library/Application Support").join(APP_NAME)),
@@ -57,7 +59,9 @@ pub fn data_roots() -> DataRoots {
 
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
-        let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
+        let home = std::env::var_os("HOME")
+            .map(PathBuf::from)
+            .unwrap_or_default();
         DataRoots {
             roaming: roaming_override.unwrap_or_else(|| home.join(".config").join(APP_NAME)),
             local: local_override.unwrap_or_else(|| home.join(".cache").join(APP_NAME)),
@@ -141,7 +145,10 @@ mod tests {
     fn temp_roots(name: &str) -> DataRoots {
         let base = std::env::temp_dir().join(format!("gc-backup-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
-        DataRoots { roaming: base.join("roaming"), local: base.join("local") }
+        DataRoots {
+            roaming: base.join("roaming"),
+            local: base.join("local"),
+        }
     }
 
     #[test]
@@ -155,7 +162,10 @@ mod tests {
 
         let backup = backup_before_update(&roots, "1.2.0-to-1.3.0").expect("backup");
         assert_eq!(fs::read(backup.join(DB_NAME)).expect("db"), b"db");
-        assert_eq!(fs::read(backup.join(format!("{DB_NAME}-wal"))).expect("wal"), b"wal");
+        assert_eq!(
+            fs::read(backup.join(format!("{DB_NAME}-wal"))).expect("wal"),
+            b"wal"
+        );
         assert!(backup.join("imported-models.json").is_file());
         let _ = fs::remove_dir_all(roots.local.parent().unwrap());
     }

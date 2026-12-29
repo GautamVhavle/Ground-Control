@@ -39,13 +39,27 @@ Ground Control is an open-source, local-first voice layer for macOS. Hold **Opti
 
 ## Why Ground Control
 
-- **Fast by default.** Phonon 2.5 English runs through MLX on Apple silicon. Measured warm dictation completed in roughly 0.3 to 0.4 seconds on the M1 test Mac.
+- **Fast by default.** Phonon 2.5 English runs through MLX on Apple silicon. The latest installed 1.2 logs show 0.57 to 0.78 second end-to-end dictation on the M1 test Mac, including transcription and clipboard delivery.
 - **Private by architecture.** The default speech, cleanup, and tone pipelines run locally. The optional cloud provider only receives text when you explicitly enable and use it.
 - **Clean text, immediately.** Default polish removes filler words, fixes spoken self-corrections, restores punctuation, and normalizes times in a few milliseconds.
 - **A shortcut that stays out of the way.** Hold Option while speaking. Release to stop. Clicking the floating indicator never opens the dashboard.
 - **Paste without losing your clipboard.** Ground Control pastes the result into the active app, then restores the previous clipboard contents.
 - **Useful beyond dictation.** Tone rewrites, Ask AI, translation, spoken Voice answers, and searchable local history use one compact interface.
 - **Open and extensible.** Bring local models, choose from the recommended speech catalog, or connect a hosted provider with a verified endpoint.
+- **Updates without busywork.** Ground Control checks GitHub Releases in the background, downloads and verifies signed updates, then waits for one click on **Restart to update**.
+- **Apple Intelligence when you want it.** Eligible Macs can try Apple Foundation Models as an optional polish engine. Qwen stays the fast default and nothing is removed when you experiment.
+
+## Updates that stay out of the way
+
+Ground Control uses the same calm update pattern as a modern desktop editor.
+
+1. Four seconds after launch, and every six hours after that, the app checks the latest signed GitHub Release.
+2. A newer version downloads in the background with progress in a compact floating card that never shifts the page layout.
+3. The archive must pass minisign verification, a strict version comparison, a SHA-256 recheck, and a compatibility check before it can be installed.
+4. Click **Restart to update** when you are ready. Ground Control snapshots its database and imported-model manifest, stops its workers, replaces only the app bundle, and relaunches.
+5. Settings, history, custom transformations, provider keys, downloaded models, microphone choices, and macOS permissions remain in their existing data directories.
+
+Manual checks live in **Settings → Software update**. Network failures stay quiet during automatic checks and become a clear retry action when you ask for a check yourself.
 
 ## Features
 
@@ -61,6 +75,8 @@ Ground Control is an open-source, local-first voice layer for macOS. Hold **Opti
 | **Native macOS glass** | A dark, translucent Tauri interface with SF typography, native traffic lights, and a monochrome template menu bar mark. |
 | **Local history** | Searchable SQLite history stored on your Mac. No telemetry and no analytics. |
 | **Quiet floating indicator** | A compact five-bar control that stays still at idle and reacts only to live voice levels. |
+| **Verified background updates** | Signed GitHub Releases, automatic download, pre-update backup, and a one-click restart flow. |
+| **Optional Apple model** | Apple Foundation Models eligibility appears on eligible Macs, with Qwen kept as the recommended fast default. |
 
 ## Download
 
@@ -84,7 +100,7 @@ Ground Control ships without multi-hundred-megabyte model weights. Models are do
 | --- | --- | --- |
 | English dictation | **Phonon 2.5 English**, Phonon-2 | MLX on Apple silicon, CPU fallback elsewhere |
 | Multilingual dictation | Whisper Small, Base, Tiny | faster-whisper and CTranslate2 |
-| Tone and grammar polish | **Qwen2.5 0.5B Instruct 4-bit**, Qwen2.5 1.5B Instruct 4-bit | MLX in the Phonon worker |
+| Tone and grammar polish | **Qwen2.5 0.5B Instruct 4-bit**, Qwen2.5 1.5B Instruct 4-bit, optional Apple Foundation Models | MLX in the Phonon worker, native FoundationModels helper on eligible macOS 26 Macs |
 | Spoken answers | Kokoro-82M and its 41-voice pack | ONNX in an isolated voice worker |
 | General local AI | Any compatible GGUF model | llama.cpp |
 
@@ -132,9 +148,13 @@ Measured on the Apple M1 test machine with the installed `.app`, Phonon 2.5 Engl
 | Simulated dictation, warm runs | 299 to 370 ms total |
 | Default cleanup | about 2 ms |
 | On-device tone rewrites | 191 to 624 ms warm |
+| Qwen2.5 0.5B polish benchmark | 115.9 ms median, 193.1 ms p95 |
+| Apple Foundation Models polish benchmark | 516.6 ms median, 594.5 ms p95 |
 | Auto-paste with clipboard restore | verified in TextEdit |
 
 Performance depends on the Mac, microphone, utterance length, and selected tone mode. Default dictation is optimized for the shortest path.
+
+Apple Foundation Models is an optional experiment for eligible Macs. In the five-case benchmark it handled one spoken self-correction better than Qwen, but it was 4.5 times slower and changed speaker intent in two cases. Read the [full comparison and recommendation](docs/reports/apple-foundation-models-vs-qwen.md). Qwen remains the default.
 
 ## Architecture
 
@@ -144,13 +164,16 @@ flowchart LR
     UI --> API[FastAPI sidecar]
     API --> STT[Phonon worker]
     STT --> Polish[Deterministic polish or MLX tone model]
-    Polish --> Paste[Clipboard and auto-paste]
+    Polish --> Paste[Clipboard and Tauri native paste]
+    Updates[Signed GitHub Release checks] --> UI
     API --> Voice[Kokoro voice worker]
     API --> Providers[Optional AI provider]
     API --> DB[(Local SQLite history)]
 ```
 
 The main Python sidecar never imports Torch or GPL voice dependencies. Phonon and voice inference run in separate frozen workers. This keeps the main process small, isolates native runtimes, and lets a crashed worker restart without taking down the app.
+
+Auto-paste is deliberately split across processes. The sidecar puts the finished text on NSPasteboard and owns clipboard restoration. The main Rust app, which holds the macOS Accessibility grant, sends Command+V. The floating equalizer receives live VAD levels at 20 Hz and renders five compositor-only HTML bars that remain completely still while idle.
 
 | Layer | Technology |
 | --- | --- |
@@ -187,6 +210,7 @@ bash scripts/macos/dev.sh
 ```bash
 bash scripts/macos/build-workers.sh --clean
 bash scripts/macos/build-sidecar.sh --clean
+bash scripts/macos/build-apple-polish.sh
 bash scripts/macos/build-app.sh --skip-prepare
 ```
 
@@ -271,7 +295,13 @@ Yes. Import a supported Phonon, Whisper, Local Polish, GGUF, or Kokoro model fro
 <details>
 <summary><b>Is there a small built-in correction model?</b></summary>
 <br />
-Yes. Local Polish has a deterministic cleanup path and an optional on-device Qwen2.5 MLX model for tone and custom rewrites. It is separate from the general AI provider.
+Yes. Local Polish has a deterministic cleanup path and an optional on-device Qwen2.5 MLX model for tone and custom rewrites. Eligible Macs running macOS 26 can also try Apple Foundation Models. Both are separate from the general AI provider, and Qwen remains the faster default.
+</details>
+
+<details>
+<summary><b>How do updates work?</b></summary>
+<br />
+Ground Control checks the latest GitHub Release in the background, downloads and verifies signed updates, and shows a **Restart to update** button when the archive is ready. User settings, history, and downloaded models are outside the app bundle, and a pre-update snapshot is created before installation.
 </details>
 
 Issues and focused pull requests are welcome. Read [CONTRIBUTING](docs/CONTRIBUTING.md), [DEVELOPMENT](docs/DEVELOPMENT.md), and [SECURITY](SECURITY.md) before changing core runtime or packaging code.

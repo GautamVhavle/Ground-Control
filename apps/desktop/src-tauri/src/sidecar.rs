@@ -256,14 +256,21 @@ mod tests {
 
     impl FakeProcess {
         fn new(counters: &Arc<Counters>) -> Self {
-            Self { counters: Arc::clone(counters), fail: false }
+            Self {
+                counters: Arc::clone(counters),
+                fail: false,
+            }
         }
     }
 
     impl SidecarProcess for FakeProcess {
         fn terminate(self) -> Result<(), String> {
             self.counters.plain.fetch_add(1, Ordering::SeqCst);
-            if self.fail { Err("already exited".to_string()) } else { Ok(()) }
+            if self.fail {
+                Err("already exited".to_string())
+            } else {
+                Ok(())
+            }
         }
 
         fn terminate_tree(self) -> Result<(), String> {
@@ -334,7 +341,10 @@ mod tests {
     fn failed_terminate_of_a_dead_process_is_tolerated() {
         let counters = Arc::new(Counters::default());
         let slot = SidecarSlot::new();
-        slot.store(FakeProcess { counters: Arc::clone(&counters), fail: true });
+        slot.store(FakeProcess {
+            counters: Arc::clone(&counters),
+            fail: true,
+        });
 
         assert!(slot.terminate_current());
         assert_eq!(counters.plain.load(Ordering::SeqCst), 1);

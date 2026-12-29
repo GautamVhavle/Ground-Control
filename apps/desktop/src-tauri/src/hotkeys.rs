@@ -19,8 +19,8 @@ use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 use core_foundation::runloop::CFRunLoop;
 #[cfg(target_os = "macos")]
 use core_graphics::event::{
-    CallbackResult, CGEvent, CGEventFlags, CGEventTap, CGEventTapLocation,
-    CGEventTapOptions, CGEventTapPlacement, CGEventType, EventField,
+    CGEvent, CGEventFlags, CGEventTap, CGEventTapLocation, CGEventTapOptions, CGEventTapPlacement,
+    CGEventType, CallbackResult, EventField,
 };
 
 #[cfg(target_os = "macos")]
@@ -67,7 +67,10 @@ pub struct MacHotkeys {
 fn parse(input: Option<String>) -> Result<Option<HotKey>, String> {
     input
         .map(|combo| {
-            let key = combo.replace("win+", "cmd+").parse::<HotKey>().map_err(|e| e.to_string())?;
+            let key = combo
+                .replace("win+", "cmd+")
+                .parse::<HotKey>()
+                .map_err(|e| e.to_string())?;
             if key.mods.is_empty() {
                 return Err("Choose a shortcut with a modifier key.".into());
             }
@@ -354,7 +357,10 @@ async fn post_action(app: &AppHandle, action: HoldAction) -> bool {
         HoldAction::Stop => "stop",
         HoldAction::Cancel => "cancel",
     };
-    let url = format!("http://127.0.0.1:{}/api/recording/{path}", super::BACKEND_PORT);
+    let url = format!(
+        "http://127.0.0.1:{}/api/recording/{path}",
+        super::BACKEND_PORT
+    );
     // Tell the floating indicator immediately so it reacts on the trigger rather than
     // waiting for the microphone to open and the WebSocket status to travel back.
     let _ = app.emit_to("overlay", "recording-intent", path);
@@ -441,7 +447,11 @@ pub fn setup(app: &AppHandle) -> Result<(), String> {
     tauri::async_runtime::spawn(async move {
         run_hotkey_loop(app_handle, receive).await;
     });
-    app.manage(MacHotkeys { manager, bindings, option_hold_enabled });
+    app.manage(MacHotkeys {
+        manager,
+        bindings,
+        option_hold_enabled,
+    });
     Ok(())
 }
 
@@ -460,13 +470,19 @@ pub fn configure_hotkeys(
     };
     let mut current = state.bindings.lock().map_err(|e| e.to_string())?;
     if *current == next {
-        state.option_hold_enabled.store(next.option_hold, Ordering::Relaxed);
+        state
+            .option_hold_enabled
+            .store(next.option_hold, Ordering::Relaxed);
         return Ok(());
     }
     let old = [current.record, current.cancel];
     let new = [next.record, next.cancel];
     let mut added = Vec::new();
-    for key in new.into_iter().flatten().filter(|key| !old.contains(&Some(*key))) {
+    for key in new
+        .into_iter()
+        .flatten()
+        .filter(|key| !old.contains(&Some(*key)))
+    {
         if let Err(error) = state.manager.register(key) {
             for registered in added {
                 let _ = state.manager.unregister(registered);
@@ -475,11 +491,17 @@ pub fn configure_hotkeys(
         }
         added.push(key);
     }
-    for key in old.into_iter().flatten().filter(|key| !new.contains(&Some(*key))) {
+    for key in old
+        .into_iter()
+        .flatten()
+        .filter(|key| !new.contains(&Some(*key)))
+    {
         state.manager.unregister(key).map_err(|e| e.to_string())?;
     }
     *current = next;
-    state.option_hold_enabled.store(next.option_hold, Ordering::Relaxed);
+    state
+        .option_hold_enabled
+        .store(next.option_hold, Ordering::Relaxed);
     Ok(())
 }
 
@@ -545,7 +567,10 @@ mod tests {
             None
         );
         // A later isolated hold still works.
-        assert_eq!(machine.option_changed(true, start + Duration::from_millis(200)), None);
+        assert_eq!(
+            machine.option_changed(true, start + Duration::from_millis(200)),
+            None
+        );
         assert_eq!(
             machine.tick(start + Duration::from_millis(300)),
             Some(HoldAction::Start)

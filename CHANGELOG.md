@@ -135,6 +135,25 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [1.3.0] - 2026-12-30
+
+### Added - production updates and optional Apple polish
+
+- **Background software updates.** Ground Control checks signed GitHub Releases after launch and every six hours, downloads and verifies a newer release automatically, and waits for one click on **Restart to update**. Settings includes manual checks, release notes, progress, automatic-check control, and retry states.
+- **Safe update installation.** Staged archives use private permissions and a retained SHA-256 digest. Before replacing the app, Ground Control rehashes the archive, snapshots the database, SQLite WAL files, and imported-model manifest, stops the Python sidecar tree, installs the verified bundle, and relaunches. Only three recent backups are retained and model weights are never copied.
+- **Signed macOS release pipeline.** Tagged releases build on Apple silicon, sign the final `.app.tar.gz`, generate and validate `latest.json`, enforce signed-version matching, and publish the DMG, archive, signature, and manifest to GitHub Releases.
+- **Apple Foundation Models eligibility.** Eligible Macs running macOS 26 see a native eligibility card in Models and can explicitly try Apple Foundation Models for tone polish. Qwen2.5 MLX remains the default and is never removed. Unsupported Macs see the exact unmet requirement.
+- **Measured polish comparison.** The fixed five-case benchmark measured Qwen2.5 0.5B MLX at 115.9 ms median and 193.1 ms p95 versus Apple Foundation Models at 516.6 ms median and 594.5 ms p95 on an 8 GB M1. Qwen remains the recommended default; the report records mixed quality results.
+
+### Fixed - paste reliability, responsive voice meter, and page frames
+
+- **Auto-paste now runs in the main app process.** The Python sidecar copies the transcript and defers Command+V to the Tauri shell, which owns the macOS Accessibility grant. This removes nested-helper permission confusion and unnecessary post-transcription modifier delay.
+- **The five-bar voice meter updates at 20 Hz.** VAD sampling runs twice as often, the smoothing window reacts faster, and compositor-only bar transitions are shorter while idle remains completely static.
+- **Translation no longer spins forever.** Load failures and disconnected settings now show an accessible retry panel inside the standard page frame.
+- **One consistent content frame.** Primary pages now share a 900 px standard shell, aligned headers, and shared loading skeletons. History keeps its intentional wider scrollable frame.
+- **Clearer Settings.** General settings are split into Application and Dictation Shortcuts groups, tabs use plain labels, and Software update has a dedicated card.
+- **README and release docs.** The README now documents the update flow, Apple model eligibility, benchmark verdict, architecture, and development commands.
+
 ## [1.2.0] - 2026-11-02
 
 ### Added - Ground Control Voice Agent

@@ -62,19 +62,32 @@ fn timestamp_millis() -> u128 {
 /// version, the process id, and a timestamp so manifest data cannot escape `root`.
 pub fn stage_archive(root: &Path, version: &str, bytes: &[u8]) -> io::Result<StagedArchive> {
     if !safe_version(version) {
-        return Err(io::Error::new(io::ErrorKind::InvalidInput, "invalid update version"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "invalid update version",
+        ));
     }
     if bytes.is_empty() || bytes.len() as u64 > MAX_STAGED_ARCHIVE_BYTES {
-        return Err(io::Error::new(io::ErrorKind::InvalidInput, "invalid update archive size"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "invalid update archive size",
+        ));
     }
 
     fs::create_dir_all(root)?;
-    let name = format!("{version}-{}-{}.tar.gz", std::process::id(), timestamp_millis());
+    let name = format!(
+        "{version}-{}-{}.tar.gz",
+        std::process::id(),
+        timestamp_millis()
+    );
     let final_path = root.join(&name);
     let partial_path = root.join(format!("{name}.part"));
 
     let result = (|| {
-        let mut file = OpenOptions::new().write(true).create_new(true).open(&partial_path)?;
+        let mut file = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&partial_path)?;
         restrict_file(&partial_path)?;
         file.write_all(bytes)?;
         file.sync_all()?;
@@ -95,11 +108,13 @@ pub fn stage_archive(root: &Path, version: &str, bytes: &[u8]) -> io::Result<Sta
 
 /// Read a staged archive after proving its contents still match the verified digest.
 pub fn verify_staged(path: &Path, expected_sha256: &str) -> Result<Vec<u8>, String> {
-    let metadata = fs::metadata(path).map_err(|_| "The downloaded update is missing.".to_string())?;
+    let metadata =
+        fs::metadata(path).map_err(|_| "The downloaded update is missing.".to_string())?;
     if !metadata.is_file() || metadata.len() == 0 || metadata.len() > MAX_STAGED_ARCHIVE_BYTES {
         return Err("The downloaded update is invalid.".to_string());
     }
-    let bytes = fs::read(path).map_err(|_| "The downloaded update could not be read.".to_string())?;
+    let bytes =
+        fs::read(path).map_err(|_| "The downloaded update could not be read.".to_string())?;
     if sha256_hex(&bytes) != expected_sha256 {
         return Err("The downloaded update changed after verification.".to_string());
     }
@@ -152,7 +167,10 @@ mod tests {
         let _ = fs::remove_dir_all(&root);
         let staged = stage_archive(&root, "1.3.0", b"archive").expect("stage");
         assert_eq!(staged.size, 7);
-        assert_eq!(verify_staged(&staged.path, &staged.sha256).expect("verify"), b"archive");
+        assert_eq!(
+            verify_staged(&staged.path, &staged.sha256).expect("verify"),
+            b"archive"
+        );
         remove_staged(&staged.path);
         let _ = fs::remove_dir_all(&root);
     }
