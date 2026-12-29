@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import sys
+from pathlib import Path
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -144,3 +146,52 @@ def test_capabilities_endpoint_maps_profile(tmp_path) -> None:
     assert result.ram_total_mb == 16_384
     assert result.phonon_worker_available is True
     assert result.voice_worker_available is False
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_simulate_publish_emits_native_deferred_paste_event(monkeypatch) -> None:
+    from groundcontrol.api.routes import websocket
+    from groundcontrol.simulate import SimulationReport
+
+    captured: list[Any] = []
+
+    class Manager:
+        async def broadcast(self, message: object) -> None:
+            captured.append(message)
+
+    report = SimulationReport(
+        text="Ground Control paste check successful.",
+        expected_text="Ground Control paste check successful.",
+        model_id="phonon-2.5-en",
+        model_load_ms=0,
+        vad_ms=2,
+        stt_ms=100,
+        total_ms=150,
+        audio_seconds=1.0,
+        speech_ratio=1.0,
+        copied=True,
+        pasted=False,
+        word_error_rate=0.0,
+        raw_text="ground control paste check successful",
+    )
+    monkeypatch.setenv("GROUNDCONTROL_ENABLE_SIMULATION", "1")
+    monkeypatch.setenv("GROUNDCONTROL_NATIVE_PASTE", "1")
+    with (
+        patch("groundcontrol.simulate._synthesize_wav", return_value=Path("/tmp/sim.wav")),
+        patch("groundcontrol.simulate.read_wav", return_value=object()),
+        patch("groundcontrol.simulate.run_simulation", return_value=report),
+        patch.object(websocket, "get_connection_manager", return_value=Manager()),
+    ):
+        response = await system.simulate_dictation(
+            system.SimulationRequest(
+                text="Ground Control paste check successful.",
+                paste=True,
+                polish=True,
+                publish=True,
+            )
+        )
+
+    assert response["text"] == report.text
+    assert len(captured) == 1
+    assert captured[0].payload["paste_deferred"] is True

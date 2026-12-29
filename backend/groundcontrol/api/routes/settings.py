@@ -178,14 +178,20 @@ async def patch_settings_endpoint(
         from groundcontrol.corrections import reset_correction_runtime
 
         await asyncio.to_thread(reset_correction_runtime)
-    if body.corrections is not None and body.corrections.get("enabled") is True:
+    if body.corrections is not None and new_settings.corrections.enabled:
         from groundcontrol.corrections import get_correction_runtime
 
         runtime = get_correction_runtime()
         import threading
 
+        def _warm_correction_runtime() -> None:
+            try:
+                runtime.warm_up()
+            except Exception:
+                logger.exception("Failed to warm the selected correction runtime")
+
         threading.Thread(
-            target=runtime.warm_up,
+            target=_warm_correction_runtime,
             daemon=True,
             name="correction-enable-warm",
         ).start()
