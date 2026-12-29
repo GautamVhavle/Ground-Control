@@ -25,7 +25,7 @@ from groundcontrol.corrections._prompts import (
 )
 
 _STATUS_TIMEOUT_S: Final = 2.0
-_REQUEST_TIMEOUT_S: Final = 1.0
+_REQUEST_TIMEOUT_S: Final = 0.9
 _WARMUP_TIMEOUT_S: Final = 20.0
 _APPLE_MODEL_ID: Final = "apple-foundation-models"
 _APPLE_MODEL_NAME: Final = "Apple Foundation Models"

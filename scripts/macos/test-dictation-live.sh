@@ -5,11 +5,13 @@ set -euo pipefail
 
 APP="/Applications/Ground Control.app"
 TEXT="${1:-This is a Ground Control paste test.}"
+TEST_FILE="${TMPDIR:-/tmp}/ground-control-live-$$.txt"
 [[ -d "$APP" ]] || { echo "Installed app not found: $APP" >&2; exit 1; }
 
 cleanup() {
   launchctl unsetenv GROUNDCONTROL_ENABLE_SIMULATION >/dev/null 2>&1 || true
   osascript -e 'tell application "Ground Control" to quit' >/dev/null 2>&1 || true
+  /usr/bin/python3 -c 'from pathlib import Path; import sys; Path(sys.argv[1]).unlink(missing_ok=True)' "$TEST_FILE"
 }
 trap cleanup EXIT
 
@@ -33,13 +35,8 @@ for _ in $(seq 1 60); do
   sleep 0.5
 done
 
-osascript <<'APPLESCRIPT'
-tell application "TextEdit"
-  activate
-  set testDoc to make new document
-  set text of testDoc to ""
-end tell
-APPLESCRIPT
+: > "$TEST_FILE"
+open -a TextEdit "$TEST_FILE"
 sleep 0.5
 
 /usr/bin/python3 - "$TEXT" >/tmp/ground-control-live-request.json <<'PY'
@@ -51,8 +48,9 @@ curl -fsS -X POST http://127.0.0.1:8741/api/system/simulate \
   --data-binary @/tmp/ground-control-live-request.json >/tmp/ground-control-live-response.json
 sleep 1
 
-PASTED="$(osascript -e 'tell application "TextEdit" to get text of front document')"
-osascript -e 'tell application "TextEdit" to close front document saving no' >/dev/null
+TEST_NAME="$(basename "$TEST_FILE")"
+PASTED="$(osascript -e "tell application \"TextEdit\" to get text of document \"$TEST_NAME\"")"
+osascript -e "tell application \"TextEdit\" to close document \"$TEST_NAME\" saving no" >/dev/null
 PASTED="$PASTED" /usr/bin/python3 - "$PASTED" <<'PY'
 import json
 import sys

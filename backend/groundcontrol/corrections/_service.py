@@ -401,6 +401,13 @@ class CorrectionRuntime:
             return
         if get_settings().corrections.provider == "apple" and self.apple_status().available:
             self._ensure_apple_service().warm_up()
+            # Keep the installed fast model warm as an immediate fallback when macOS
+            # throttles Apple's model under load or low battery.
+            info = self.resolve_model()
+            if info is not None:
+                kind = _service_kind(info)
+                if kind is not None:
+                    self._ensure_service(info, kind).warm_up()
             return
         info = self.resolve_model()
         if info is None:
