@@ -160,39 +160,49 @@ class SounddeviceCaptureEngine:
         raise AudioError(f"Failed to open audio stream: {last_exc}") from last_exc
 
     def stop(self) -> None:
-        """Stop recording and close the PortAudio stream."""
+        """Stop recording and close the PortAudio stream without blocking the caller.
+
+        PortAudio can occasionally wedge inside both ``stop`` and ``abort`` on macOS.
+        Detach the stream first, run the blocking close on a daemon worker, and make
+        the abort escape hatch asynchronous too. The controller can then publish the
+        stopped state and transcribe the buffer that was already captured.
+        """
         stream = self._stream
         if stream is None:
             return
-        errors: list[Exception] = []
+        self._stream = None
         stopped = threading.Event()
 
         def _stop_and_close() -> None:
             try:
                 stream.stop()  # type: ignore[union-attr]
                 stream.close()  # type: ignore[union-attr]
-            except Exception as exc:  # surfaced on the requesting thread below
-                errors.append(exc)
+            except Exception as exc:
+                logger.error("Error closing audio stream", error=str(exc))
             finally:
                 stopped.set()
 
         worker = threading.Thread(target=_stop_and_close, name="audio-capture-stop", daemon=True)
         worker.start()
         if not stopped.wait(timeout=_STREAM_CLOSE_TIMEOUT_S):
-            # A wedged PortAudio callback makes InputStream.stop() wait forever, blocking the
-            # hotkey release and every later recording. abort() is explicitly non-blocking, so
-            # use it as the escape hatch and let the daemon worker finish on its own.
             logger.warning("Audio stream stop timed out; aborting capture stream")
             abort = getattr(stream, "abort", None)
             if callable(abort):
-                try:
-                    abort()
-                except Exception:
-                    logger.exception("Error aborting audio stream")
-            stopped.wait(timeout=0.25)
-        self._stream = None
-        if errors:
-            logger.error("Error closing audio stream", error=str(errors[0]))
+
+                def _abort() -> None:
+                    try:
+                        abort()
+                    except Exception:
+                        logger.exception("Error aborting audio stream")
+
+                threading.Thread(
+                    target=_abort,
+                    name="audio-capture-abort",
+                    daemon=True,
+                ).start()
+            # Never wait indefinitely for abort either. Both native calls have daemon
+            # workers, while the logical capture state is already stopped.
+            stopped.wait(timeout=0.05)
         logger.info("Audio capture stopped")
 
     def is_recording(self) -> bool:

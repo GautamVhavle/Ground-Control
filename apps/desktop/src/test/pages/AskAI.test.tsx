@@ -72,6 +72,9 @@ describe("Ask AI page", () => {
   it("activates Ask AI through the modes API", async () => {
     renderWithProviders(<AskAI />);
     fireEvent.click(await screen.findByRole("button", { name: "Use Ask AI" }));
+    expect(await screen.findByText("Continue with a local model?")).toBeInTheDocument();
+    expect(screen.getByText(/less capable than cloud models/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Continue anyway" }));
     await waitFor(() =>
       expect(setActiveLLMMode).toHaveBeenCalledWith("ask_ai", "http://backend.test"),
     );

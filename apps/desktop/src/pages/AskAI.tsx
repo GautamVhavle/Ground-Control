@@ -1,5 +1,6 @@
 /** Ask AI - spoken questions answered with clipboard, screenshot or file context. */
 
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -24,6 +25,8 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PageShell } from "@/components/layout/PageShell";
+import { LocalLlmConfirmDialog } from "@/components/llm/LocalLlmConfirmDialog";
+import { isLocalBackendProvider } from "@/constants/providerPresets";
 import { useConnectionStore } from "@/stores/connection";
 import { useNavigationStore } from "@/stores/navigation";
 import { notify } from "@/stores/notifications";
@@ -45,6 +48,7 @@ export function AskAI(): React.JSX.Element {
   const backendUrl = useConnectionStore((s) => s.backendUrl);
   const navigate = useNavigationStore((s) => s.navigate);
   const queryClient = useQueryClient();
+  const [confirmLocalOpen, setConfirmLocalOpen] = useState(false);
 
   const { data: modesData, isLoading: modesLoading } = useQuery({
     queryKey: ["llm-modes", backendUrl],
@@ -87,6 +91,11 @@ export function AskAI(): React.JSX.Element {
   });
 
   const providerName = llmStatus?.display_name || "your configured LLM";
+  const usesLocalModel = llmStatus?.is_local === true || isLocalBackendProvider(settings?.llm.provider);
+  const requestActivation = () => {
+    if (usesLocalModel) setConfirmLocalOpen(true);
+    else activate.mutate();
+  };
 
   return (
     <PageShell>
@@ -154,7 +163,7 @@ export function AskAI(): React.JSX.Element {
               </span>
             ) : llmEnabled ? (
               <Button
-                onClick={() => activate.mutate()}
+                onClick={requestActivation}
                 disabled={activate.isPending || modesLoading}
                 className="h-10 rounded-[10px] text-[13px] font-semibold"
               >
@@ -216,6 +225,13 @@ export function AskAI(): React.JSX.Element {
           ))}
         </ol>
       </section>
+
+      <LocalLlmConfirmDialog
+        open={confirmLocalOpen}
+        onOpenChange={setConfirmLocalOpen}
+        onConfirm={() => activate.mutate()}
+        feature="Ask AI"
+      />
     </PageShell>
   );
 }

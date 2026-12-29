@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react";
 
 import { VoiceAgentCard } from "@/components/voice-agent/VoiceAgentCard";
 import { VoiceAgentSettingsDialog } from "@/components/voice-agent/VoiceAgentSettingsDialog";
+import { LocalLlmConfirmDialog } from "@/components/llm/LocalLlmConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PageShell } from "@/components/layout/PageShell";
@@ -15,6 +16,7 @@ import { useNavigationStore } from "@/stores/navigation";
 import { notify } from "@/stores/notifications";
 import { VOICE_AGENT_MODE_ID } from "@/stores/voiceAgent";
 import { isMacOS } from "@/lib/platform";
+import { isLocalBackendProvider } from "@/constants/providerPresets";
 
 /** Dedicated Voice Agent page. */
 export function VoiceAgent(): React.JSX.Element {
@@ -22,6 +24,7 @@ export function VoiceAgent(): React.JSX.Element {
   const navigate = useNavigationStore((s) => s.navigate);
   const queryClient = useQueryClient();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [confirmLocalOpen, setConfirmLocalOpen] = useState(false);
 
   const { data: modesData } = useQuery({
     queryKey: ["llm-modes", backendUrl],
@@ -40,6 +43,7 @@ export function VoiceAgent(): React.JSX.Element {
   const isActive = activeModeId === VOICE_AGENT_MODE_ID;
   const llmEnabled = llmStatus?.llm_enabled ?? settings?.llm.enabled ?? false;
   const hotkey = settings?.hotkeys.record_combination ?? (isMacOS() ? "alt" : "ctrl+space");
+  const usesLocalModel = llmStatus?.is_local === true || isLocalBackendProvider(settings?.llm.provider);
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ["llm-modes"] });
@@ -90,12 +94,18 @@ export function VoiceAgent(): React.JSX.Element {
         llmEnabled={llmEnabled}
         activating={activate.isPending}
         hotkeyLabel={hotkey}
-        onActivate={() => activate.mutate()}
+        onActivate={() => (usesLocalModel ? setConfirmLocalOpen(true) : activate.mutate())}
         onOpenSettings={() => setSettingsOpen(true)}
         onEnableLlm={() => navigate("llms")}
       />
 
       <VoiceAgentSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
+      <LocalLlmConfirmDialog
+        open={confirmLocalOpen}
+        onOpenChange={setConfirmLocalOpen}
+        onConfirm={() => activate.mutate()}
+        feature="Voice Agent"
+      />
     </PageShell>
   );
 }

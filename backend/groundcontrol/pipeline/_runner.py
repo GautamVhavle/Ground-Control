@@ -40,6 +40,8 @@ if TYPE_CHECKING:
     from groundcontrol.vad._types import VoiceActivityDetector
 
 _MIN_AUDIO_RMS: Final[float] = 1e-4
+_SHORT_CLIP_MAX_SECONDS: Final[float] = 1.4
+_SHORT_CLIP_MIN_RMS: Final[float] = 0.0025
 _UNKNOWN_LABEL: Final[str] = "unknown"
 
 
@@ -171,10 +173,12 @@ class DefaultTranscriptionPipeline:
         # Stage 1: VAD filtering
         # ------------------------------------------------------------------
         vad_start = time.perf_counter()
-        if (
-            len(audio_data) == 0
-            or np.sqrt(np.mean(np.square(audio_data, dtype=np.float64))) < _MIN_AUDIO_RMS
-        ):
+        audio_rms = (
+            float(np.sqrt(np.mean(np.square(audio_data, dtype=np.float64))))
+            if len(audio_data) > 0
+            else 0.0
+        )
+        if len(audio_data) == 0 or audio_rms < _MIN_AUDIO_RMS:
             # A silent hold-to-talk clip has no speech to locate. Avoid loading or
             # invoking Silero for an answer RMS already knows.
             latency.vad_seconds = time.perf_counter() - vad_start
@@ -196,6 +200,18 @@ class DefaultTranscriptionPipeline:
             raise PipelineError(f"VAD filtering failed: {exc}") from exc
         finally:
             latency.vad_seconds = time.perf_counter() - vad_start
+
+        if len(filtered_audio) == 0:
+            duration_seconds = len(audio_data) / sample_rate
+            if duration_seconds <= _SHORT_CLIP_MAX_SECONDS and audio_rms >= _SHORT_CLIP_MIN_RMS:
+                # Silero needs enough context and can reject a very short but clearly
+                # audible word such as "yes" or "no". Keep the complete clip for STT.
+                filtered_audio = audio_data
+                logger.info(
+                    "Short non-silent clip bypassed VAD rejection",
+                    duration_seconds=round(duration_seconds, 3),
+                    rms=round(audio_rms, 4),
+                )
 
         total_samples = len(audio_data)
         speech_samples = len(filtered_audio)

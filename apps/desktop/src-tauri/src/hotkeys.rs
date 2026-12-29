@@ -31,7 +31,7 @@ extern "C" {
 
 /// Small disambiguation window. Long enough to reject Option+key symbols, short enough to
 /// feel immediate when the user holds Option to dictate.
-const OPTION_ARM_DELAY: Duration = Duration::from_millis(20);
+const OPTION_ARM_DELAY: Duration = Duration::from_millis(12);
 const OPTION_LEFT_KEYCODE: i64 = 58;
 const OPTION_RIGHT_KEYCODE: i64 = 61;
 
@@ -49,6 +49,49 @@ enum InputEvent {
     ComboPressed,
     ComboReleased,
     CancelPressed,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+struct ShortcutError {
+    action: &'static str,
+    message: String,
+    retry: bool,
+}
+
+fn shortcut_error(action: &'static str, status: Option<u16>) -> ShortcutError {
+    match status {
+        None => ShortcutError {
+            action,
+            message: "Ground Control's local service did not respond. Wait a moment and try again."
+                .to_string(),
+            retry: true,
+        },
+        Some(503) => ShortcutError {
+            action,
+            message: "Ground Control is still starting its audio service. Try again in a moment."
+                .to_string(),
+            retry: true,
+        },
+        Some(500) if action == "start" => ShortcutError {
+            action,
+            message: "Ground Control could not open your microphone. Open Audio & Mic and test the input."
+                .to_string(),
+            retry: true,
+        },
+        Some(500) => ShortcutError {
+            action,
+            message: "Ground Control captured the recording but could not finalize it. Try again."
+                .to_string(),
+            retry: true,
+        },
+        Some(code) => ShortcutError {
+            action,
+            message: format!(
+                "The recording request was rejected (HTTP {code}). Open Audio & Mic to review your setup."
+            ),
+            retry: true,
+        },
+    }
 }
 
 #[derive(Default, Clone, Copy, PartialEq)]
@@ -361,18 +404,27 @@ async fn post_action(app: &AppHandle, action: HoldAction) -> bool {
         "http://127.0.0.1:{}/api/recording/{path}",
         super::BACKEND_PORT
     );
-    // Tell the floating indicator immediately so it reacts on the trigger rather than
-    // waiting for the microphone to open and the WebSocket status to travel back.
-    let _ = app.emit_to("overlay", "recording-intent", path);
-    let success = super::http_client()
+    // Update both the floating indicator and the main dashboard immediately, before
+    // waiting for microphone startup or the backend WebSocket round trip.
+    let _ = app.emit("recording-intent", path);
+    let response = super::http_client()
         .post(url)
+        .timeout(Duration::from_secs(8))
         .send()
-        .await
-        .is_ok_and(|response| response.status().is_success());
-    if !success {
-        let _ = app.emit("shortcut-error", "Check the microphone and local service.");
+        .await;
+    match response {
+        Ok(response) if response.status().is_success() => true,
+        Ok(response) => {
+            let error = shortcut_error(path, Some(response.status().as_u16()));
+            let _ = app.emit("shortcut-error", error);
+            false
+        }
+        Err(error) => {
+            eprintln!("[hotkeys] recording {path} request failed: {error}");
+            let _ = app.emit("shortcut-error", shortcut_error(path, None));
+            false
+        }
     }
-    success
 }
 
 async fn run_hotkey_loop(app: AppHandle, mut receive: UnboundedReceiver<InputEvent>) {
@@ -618,5 +670,23 @@ mod tests {
         assert_eq!(machine.combo_released(), None);
         assert_eq!(machine.combo_pressed(), Some(HoldAction::Start));
         assert_eq!(machine.cancel_pressed(), Some(HoldAction::Cancel));
+    }
+
+    #[test]
+    fn shortcut_errors_name_the_real_failure_instead_of_a_generic_message() {
+        let offline = shortcut_error("start", None);
+        assert!(offline.message.contains("local service"));
+        assert!(!offline
+            .message
+            .contains("Check your microphone and connection"));
+
+        let microphone = shortcut_error("start", Some(500));
+        assert!(microphone.message.contains("open your microphone"));
+
+        let stop = shortcut_error("stop", Some(500));
+        assert!(stop.message.contains("captured the recording"));
+
+        let starting = shortcut_error("start", Some(503));
+        assert!(starting.message.contains("still starting"));
     }
 }

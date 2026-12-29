@@ -150,7 +150,9 @@ class TestPipelineVadStage:
     def test_returns_none_when_no_speech_detected(self) -> None:
         vad = _make_vad(filtered=np.empty(0, dtype=np.float32))
         pipeline = _make_pipeline(vad=vad)
-        result = pipeline.run(_make_audio_buffer())  # type: ignore[union-attr]
+        result = pipeline.run(
+            _make_audio_buffer(data=np.full(32000, 0.01, dtype=np.float32), duration_seconds=2.0)
+        )  # type: ignore[union-attr]
         assert result is None
 
     def test_calls_vad_filter_with_correct_args(self) -> None:
@@ -202,6 +204,18 @@ class TestPipelineVadStage:
 
         assert result is not None
         assert abs(result.speech_ratio - 0.5) < 0.01
+
+    def test_short_audible_clip_is_transcribed_when_vad_returns_empty(self) -> None:
+        audio_data = np.full(8000, 0.05, dtype=np.float32)
+        vad = _make_vad(filtered=np.empty(0, dtype=np.float32))
+        speech = _make_speech_engine(text="yes")
+        pipeline = _make_pipeline(vad=vad, speech=speech)
+
+        result = pipeline.run(_make_audio_buffer(data=audio_data, duration_seconds=0.5))  # type: ignore[union-attr]
+
+        assert result is not None
+        assert result.text == "yes"
+        speech.transcribe.assert_called_once_with(audio_data, 16000, language=None)
 
     def test_speech_ratio_is_zero_on_empty_audio(self) -> None:
         buf = _make_audio_buffer(data=np.empty(0, dtype=np.float32))
