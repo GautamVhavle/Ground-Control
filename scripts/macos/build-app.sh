@@ -175,7 +175,7 @@ log_ok "DMG written: $DMG_PATH ($(du -h "$DMG_PATH" | awk '{print $1}'))"
 
 if [[ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]]; then
   log_step "Creating and signing the updater archive"
-  TARBALL="$BUNDLE_DIR/macos/Ground Control.app.tar.gz"
+  TARBALL="$BUNDLE_DIR/macos/GROUNDCONTROL_${APP_VERSION}_aarch64.app.tar.gz"
   tar -czf "$TARBALL" -C "$BUNDLE_DIR/macos" Ground Control.app
   (cd "$REPO_ROOT" && pnpm --filter @ground-control/desktop tauri signer sign "$TARBALL") \
     || fail "tauri signer sign failed"

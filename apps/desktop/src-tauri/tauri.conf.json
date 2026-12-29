@@ -64,8 +64,9 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IENDNDc1NEJDRUMwRDc3NUUKUldSZWR3M3N2RlJIekVvbHllNzlFQmliOWJCRVZzMURiRllOd212eTVzTXZocUdDQm9raUdoRXIK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEIyMENFQkJGRjA4OTEwNEIKUldSTEVJbnd2K3NNc3RVVVdQU1lKNXhGd1o4Zlc3bVozd0QyRDZPOGhldHhJeFVBZjB3TjZqVkMK",
       "endpoints": ["https://github.com/GautamVhavle/Ground-Control/releases/latest/download/latest.json"],
+      "requireSignedVersion": true,
       "windows": {
         "installMode": "passive"
       }
