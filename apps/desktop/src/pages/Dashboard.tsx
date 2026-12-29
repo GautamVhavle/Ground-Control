@@ -5,6 +5,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Copy, ChevronRight, ShieldAlert } from "lucide-react";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { PageShell } from "@/components/layout/PageShell";
 import { hotkeyLabels } from "@/lib/platform";
 import { useMacPermissions } from "@/hooks/useMacPermissions";
 import { toPlainSpeechText } from "@/components/voice-agent/agentFormat";
@@ -259,10 +261,11 @@ export function Dashboard() {
                           : "Ready to dictate";
 
   return (
-    <div className="mx-auto flex w-full max-w-[860px] flex-col gap-6 py-4">
-      <header className="flex min-h-9 items-center justify-between gap-4 px-1">
-        <div className="flex items-center gap-2.5">
-          <h1 className="text-[22px] font-semibold tracking-[-0.025em] text-white">Dashboard</h1>
+    <PageShell spacing="relaxed">
+      <PageHeader
+        title={
+          <span className="flex items-center gap-2.5">
+            Dashboard
           <span
             className={cn(
               "h-1.5 w-1.5 rounded-full",
@@ -270,9 +273,10 @@ export function Dashboard() {
             )}
           />
           {systemDegraded && <span className="text-xs text-red-400">System degraded</span>}
-        </div>
-        {connected && <VoicePlaybackWidget modeActive={activeModeId === VOICE_AGENT_MODE_ID} />}
-      </header>
+          </span>
+        }
+        actions={connected ? <VoicePlaybackWidget modeActive={activeModeId === VOICE_AGENT_MODE_ID} /> : undefined}
+      />
 
       <section className="dashboard-surface overflow-hidden rounded-[22px]">
         <div className="flex items-center gap-4 px-6 py-6">
@@ -476,6 +480,6 @@ export function Dashboard() {
           </button>
         </div>
       )}
-    </div>
+    </PageShell>
   );
 }

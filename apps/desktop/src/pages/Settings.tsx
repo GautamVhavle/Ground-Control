@@ -11,7 +11,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { Separator } from "@/components/ui/separator";
 import {
   Select,
   SelectContent,
@@ -25,6 +24,8 @@ import { useSpeechStatus } from "@/hooks/useSpeechStatus";
 import { useAppVersion } from "@/hooks/useAppVersion";
 import { UpdateCard } from "@/components/updates/UpdateCard";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { PageShell } from "@/components/layout/PageShell";
 import { RotateCcw, PictureInPicture2, Mic2, BrainCircuit, ChartNoAxesColumn, Code2 } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { MacPermissionsCard } from "@/components/settings/MacPermissionsCard";
@@ -49,6 +50,25 @@ function SettingRow({ label, description, children }: SettingRowProps) {
       </div>
       <div className="shrink-0">{children}</div>
     </div>
+  );
+}
+
+function SettingsSection({
+  title,
+  children,
+  className,
+}: {
+  title: string;
+  children: React.ReactNode;
+  className?: string;
+}): React.JSX.Element {
+  return (
+    <section className={className}>
+      <h2 className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-[0.11em] text-muted-foreground">
+        {title}
+      </h2>
+      {children}
+    </section>
   );
 }
 
@@ -276,23 +296,23 @@ export function Settings() {
 
   if (isLoading || !settings) {
     return (
-      <div className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold text-foreground">Settings</h1>
+      <PageShell>
+        <PageHeader title="Settings" description="Application preferences" />
         <div className="flex items-center gap-3 py-8">
           <Spinner size={20} />
-          <p className="text-sm text-muted-foreground">Loading settings…</p>
+          <p className="text-sm text-muted-foreground">Loading settings...</p>
         </div>
-      </div>
+      </PageShell>
     );
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[900px] flex-col gap-5 py-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-[22px] font-semibold tracking-[-0.025em] text-foreground">Settings</h1>
-          <div className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
-            <p>Application preferences</p>
+    <PageShell>
+      <PageHeader
+        title="Settings"
+        description={
+          <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
+            <span>Application preferences</span>
             <span aria-hidden>·</span>
             {versionLoading ? (
               <span
@@ -307,29 +327,32 @@ export function Settings() {
                 {appVersion ? `v${appVersion}` : "v-"}
               </span>
             )}
-          </div>
-        </div>
-        {mutation.isPending && (
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Spinner size={12} />
-            Saving…
-          </div>
-        )}
-      </div>
+          </span>
+        }
+        actions={
+          mutation.isPending ? (
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Spinner size={12} />
+              Saving...
+            </div>
+          ) : undefined
+        }
+      />
 
       <Tabs defaultValue="general">
         <TabsList className="h-9 w-full justify-start rounded-[10px] border border-white/[0.065] bg-white/[0.035] p-1">
           <TabsTrigger value="general">General</TabsTrigger>
-          <TabsTrigger value="speech">Speech</TabsTrigger>
-          <TabsTrigger value="llm">LLM</TabsTrigger>
-          <TabsTrigger value="clipboard">Clipboard</TabsTrigger>
+          <TabsTrigger value="speech">Dictation</TabsTrigger>
+          <TabsTrigger value="llm">AI</TabsTrigger>
+          <TabsTrigger value="clipboard">Paste</TabsTrigger>
           <TabsTrigger value="advanced">Advanced</TabsTrigger>
         </TabsList>
 
         {/* General */}
         <TabsContent value="general">
           <MacPermissionsCard />
-          <Card className="mt-4">
+          <SettingsSection title="Application" className="mt-4">
+          <Card>
             <CardContent className="divide-y divide-border px-4 py-0">
               <SettingRow
                 label="Start on login"
@@ -359,7 +382,13 @@ export function Settings() {
                   aria-label="Start minimized"
                 />
               </SettingRow>
-              <Separator />
+            </CardContent>
+          </Card>
+          </SettingsSection>
+
+          <SettingsSection title="Dictation shortcuts" className="mt-4">
+          <Card>
+            <CardContent className="divide-y divide-border px-4 py-0">
               <SettingRow
                 label="Record hotkey"
                 description={
@@ -431,6 +460,7 @@ export function Settings() {
               </SettingRow>
             </CardContent>
           </Card>
+          </SettingsSection>
           <UpdatesGroup
             installedVersion={appVersion}
             versionLoading={versionLoading}
@@ -679,7 +709,7 @@ export function Settings() {
           </div>
         </TabsContent>
       </Tabs>
-    </div>
+    </PageShell>
   );
 }
 

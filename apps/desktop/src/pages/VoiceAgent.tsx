@@ -7,6 +7,8 @@ import { ArrowLeft } from "lucide-react";
 import { VoiceAgentCard } from "@/components/voice-agent/VoiceAgentCard";
 import { VoiceAgentSettingsDialog } from "@/components/voice-agent/VoiceAgentSettingsDialog";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { PageShell } from "@/components/layout/PageShell";
 import { fetchLLMModes, fetchLLMStatus, fetchSettings, setActiveLLMMode } from "@/services/http";
 import { useConnectionStore } from "@/stores/connection";
 import { useNavigationStore } from "@/stores/navigation";
@@ -63,15 +65,12 @@ export function VoiceAgent(): React.JSX.Element {
   });
 
   return (
-    <div className="mx-auto flex w-full max-w-[900px] flex-col gap-5 py-4">
-      <header className="flex items-center justify-between gap-4 px-1">
-        <div>
-          <h1 className="text-[22px] font-semibold tracking-[-0.025em]">Voice Agent</h1>
-          <p className="mt-0.5 text-[13px] text-muted-foreground">
-            Spoken answers, using your clipboard as context.
-          </p>
-        </div>
-        {isActive && (
+    <PageShell>
+      <PageHeader
+        title="Voice Agent"
+        description="Spoken answers, using your clipboard as context."
+        actions={
+          isActive ? (
           <Button
             variant="outline"
             size="sm"
@@ -82,8 +81,9 @@ export function VoiceAgent(): React.JSX.Element {
             <ArrowLeft className="h-3.5 w-3.5" />
             Default dictation
           </Button>
-        )}
-      </header>
+          ) : undefined
+        }
+      />
 
       <VoiceAgentCard
         isActive={isActive}
@@ -96,6 +96,6 @@ export function VoiceAgent(): React.JSX.Element {
       />
 
       <VoiceAgentSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
-    </div>
+    </PageShell>
   );
 }

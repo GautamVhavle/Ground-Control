@@ -25,6 +25,8 @@ import { Separator } from "@/components/ui/separator";
 import { useConnectionStore } from "@/stores/connection";
 import { useBackendHealth } from "@/hooks/useBackendHealth";
 import { notify } from "@/stores/notifications";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { PageShell } from "@/components/layout/PageShell";
 
 const LOG_LEVELS = ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] as const;
 
@@ -84,13 +86,8 @@ export function Developer() {
   const isLoading = healthLoading || settingsLoading;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-foreground">Developer</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Diagnostics, system info, and debug tools
-        </p>
-      </div>
+    <PageShell spacing="relaxed">
+      <PageHeader title="Developer" description="Diagnostics, system info, and debug tools" />
 
       {isLoading ? (
         <div className="flex items-center gap-3 py-8">
@@ -298,7 +295,7 @@ export function Developer() {
           </Card>
         </div>
       )}
-    </div>
+    </PageShell>
   );
 }
 

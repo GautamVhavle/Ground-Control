@@ -24,6 +24,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { PageShell } from "@/components/layout/PageShell";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import {
@@ -267,13 +269,11 @@ export function Audio() {
   }, [refetchDevices, refetchOutputDevices]);
 
   return (
-    <div className="mx-auto flex w-full max-w-[780px] flex-col gap-5 py-4">
-      <div>
-        <h1 className="text-[22px] font-semibold tracking-[-0.025em] text-foreground">Audio &amp; Mic</h1>
-        <p className="mt-0.5 text-[13px] text-muted-foreground">
-          Choose an input, tune its level and run a quick microphone test.
-        </p>
-      </div>
+    <PageShell>
+      <PageHeader
+        title="Audio & Mic"
+        description="Choose an input, tune its level and run a quick microphone test."
+      />
 
       {isLoading ? (
         <div className="flex items-center gap-3 py-8">
@@ -573,7 +573,7 @@ export function Audio() {
           </Card>
         </div>
       )}
-    </div>
+    </PageShell>
   );
 }
 

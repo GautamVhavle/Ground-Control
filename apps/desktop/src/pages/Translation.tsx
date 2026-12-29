@@ -12,6 +12,7 @@ import {
   Layers,
   ChevronRight,
   Info,
+  RotateCcw,
 } from "lucide-react";
 
 import { fetchSettings, patchSettings, fetchLLMStatus } from "@/services/http";
@@ -29,6 +30,8 @@ import { useConnectionStore } from "@/stores/connection";
 import { useNavigationStore } from "@/stores/navigation";
 import { notify } from "@/stores/notifications";
 import type { LLMProviderStatusResponse } from "@/types/api";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { PageShell } from "@/components/layout/PageShell";
 
 // ---------------------------------------------------------------------------
 // Supported translation target languages
@@ -112,7 +115,12 @@ export function Translation() {
   const navigate = useNavigationStore((s) => s.navigate);
   const queryClient = useQueryClient();
 
-  const { data: settings, isLoading: settingsLoading } = useQuery({
+  const {
+    data: settings,
+    isLoading: settingsLoading,
+    isError: settingsError,
+    refetch: refetchSettings,
+  } = useQuery({
     queryKey: ["settings", backendUrl],
     queryFn: () => fetchSettings(backendUrl),
   });
@@ -135,13 +143,40 @@ export function Translation() {
     onError: (err: Error) => notify.error("Failed to update translation settings", err.message),
   });
 
-  if (settingsLoading || !settings) {
+  if (settingsLoading) {
     return (
-      <div className="flex items-center gap-3 p-6">
-        <Spinner size={16} />
-        <p className="text-sm text-muted-foreground">Loading settings…</p>
-      </div>
+      <PageShell>
+        <PageHeader title="Translation" description="Translate transcriptions into any language." />
+        <div className="flex items-center gap-3 px-1 py-8">
+          <Spinner size={16} />
+          <p className="text-sm text-muted-foreground">Loading settings...</p>
+        </div>
+      </PageShell>
     );
+  }
+
+  if (settingsError || !settings) {
+      return (
+        <PageShell>
+          <PageHeader title="Translation" description="Translate transcriptions into any language." />
+          <section className="settings-group px-5 py-8 text-center" role="alert">
+            <p className="text-sm font-medium text-foreground">Translation settings could not be loaded</p>
+            <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-muted-foreground">
+              Ground Control could not reach its settings service. Your existing configuration was not changed.
+            </p>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="mt-4 gap-1.5"
+              onClick={() => void refetchSettings()}
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+              Try again
+            </Button>
+          </section>
+        </PageShell>
+      );
   }
 
   // LLM is ready when the provider reports it is available.
@@ -149,13 +184,11 @@ export function Translation() {
   const translationEnabled = settings.llm.translation_enabled;
 
   return (
-    <div className="mx-auto flex w-full max-w-[720px] flex-col gap-5 py-4">
-      <header className="px-1">
-        <h1 className="text-[22px] font-semibold tracking-[-0.025em]">Translation</h1>
-        <p className="mt-0.5 text-[13px] text-muted-foreground">
-          Translate transcriptions into any language.
-        </p>
-      </header>
+    <PageShell>
+      <PageHeader
+        title="Translation"
+        description="Translate transcriptions into any language."
+      />
 
       <section className="settings-group" aria-label="Translation settings">
         {!llmAvailable && (
@@ -245,7 +278,7 @@ export function Translation() {
           </div>
         </div>
       </section>
-    </div>
+    </PageShell>
   );
 }
 

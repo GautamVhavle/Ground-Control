@@ -209,9 +209,9 @@ describe("Settings - loaded state", () => {
   it("renders all tab triggers", () => {
     render(<Settings />);
     expect(screen.getByRole("tab", { name: /general/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /speech/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /llm/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /clipboard/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /dictation/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /^ai$/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /paste/i })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /advanced/i })).toBeInTheDocument();
   });
 
@@ -257,7 +257,7 @@ describe("Settings - updates", () => {
 
 describe("Settings - speech language warning", () => {
   function openSpeechTab(): void {
-    fireEvent.mouseDown(screen.getByRole("tab", { name: /speech/i }));
+    fireEvent.mouseDown(screen.getByRole("tab", { name: /dictation/i }));
   }
 
   it("warns when the loaded model does not support the selected language", () => {

@@ -132,13 +132,17 @@ function setupQueries({
   settings = BASE_SETTINGS,
   llmStatus = BASE_LLM_STATUS,
   isLoading = false,
+  isError = false,
+  refetch = vi.fn(),
 }: {
   settings?: SettingsResponse | null;
   llmStatus?: LLMProviderStatusResponse | null;
   isLoading?: boolean;
+  isError?: boolean;
+  refetch?: ReturnType<typeof vi.fn>;
 } = {}): void {
   mockUseQuery.mockImplementation(({ queryKey }: { queryKey: string[] }) => {
-    if (queryKey[0] === "settings") return { data: settings, isLoading };
+    if (queryKey[0] === "settings") return { data: settings, isLoading, isError, refetch };
     if (queryKey[0] === "llm-status") return { data: llmStatus, isLoading: false };
     return { data: undefined, isLoading: false };
   });
@@ -177,6 +181,16 @@ describe("Translation - loading state", () => {
     setupQueries({ settings: null, isLoading: true });
     render(<Translation />);
     expect(screen.getByText(/loading settings/i)).toBeInTheDocument();
+  });
+
+  it("shows a recoverable error instead of spinning forever when settings fail", () => {
+    const refetch = vi.fn();
+    setupQueries({ settings: null, isError: true, refetch });
+    render(<Translation />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(/settings could not be loaded/i);
+    fireEvent.click(screen.getByRole("button", { name: /try again/i }));
+    expect(refetch).toHaveBeenCalledOnce();
   });
 });
 

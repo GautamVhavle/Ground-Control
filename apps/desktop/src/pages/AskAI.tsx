@@ -22,6 +22,8 @@ import { ASK_AI_MODE_ID } from "@/constants/builtin-modes";
 import { VoiceBars } from "@/components/voice/VoiceBars";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { PageShell } from "@/components/layout/PageShell";
 import { useConnectionStore } from "@/stores/connection";
 import { useNavigationStore } from "@/stores/navigation";
 import { notify } from "@/stores/notifications";
@@ -87,22 +89,20 @@ export function AskAI(): React.JSX.Element {
   const providerName = llmStatus?.display_name || "your configured LLM";
 
   return (
-    <div className="mx-auto flex w-full max-w-[900px] flex-col gap-5 py-4">
-      <header className="flex items-end justify-between gap-4 px-1">
-        <div>
-          <h1 className="text-[22px] font-semibold tracking-[-0.025em]">Ask AI</h1>
-          <p className="mt-0.5 text-[13px] text-muted-foreground">
-            Ask a question out loud. Ground Control answers in the app you are already using.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => navigate("llms")}
-          className="rounded-lg px-2 py-1.5 text-xs font-medium text-[#409cff] hover:bg-white/[0.045]"
-        >
-          AI settings
-        </button>
-      </header>
+    <PageShell>
+      <PageHeader
+        title="Ask AI"
+        description="Ask a question out loud. Ground Control answers in the app you are already using."
+        actions={
+          <button
+            type="button"
+            onClick={() => navigate("llms")}
+            className="rounded-lg px-2 py-1.5 text-xs font-medium text-[#409cff] hover:bg-white/[0.045]"
+          >
+            AI settings
+          </button>
+        }
+      />
 
       <section className="settings-group overflow-hidden" aria-labelledby="ask-ai-panel-title">
         <div className="flex flex-col gap-6 p-5 sm:p-6 lg:flex-row lg:items-center">
@@ -216,6 +216,6 @@ export function AskAI(): React.JSX.Element {
           ))}
         </ol>
       </section>
-    </div>
+    </PageShell>
   );
 }
