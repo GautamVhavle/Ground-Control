@@ -3,10 +3,11 @@
  */
 
 import { describe, expect, it, beforeEach, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Settings } from "@/pages/Settings";
 import { UpdaterContext } from "@/hooks/useUpdateCheck";
-import { createFakeUpdater } from "@/test/lib/fakeUpdater";
+import { createFakeUpdater, UPDATE_INFO } from "@/test/lib/fakeUpdater";
+import { useUpdatesStore } from "@/stores/updates";
 import type { SettingsResponse, SpeechEngineStatus } from "@/types/api";
 import { VOICE_AGENT_SETTINGS_FIXTURE } from "@/test/fixtures/voiceAgent";
 
@@ -149,6 +150,7 @@ function setupQuery(
 
 beforeEach(() => {
   vi.clearAllMocks();
+  useUpdatesStore.getState().reset();
   fakeAppVersion.version = "1.2.3";
   fakeAppVersion.isLoading = false;
   setupQuery();
@@ -226,17 +228,17 @@ describe("Settings - loaded state", () => {
 });
 
 describe("Settings - updates", () => {
-  it("shows the installed version and browser release action", () => {
+  it("shows the installed version and in-app update controls", () => {
     render(<Settings />);
-    expect(screen.getByRole("heading", { name: "Updates" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Software update" })).toBeInTheDocument();
     expect(screen.getAllByText("v1.2.3")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Check for updates" })).toBeEnabled();
-    expect(screen.getByText("Review releases and download the installer in your browser.")).toBeInTheDocument();
-    expect(screen.queryByRole("switch", { name: /updates automatically/i })).toBeNull();
+    expect(screen.getByRole("switch", { name: "Check for updates automatically" })).toBeChecked();
   });
 
-  it("opens the releases page without checking or installing an update", () => {
+  it("checks and automatically downloads an available update", async () => {
     const fake = createFakeUpdater();
+    fake.checkForUpdate.mockResolvedValue(UPDATE_INFO);
     render(
       <UpdaterContext.Provider value={fake.service}>
         <Settings />
@@ -246,10 +248,10 @@ describe("Settings - updates", () => {
     expect(fake.checkForUpdate).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Check for updates" }));
 
-    expect(fake.openReleasePage).toHaveBeenCalledWith(null);
-    expect(fake.checkForUpdate).not.toHaveBeenCalled();
+    await waitFor(() => expect(fake.checkForUpdate).toHaveBeenCalledOnce());
+    await waitFor(() => expect(fake.downloadUpdate).toHaveBeenCalledOnce());
     expect(fake.installUpdate).not.toHaveBeenCalled();
-    expect(screen.queryByText(/up to date|is available|installing/i)).toBeNull();
+    expect(await screen.findByRole("button", { name: /restart to update/i })).toBeEnabled();
   });
 });
 

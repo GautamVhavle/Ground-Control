@@ -23,7 +23,7 @@ import { LanguagePicker } from "@/components/LanguagePicker";
 import { LanguageSupportWarning } from "@/components/speech/LanguageSupportWarning";
 import { useSpeechStatus } from "@/hooks/useSpeechStatus";
 import { useAppVersion } from "@/hooks/useAppVersion";
-import { useUpdateActions } from "@/hooks/useUpdateCheck";
+import { UpdateCard } from "@/components/updates/UpdateCard";
 import { Button } from "@/components/ui/button";
 import { RotateCcw, PictureInPicture2, Mic2, BrainCircuit, ChartNoAxesColumn, Code2 } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
@@ -209,39 +209,26 @@ interface UpdatesGroupProps {
   installedVersion: string | null;
   /** Whether the installed version is still loading. */
   versionLoading: boolean;
+  autoCheck: boolean;
+  onAutoCheckChange: (enabled: boolean) => void;
 }
 
-/** Displays the installed version and opens browser-managed releases. */
-function UpdatesGroup({ installedVersion, versionLoading }: UpdatesGroupProps) {
-  const { openReleasePage } = useUpdateActions();
+/** Displays the installed version with production update controls. */
+function UpdatesGroup({
+  installedVersion,
+  versionLoading,
+  autoCheck,
+  onAutoCheckChange,
+}: UpdatesGroupProps) {
   return (
-    <section aria-labelledby="settings-updates-heading" className="mt-6 space-y-2">
-      <h2 id="settings-updates-heading" className="text-sm font-medium text-foreground">
-        Updates
-      </h2>
-      <Card>
-        <CardContent className="divide-y divide-border px-4 py-0">
-          <SettingRow label="Installed version">
-            <span className="font-mono text-sm text-foreground" aria-live="polite">
-              {versionLoading ? "Loading…" : installedVersion ? `v${installedVersion}` : "Unavailable"}
-            </span>
-          </SettingRow>
-          <SettingRow
-            label="Software update"
-            description="Review releases and download the installer in your browser."
-          >
-            <Button
-              variant="outline"
-              size="sm"
-              className="min-h-11"
-              onClick={() => void openReleasePage()}
-            >
-              Check for updates
-            </Button>
-          </SettingRow>
-        </CardContent>
-      </Card>
-    </section>
+    <div className="mt-6">
+      <UpdateCard
+        installedVersion={installedVersion}
+        versionLoading={versionLoading}
+        autoCheck={autoCheck}
+        onAutoCheckChange={onAutoCheckChange}
+      />
+    </div>
   );
 }
 
@@ -444,7 +431,12 @@ export function Settings() {
               </SettingRow>
             </CardContent>
           </Card>
-          <UpdatesGroup installedVersion={appVersion} versionLoading={versionLoading} />
+          <UpdatesGroup
+            installedVersion={appVersion}
+            versionLoading={versionLoading}
+            autoCheck={settings.updates.auto_check}
+            onAutoCheckChange={(enabled) => patch({ updates: { auto_check: enabled } })}
+          />
         </TabsContent>
 
         {/* Speech */}

@@ -962,6 +962,7 @@ pub fn run() {
             request_mac_permission,
             restart_app,
             updater::check_for_update,
+            updater::download_update,
             updater::install_update,
             updater::open_release_page,
         ]);

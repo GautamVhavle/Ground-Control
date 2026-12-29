@@ -200,7 +200,10 @@ export function Dashboard() {
   // Default cleanup is deterministic and never needs the MLX rewrite model. Only show
   // a warming state when a tone/custom mode actually depends on that model.
   const polishWarming =
-    polishActive && activeModeId !== "default" && correctionStatus.ready === false;
+    polishActive &&
+    activeModeId !== "default" &&
+    typeof correctionStatus.ready === "boolean" &&
+    !correctionStatus.ready;
   const polishInstalled = correctionStatus?.installed === true;
   const pinnedModes = allModes.filter(
     (mode) =>

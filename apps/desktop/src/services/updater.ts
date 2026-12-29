@@ -47,7 +47,9 @@ export interface UpdaterService {
   isAvailable: () => boolean;
   /** Resolves `null` when up to date; throws {@link UpdaterError} when the check fails. */
   checkForUpdate: () => Promise<UpdateInfo | null>;
-  /** Downloads and installs the pending update; the app closes when the installer starts. */
+  /** Downloads and verifies the pending update without closing the app. */
+  downloadUpdate: () => Promise<void>;
+  /** Installs the verified download, stops the sidecar and restarts the app. */
   installUpdate: () => Promise<void>;
   /** Opens the release page for `version`, or the releases page when `null`. */
   openReleasePage: (version: string | null) => Promise<void>;
@@ -55,10 +57,13 @@ export interface UpdaterService {
   onProgress: (handler: (progress: UpdateProgress) => void) => Promise<Unsubscribe>;
   /** Subscribes to the "installer is starting" event. */
   onInstalling: (handler: () => void) => Promise<Unsubscribe>;
+  /** Subscribes to the "app is restarting into the update" event. */
+  onRestarting: (handler: () => void) => Promise<Unsubscribe>;
 }
 
 const CHECK_FAILED = "The update check failed. Check your connection and try again.";
 const INSTALL_FAILED = "The update could not be installed. Please try again later.";
+const DOWNLOAD_FAILED = "The update could not be downloaded. Check your connection and try again.";
 const OPEN_FAILED = "The release page could not be opened.";
 const LISTEN_FAILED = "Update progress could not be tracked.";
 
@@ -99,6 +104,15 @@ export function createUpdaterService(): UpdaterService {
       }
     },
 
+    async downloadUpdate() {
+      if (!isTauri()) throw new UpdaterError(DOWNLOAD_FAILED);
+      try {
+        await invoke<void>("download_update");
+      } catch (reason) {
+        throw toUpdaterError(reason, DOWNLOAD_FAILED);
+      }
+    },
+
     async installUpdate() {
       if (!isTauri()) throw new UpdaterError(INSTALL_FAILED);
       try {
@@ -132,6 +146,15 @@ export function createUpdaterService(): UpdaterService {
       if (!isTauri()) return noop;
       try {
         return await listen<null>("update://installing", () => handler());
+      } catch (reason) {
+        throw toUpdaterError(reason, LISTEN_FAILED);
+      }
+    },
+
+    async onRestarting(handler) {
+      if (!isTauri()) return noop;
+      try {
+        return await listen<null>("update://restarting", () => handler());
       } catch (reason) {
         throw toUpdaterError(reason, LISTEN_FAILED);
       }

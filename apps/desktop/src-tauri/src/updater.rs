@@ -6,6 +6,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
+use std::path::PathBuf;
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -13,6 +14,10 @@ use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_updater::{Update, UpdaterExt};
 
 use crate::sidecar::SidecarSlot;
+
+mod backup;
+mod policy;
+mod staging;
 
 /// Releases page of the provisional release host (decision D5).
 ///
@@ -28,6 +33,9 @@ pub const EVENT_UPDATE_PROGRESS: &str = "update://progress";
 /// Event emitted once the download finished and the installer is about to start.
 pub const EVENT_UPDATE_INSTALLING: &str = "update://installing";
 
+/// Event emitted immediately before the relaunched app replaces the current process.
+pub const EVENT_UPDATE_RESTARTING: &str = "update://restarting";
+
 /// Longest accepted version string.
 const MAX_VERSION_LEN: usize = 64;
 
@@ -41,6 +49,8 @@ const MSG_DOWNLOAD_FAILED: &str =
     "The update could not be downloaded. Check your connection and try again.";
 const MSG_VERIFY_FAILED: &str = "The downloaded update could not be verified and was not installed.";
 const MSG_INSTALL_FAILED: &str = "The update could not be installed. Please try again later.";
+const MSG_NOT_DOWNLOADED: &str = "The update has not finished downloading. Try again.";
+const MSG_STAGE_FAILED: &str = "The downloaded update could not be saved. Please try again.";
 const MSG_INVALID_VERSION: &str = "Invalid version.";
 const MSG_OPEN_FAILED: &str = "The release page could not be opened.";
 
@@ -198,7 +208,16 @@ pub fn install_error_message(error: &tauri_plugin_updater::Error) -> &'static st
 /// The update found by the last successful check, plus a guard against concurrent installs.
 pub struct PendingUpdate<U = Update> {
     update: Mutex<Option<U>>,
+    prepared: Mutex<Option<PreparedUpdate>>,
     installing: AtomicBool,
+}
+
+/// A fully downloaded archive whose digest has already been checked once.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PreparedUpdate {
+    archive_path: PathBuf,
+    sha256: String,
+    size: u64,
 }
 
 /// Released when dropped so a failed install can be retried.
@@ -221,7 +240,11 @@ impl<U: Clone> Default for PendingUpdate<U> {
 impl<U: Clone> PendingUpdate<U> {
     /// Create an empty state.
     pub fn new() -> Self {
-        Self { update: Mutex::new(None), installing: AtomicBool::new(false) }
+        Self {
+            update: Mutex::new(None),
+            prepared: Mutex::new(None),
+            installing: AtomicBool::new(false),
+        }
     }
 
     fn lock(&self) -> MutexGuard<'_, Option<U>> {
@@ -230,12 +253,42 @@ impl<U: Clone> PendingUpdate<U> {
 
     /// Replace the stored update.
     pub fn set(&self, update: Option<U>) {
+        let clear_prepared = update.is_none();
         *self.lock() = update;
+        if clear_prepared {
+            self.clear_prepared();
+        }
     }
 
     /// Clone the stored update so the lock is never held across an await.
     pub fn snapshot(&self) -> Option<U> {
         self.lock().clone()
+    }
+
+    /// Store a verified archive; a previous staged archive is removed first.
+    pub fn set_prepared(&self, prepared: Option<PreparedUpdate>) {
+        let mut guard = self.prepared.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(previous) = guard.take() {
+            let keep = prepared
+                .as_ref()
+                .is_some_and(|next| next.archive_path == previous.archive_path);
+            if !keep {
+                staging::remove_staged(&previous.archive_path);
+            }
+        }
+        *guard = prepared;
+    }
+
+    /// Snapshot the verified archive metadata without holding a lock across an await.
+    pub fn prepared(&self) -> Option<PreparedUpdate> {
+        self.prepared.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    }
+
+    /// Remove a staged archive and forget that it exists.
+    pub fn clear_prepared(&self) {
+        if let Some(previous) = self.prepared.lock().unwrap_or_else(PoisonError::into_inner).take() {
+            staging::remove_staged(&previous.archive_path);
+        }
     }
 
     /// Claim the install slot; `None` when another install is running.
@@ -281,6 +334,10 @@ pub async fn check_for_update(
 
     match updater.check().await {
         Ok(Some(update)) => {
+            if !policy::is_newer_version(&update.current_version, &update.version) {
+                pending.set(None);
+                return Ok(None);
+            }
             let info = UpdateInfo::from_source(&update);
             pending.set(Some(update));
             Ok(Some(info))
@@ -297,13 +354,12 @@ pub async fn check_for_update(
     }
 }
 
-/// Download, verify and install the update found by [`check_for_update`].
+/// Download and signature-verify the update found by [`check_for_update`].
 ///
-/// Emits [`EVENT_UPDATE_PROGRESS`] while downloading and [`EVENT_UPDATE_INSTALLING`] when the
-/// download is complete. On Windows the sidecar is stopped, the passive NSIS installer starts
-/// and the app exits, so this only returns `Ok` on other platforms.
+/// The verified archive is staged on disk. Installation stays a separate user action so
+/// automatic downloads never close the app unexpectedly.
 #[tauri::command]
-pub async fn install_update(
+pub async fn download_update(
     app: AppHandle,
     pending: State<'_, PendingUpdate>,
 ) -> Result<(), String> {
@@ -313,30 +369,87 @@ pub async fn install_update(
     let Some(_guard) = pending.begin_install() else {
         return Err(MSG_ALREADY_INSTALLING.to_string());
     };
+    if pending.prepared().is_some() {
+        return Ok(());
+    }
 
-    // The check timeout would also cap the installer download.
     update.timeout = None;
-
     let mut tracker = ProgressTracker::new();
     let progress_app = app.clone();
-    let installing_app = app.clone();
-
-    update
-        .download_and_install(
+    let bytes = update
+        .download(
             move |chunk, total| {
                 if let Some(progress) = tracker.record(chunk, total, Instant::now()) {
                     let _ = progress_app.emit(EVENT_UPDATE_PROGRESS, progress);
                 }
             },
-            move || {
-                let _ = installing_app.emit(EVENT_UPDATE_INSTALLING, ());
-            },
+            || {},
         )
         .await
-        .map_err(|e| {
-            eprintln!("[updater] install failed: {e}");
-            install_error_message(&e).to_string()
-        })
+        .map_err(|error| {
+            eprintln!("[updater] download failed: {error}");
+            install_error_message(&error).to_string()
+        })?;
+
+    let root = backup::data_roots().local.join("updates");
+    staging::cleanup_stale(&root, Duration::from_secs(24 * 60 * 60));
+    let staged = staging::stage_archive(&root, &update.version, &bytes).map_err(|error| {
+        eprintln!("[updater] could not stage archive: {error}");
+        MSG_STAGE_FAILED.to_string()
+    })?;
+    pending.set_prepared(Some(PreparedUpdate {
+        archive_path: staged.path,
+        sha256: staged.sha256,
+        size: staged.size,
+    }));
+    Ok(())
+}
+
+/// Install the staged update, create a user-data backup, stop the sidecar and relaunch.
+///
+/// Emits [`EVENT_UPDATE_INSTALLING`] before replacing the app and [`EVENT_UPDATE_RESTARTING`]
+/// immediately before relaunch on macOS. A failed install leaves the current app bundle in
+/// place; the backend supervisor restarts the sidecar if it had already been stopped.
+#[tauri::command]
+pub async fn install_update(
+    app: AppHandle,
+    pending: State<'_, PendingUpdate>,
+) -> Result<(), String> {
+    let Some(update) = pending.snapshot() else {
+        return Err(MSG_NO_PENDING_UPDATE.to_string());
+    };
+    let Some(prepared) = pending.prepared() else {
+        return Err(MSG_NOT_DOWNLOADED.to_string());
+    };
+    let Some(_guard) = pending.begin_install() else {
+        return Err(MSG_ALREADY_INSTALLING.to_string());
+    };
+
+    let bytes = match staging::verify_staged(&prepared.archive_path, &prepared.sha256) {
+        Ok(bytes) => bytes,
+        Err(message) => {
+            pending.clear_prepared();
+            return Err(message);
+        }
+    };
+
+    let _ = app.emit(EVENT_UPDATE_INSTALLING, ());
+    app.state::<SidecarSlot>().terminate_current();
+
+    let label = format!("{}-to-{}", update.current_version, update.version);
+    if let Err(error) = backup::backup_before_update(&backup::data_roots(), &label) {
+        eprintln!("[updater] could not back up user data before install: {error}");
+        return Err(MSG_INSTALL_FAILED.to_string());
+    }
+
+    if let Err(error) = update.install(&bytes) {
+        eprintln!("[updater] install failed: {error}");
+        return Err(install_error_message(&error).to_string());
+    }
+
+    pending.clear_prepared();
+    let _ = app.emit(EVENT_UPDATE_RESTARTING, ());
+    app.restart();
 }
 
 /// Open the releases page, or the page of `version`, in the default browser.
@@ -462,8 +575,11 @@ pub mod e2e {
         let contents = match (request.action, checked) {
             (Action::Check, Ok(info)) => check_json(&info),
             (Action::Install, Ok(Some(_))) => {
-                match install_update(app.clone(), app.state::<PendingUpdate>()).await {
-                    Ok(()) => serde_json::json!({ "installed": true }).to_string(),
+                match download_update(app.clone(), app.state::<PendingUpdate>()).await {
+                    Ok(()) => match install_update(app.clone(), app.state::<PendingUpdate>()).await {
+                        Ok(()) => serde_json::json!({ "installed": true }).to_string(),
+                        Err(message) => error_json(&message),
+                    },
                     Err(message) => error_json(&message),
                 }
             }
