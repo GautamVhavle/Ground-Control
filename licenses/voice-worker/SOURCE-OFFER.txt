@@ -1,0 +1,23 @@
+Source code offer for GPL-3.0 components of the Ground Control Voice Worker
+========================================================================
+
+The voice-worker folder of Ground Control contains these programs licensed under the GNU General
+Public License version 3, distributed unmodified:
+
+  - phonemizer 3.4.0      https://github.com/bootphon/phonemizer   (tag v3.4.0)
+  - espeak-ng library and data, packaged by espeakng-loader 0.2.4
+                          https://github.com/espeak-ng/espeak-ng
+                          https://github.com/thewh1teagle/espeakng-loader
+
+You can get the complete corresponding source code from the repositories above, or from the
+source packages on PyPI:
+
+  https://pypi.org/project/phonemizer/3.4.0/#files
+  https://pypi.org/project/espeakng-loader/0.2.4/#files
+
+If you prefer, open an issue on the Ground Control project page and ask for the source code of
+these components. It will be provided free of charge for at least three years after the
+release that contains them.
+
+Ground Control itself does not link against or import these programs. It starts the voice worker as
+a separate process and exchanges messages with it over standard input and output.

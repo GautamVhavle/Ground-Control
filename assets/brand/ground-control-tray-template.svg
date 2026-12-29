@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="linear-gradient-1" x1="160" y1="180" x2="860" y2="900" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#000000"/>
+      <stop offset="1" stop-color="#000000"/>
+    </linearGradient>
+  </defs>
+  <title>Ground Control</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <line x1="512" y1="174" x2="512" y2="604" fill="none" stroke="url(#linear-gradient-1)" stroke-width="76" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="160" y1="636" x2="864" y2="636" fill="none" stroke="url(#linear-gradient-1)" stroke-width="76" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="194,442 278,324 362,442" fill="none" stroke="url(#linear-gradient-1)" stroke-width="76" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="662,442 746,324 830,442" fill="none" stroke="url(#linear-gradient-1)" stroke-width="76" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="246" y1="842" x2="786" y2="842" fill="none" stroke="url(#linear-gradient-1)" stroke-width="76" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="712,768 788,842 712,916" fill="none" stroke="url(#linear-gradient-1)" stroke-width="76" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

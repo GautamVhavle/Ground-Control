@@ -1,0 +1,147 @@
+import { useCallback, useEffect, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+
+import { isMacOS } from "@/lib/platform";
+import { useWebSocketMessages } from "@/hooks/useWebSocketMessages";
+import { fetchRecordingStatus, toggleLLM } from "@/services/http";
+import { useConnectionStore } from "@/stores/connection";
+import { useNavigationStore } from "@/stores/navigation";
+import { notify } from "@/stores/notifications";
+import { useRecordingStore } from "@/stores/recording";
+import type { SettingsResponse, WebSocketMessage } from "@/types/api";
+
+/** Keep the tray, hotkeys and recording controls synchronized across navigation. */
+export function useDesktopEvents(settings: SettingsResponse | undefined) {
+  const llmEnabled = settings?.llm.enabled;
+  const record = settings?.hotkeys.record_combination;
+  const cancel = settings?.hotkeys.cancel_combination;
+  const backendUrl = useConnectionStore((s) => s.backendUrl);
+  const connected = useConnectionStore((s) => s.status === "connected");
+  const recording = useRecordingStore((s) => s.isRecording);
+  const queryClient = useQueryClient();
+  const changingLLM = useRef(false);
+
+  useEffect(() => {
+    if (!isTauri() || !isMacOS() || record === undefined) return;
+    void invoke("configure_hotkeys", { record, cancel }).catch((err: unknown) => {
+      notify.error("Could not register the shortcut", String(err));
+    });
+  }, [record, cancel]);
+
+  const handleEvent = useCallback(({ type, payload }: WebSocketMessage) => {
+    if (type === "status_update") {
+      switch (payload.status) {
+        case "recording_started":
+          useRecordingStore.setState({ isRecording: true, isProcessing: false });
+          break;
+        case "recording_stopped":
+          useRecordingStore.setState({ isRecording: false, isProcessing: true });
+          break;
+        case "recording_cancelled":
+          useRecordingStore.setState({ isRecording: false, isProcessing: false });
+          break;
+      }
+    } else if (type === "pipeline_started") {
+      useRecordingStore.setState({ isProcessing: true });
+    } else if (type === "transcription_result" || type === "pipeline_skipped" || type === "error") {
+      useRecordingStore.setState({ isProcessing: false });
+      if (type === "error")
+        notify.error(
+          "Transcription failed",
+          typeof payload.error === "string" ? payload.error : undefined,
+        );
+      if (type === "pipeline_skipped") {
+        notify.info(
+          payload.reason === "no_speech" ? "No speech detected" : "Transcription skipped",
+        );
+      }
+    }
+  }, []);
+  useWebSocketMessages("*", handleEvent);
+
+  useEffect(() => {
+    if (!connected) {
+      useRecordingStore.setState({ isRecording: false, isProcessing: false });
+      return;
+    }
+    // A hotkey can be held while the app launches. Let newer events win the race.
+    let cancelled = false;
+    const initial = useRecordingStore.getState();
+    void fetchRecordingStatus(backendUrl)
+      .then((result) => {
+        if (!cancelled && initial === useRecordingStore.getState()) {
+          initial.setRecording(result.is_recording);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [connected, backendUrl]);
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    void invoke("sync_tray", { recording, llmEnabled: llmEnabled ?? false }).catch(console.error);
+  }, [recording, llmEnabled]);
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    let disposed = false;
+    const cleanups: (() => void)[] = [];
+    const subscribe = (event: string, handler: () => void) => {
+      void listen(event, handler)
+        .then((unlisten) => {
+          if (disposed) unlisten();
+          else cleanups.push(unlisten);
+        })
+        .catch(console.error);
+    };
+    subscribe("shortcut-error", () => notify.error("Could not record", "Check your microphone and connection."));
+    subscribe("navigate", () => useNavigationStore.getState().navigate("settings"));
+    subscribe("llm-mode-changed", () => {
+      void queryClient.invalidateQueries({ queryKey: ["llm-modes"] });
+    });
+    subscribe("recording-toggled", () => {
+      void useRecordingStore
+        .getState()
+        .toggle(backendUrl)
+        .catch((err: unknown) => {
+          notify.error("Recording error", err instanceof Error ? err.message : undefined);
+        });
+    });
+    subscribe("tray-llm-toggle", () => {
+      if (changingLLM.current) return;
+      changingLLM.current = true;
+      const settings = queryClient.getQueryData<SettingsResponse>(["settings", backendUrl]);
+      const enabled = settings?.llm.enabled ?? false;
+      void toggleLLM(!enabled, backendUrl)
+        .then(({ llm_enabled }) => {
+          queryClient.setQueryData<SettingsResponse>(
+            ["settings", backendUrl],
+            (old) => old && { ...old, llm: { ...old.llm, enabled: llm_enabled } },
+          );
+          void queryClient.invalidateQueries({ queryKey: ["settings", backendUrl] });
+          void queryClient.invalidateQueries({ queryKey: ["llm-status", backendUrl] });
+        })
+        .catch((err: unknown) => {
+          notify.error(
+            "Could not change LLM correction",
+            err instanceof Error ? err.message : undefined,
+          );
+          void invoke("sync_tray", {
+            recording: useRecordingStore.getState().isRecording,
+            llmEnabled: enabled,
+          }).catch(console.error);
+        })
+        .finally(() => {
+          changingLLM.current = false;
+        });
+    });
+    return () => {
+      disposed = true;
+      cleanups.forEach((cleanup) => cleanup());
+    };
+  }, [backendUrl, queryClient]);
+}

@@ -1,0 +1,14 @@
+export { Landing } from "./Landing";
+export { Header } from "./Header";
+export { HeroSection } from "./HeroSection";
+export { HowItWorksSection } from "./HowItWorksSection";
+export { DictateSection } from "./DictateSection";
+export { ModesPipelineSection } from "./ModesPipelineSection";
+export { DayAtWorkSection } from "./DayAtWorkSection";
+export { VoiceSection } from "./VoiceSection";
+export { WithWithoutSection } from "./WithWithoutSection";
+export { LocalSection } from "./LocalSection";
+export { SavingsCalculator } from "./SavingsCalculator";
+export { FAQSection } from "./FAQSection";
+export { CtaSection } from "./CtaSection";
+export { Footer } from "./Footer";

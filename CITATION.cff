@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+title: Ground Control
+message: If you use Ground Control in research or a public project, please cite it using this metadata.
+type: software
+version: 1.2.0
+date-released: 2026-12-30
+license: MIT
+repository-code: https://github.com/GautamVhavle/Ground-Control
+url: https://gautamvhavle.github.io/Ground-Control/
+abstract: >-
+  Private, local-first dictation and voice for Apple silicon Mac. Ground Control
+  turns speech into clean text in any app and supports on-device models, optional
+  AI providers, local polish, and spoken answers.
+authors:
+  - family-names: Vhavle
+    given-names: Gautam
+keywords:
+  - dictation
+  - speech-to-text
+  - macOS
+  - Apple silicon
+  - local-first
+  - voice-assistant
+  - open-source

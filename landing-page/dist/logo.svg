@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="linear-gradient-1" x1="120" y1="64" x2="880" y2="980" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#252b3d"/>
+      <stop offset="0.42" stop-color="#131824"/>
+      <stop offset="0.76" stop-color="#0b0e16"/>
+      <stop offset="1" stop-color="#16102a"/>
+    </linearGradient>
+    <radialGradient id="radial-gradient-1" cx="370" cy="260" r="424.382" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d8e6ff" stop-opacity="0.15"/>
+      <stop offset="0.58" stop-color="#8cb4ff" stop-opacity="0.04"/>
+      <stop offset="1" stop-color="#8cb4ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="radial-gradient-2" cx="720" cy="700" r="332.415" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8b6cff" stop-opacity="0.14"/>
+      <stop offset="0.62" stop-color="#6d5bff" stop-opacity="0.035"/>
+      <stop offset="1" stop-color="#6d5bff" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="clip-path-1">
+      <path d="M272 57 L752 57 C870.741 57 967 153.259 967 272 L967 752 C967 870.741 870.741 967 752 967 L272 967 C153.259 967 57 870.741 57 752 L57 272 C57 153.259 153.259 57 272 57 Z"/>
+    </clipPath>
+    <linearGradient id="linear-gradient-2" x1="140" y1="70" x2="900" y2="970" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.43" stop-color="#aec8ff"/>
+      <stop offset="1" stop-color="#ffffff"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-3" x1="180" y1="180" x2="860" y2="900" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#02040a"/>
+      <stop offset="1" stop-color="#111024"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-4" x1="160" y1="180" x2="860" y2="900" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.38" stop-color="#ebf2ff"/>
+      <stop offset="0.72" stop-color="#b9cfff"/>
+      <stop offset="1" stop-color="#b39aff"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-5" x1="180" y1="150" x2="820" y2="880" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#ffffff"/>
+    </linearGradient>
+  </defs>
+  <title>Ground Control</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path d="M272 48 L752 48 C875.712 48 976 148.288 976 272 L976 752 C976 875.712 875.712 976 752 976 L272 976 C148.288 976 48 875.712 48 752 L48 272 C48 148.288 148.288 48 272 48 Z" fill="url(#linear-gradient-1)"/>
+    <ellipse cx="437" cy="354" rx="325" ry="280" fill="url(#radial-gradient-1)"/>
+    <ellipse cx="689" cy="703" rx="251" ry="235" fill="url(#radial-gradient-2)"/>
+    <g>
+      <path d="M272 57 L752 57 C870.741 57 967 153.259 967 272 L967 752 C967 870.741 870.741 967 752 967 L272 967 C153.259 967 57 870.741 57 752 L57 272 C57 153.259 153.259 57 272 57 Z" fill="none" stroke="url(#linear-gradient-2)" stroke-width="10" stroke-miterlimit="10" clip-path="url(#clip-path-1)"/>
+    </g>
+    <line x1="519" y1="185" x2="519" y2="615" fill="none" stroke="url(#linear-gradient-3)" stroke-width="74" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="167" y1="647" x2="871" y2="647" fill="none" stroke="url(#linear-gradient-3)" stroke-width="74" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="201,453 285,335 369,453" fill="none" stroke="url(#linear-gradient-3)" stroke-width="74" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="669,453 753,335 837,453" fill="none" stroke="url(#linear-gradient-3)" stroke-width="74" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="253" y1="853" x2="793" y2="853" fill="none" stroke="url(#linear-gradient-3)" stroke-width="74" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="719,779 795,853 719,927" fill="none" stroke="url(#linear-gradient-3)" stroke-width="74" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="512" y1="174" x2="512" y2="604" fill="none" stroke="url(#linear-gradient-4)" stroke-width="62" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="160" y1="636" x2="864" y2="636" fill="none" stroke="url(#linear-gradient-4)" stroke-width="62" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="194,442 278,324 362,442" fill="none" stroke="url(#linear-gradient-4)" stroke-width="62" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="662,442 746,324 830,442" fill="none" stroke="url(#linear-gradient-4)" stroke-width="62" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="246" y1="842" x2="786" y2="842" fill="none" stroke="url(#linear-gradient-4)" stroke-width="62" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="712,768 788,842 712,916" fill="none" stroke="url(#linear-gradient-4)" stroke-width="62" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="507" y1="167" x2="507" y2="597" fill="none" stroke="url(#linear-gradient-5)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="155" y1="629" x2="859" y2="629" fill="none" stroke="url(#linear-gradient-5)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="189,435 273,317 357,435" fill="none" stroke="url(#linear-gradient-5)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="657,435 741,317 825,435" fill="none" stroke="url(#linear-gradient-5)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="241" y1="835" x2="781" y2="835" fill="none" stroke="url(#linear-gradient-5)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="707,761 783,835 707,909" fill="none" stroke="url(#linear-gradient-5)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -1,0 +1,79 @@
+Ground Control - Third-party notices
+================================
+
+Ground Control bundles the components below. Each is used under the licence shown.
+
+
+Phonon-2 speech model
+---------------------
+Licence:   Creative Commons Attribution 4.0 International (CC-BY-4.0)
+           https://creativecommons.org/licenses/by/4.0/
+Author:    Fermion Research
+Source:    https://huggingface.co/FermionResearch/Phonon-2
+Project:   https://github.com/fermionresearch/phonon
+
+Phonon-2 is derived from NVIDIA parakeet-tdt-0.6b-v3 (CC-BY-4.0):
+           https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
+
+Modification notice: Fermion Research modified and quantised the original NVIDIA
+parakeet-tdt-0.6b-v3 weights to produce Phonon-2. The weights are shipped
+unchanged from the Fermion Research release. NVIDIA and Fermion Research do not
+endorse Ground Control.
+
+
+fermion-research (inference runtime for Phonon-2)
+-------------------------------------------------
+Licence:   Apache License 2.0
+           https://www.apache.org/licenses/LICENSE-2.0
+Source:    https://github.com/fermionresearch/phonon
+
+Copyright Fermion Research. Licensed under the Apache License, Version 2.0; you
+may not use this software except in compliance with the licence. Unless required
+by applicable law or agreed to in writing, software distributed under the licence
+is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND.
+
+
+PyTorch (used only by the isolated Phonon worker process)
+---------------------------------------------------------
+Licence:   BSD 3-Clause
+           https://github.com/pytorch/pytorch/blob/main/LICENSE
+Source:    https://pytorch.org/
+
+Copyright (c) 2016-present, Facebook Inc. and the PyTorch contributors.
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the conditions of the BSD 3-Clause licence are met.
+THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+
+
+Kokoro-82M voice model (used only by the isolated voice worker process)
+----------------------------------------------------------------------
+Licence:   Apache License 2.0
+           https://www.apache.org/licenses/LICENSE-2.0
+Author:    hexgrad
+Source:    https://huggingface.co/hexgrad/Kokoro-82M
+Export:    8-bit quantised ONNX (onnx-community/Kokoro-82M-v1.0-ONNX) and the voices pack
+           from https://github.com/thewh1teagle/kokoro-onnx (MIT)
+
+The weights are shipped unchanged. The runtime packages kokoro-onnx (MIT), onnxruntime (MIT)
+and sounddevice (MIT) are bundled in the voice worker with their licence files.
+
+
+espeak-ng and phonemizer (GPL-3.0, separate voice worker program only)
+----------------------------------------------------------------------
+Licence:   GNU General Public License version 3
+           https://www.gnu.org/licenses/gpl-3.0.html
+Source:    https://github.com/espeak-ng/espeak-ng
+           https://github.com/bootphon/phonemizer
+
+These two components turn text into phonemes for Kokoro. They are shipped unmodified, only
+inside the voice-worker folder of the install directory, and are never imported by the main
+Ground Control program, which talks to the voice worker over standard input and output. The licence
+text (GPL-3.0.txt), NOTICE.txt and a source code offer (SOURCE-OFFER.txt) sit in that folder.
+
+
+Other bundled open-source components
+------------------------------------
+Ground Control also bundles Python packages and CTranslate2 Whisper weights
+(Systran/faster-whisper-tiny, -base and -small, MIT licence) that remain
+under their own licences; the licence files ship inside each package folder
+under the install directory.

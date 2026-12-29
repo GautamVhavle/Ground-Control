@@ -1,0 +1,40 @@
+{
+  "name": "groundcontrol",
+  "version": "1.2.0",
+  "private": true,
+  "description": "Ground Control - Local-first, open-source AI dictation and voice assistant",
+  "license": "MIT",
+  "scripts": {
+    "dev": "pnpm --filter @ground-control/desktop dev",
+    "build": "pnpm --filter @ground-control/desktop build",
+    "preview": "pnpm --filter @ground-control/desktop preview",
+    "lint": "pnpm -r lint",
+    "lint:fix": "pnpm -r lint:fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "test:ui": "pnpm --filter @ground-control/desktop test",
+    "test:backend": "cd backend && python -m pytest",
+    "tauri": "pnpm --filter @ground-control/desktop tauri",
+    "prepare": "husky"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "packageManager": "pnpm@9.15.0",
+  "devDependencies": {
+    "husky": "^9.1.7",
+    "prettier": "3",
+    "vite": "6"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/GautamVhavle/Ground-Control.git"
+  },
+  "homepage": "https://gautamvhavle.github.io/Ground-Control/",
+  "bugs": {
+    "url": "https://github.com/GautamVhavle/Ground-Control/issues"
+  }
+}

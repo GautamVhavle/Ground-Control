@@ -1,0 +1,29 @@
+Ground Control Voice Worker: third-party components
+================================================
+
+The Ground Control Voice Agent speaks answers with a separate program, ground-control-voice-worker.exe,
+which lives in the "voice-worker" folder next to the Ground Control application. The main Ground Control
+application never loads any of the code listed below. It only exchanges framed messages with
+the worker over standard input and output.
+
+Component                      Licence        Source
+-----------------------------  -------------  ---------------------------------------------
+Kokoro-82M model (hexgrad)     Apache-2.0     https://huggingface.co/hexgrad/Kokoro-82M
+Kokoro ONNX export (q8f16)     Apache-2.0     https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX
+Kokoro voices pack             Apache-2.0     https://github.com/thewh1teagle/kokoro-onnx
+kokoro-onnx 0.6.1              MIT            https://github.com/thewh1teagle/kokoro-onnx
+onnxruntime 1.31               MIT            https://github.com/microsoft/onnxruntime
+sounddevice 0.5 / PortAudio    MIT            https://github.com/spatialaudio/python-sounddevice
+numpy                          BSD-3-Clause   https://github.com/numpy/numpy
+loguru                         MIT            https://github.com/Delgan/loguru
+phonemizer 3.4                 GPL-3.0        https://github.com/bootphon/phonemizer
+espeakng-loader 0.2            MIT            https://github.com/thewh1teagle/espeakng-loader
+espeak-ng (library and data)   GPL-3.0        https://github.com/espeak-ng/espeak-ng
+
+The phonemizer package and the espeak-ng library are licensed under the GNU General Public
+License version 3 (GPL-3.0-or-later for espeak-ng). The full text is in GPL-3.0.txt. They are
+shipped unmodified, as separate files inside the voice-worker folder, and are used only by the
+voice worker process. SOURCE-OFFER.txt explains how to obtain their source code.
+
+The licence texts of the other components are in the "licenses" folder inside the voice-worker
+folder (copied from each package) and in Apache-2.0.txt.

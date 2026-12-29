@@ -1,0 +1,4 @@
+# Staged by scripts/build-voice-worker.ps1 (frozen Kokoro TTS worker and its licence copies)
+/voice-worker/
+# Staged by scripts/macos/build-workers.sh (frozen Phonon-2 worker)
+/phonon-worker/

@@ -1,0 +1,178 @@
+/* Global styles for the Ground Control landing page - Swiss Paper theme.
+   Tailwind v4 entry point; design tokens live in @theme. */
+@import "tailwindcss";
+
+@theme {
+  /* Light paper surfaces */
+  --color-paper: #fafaf8;
+  --color-card: #ffffff;
+  --color-ink: #111113;
+  --color-zinc-soft: #52525b;
+  --color-line: #e7e7e3;
+  --color-line-strong: #d5d5cf;
+
+  /* Accents - Ground Control blue-violet on paper */
+  --color-accent: #4f46e5;
+  --color-accent-soft: #eef0ff;
+  --color-violet: #7c3aed;
+  --color-cyan: #0891b2;
+  --color-emerald: #059669;
+  --color-amber: #d97706;
+  --color-rose: #e11d48;
+
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem;
+    -webkit-text-size-adjust: 100%;
+    background-color: var(--color-paper);
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overscroll-behavior: none;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: rgba(79, 70, 229, 0.16);
+    color: #111113;
+  }
+}
+
+/* Disable tap highlight on mobile */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Quiet light scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(17, 17, 19, 0.14);
+  border-radius: 999px;
+  border: 2px solid var(--color-paper);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(17, 17, 19, 0.26);
+}
+
+/* Drafting-paper grid that fades in from the top of the page */
+.backdrop-grid {
+  background-image:
+    linear-gradient(to right, rgba(17, 17, 19, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(17, 17, 19, 0.055) 1px, transparent 1px);
+  background-size: 64px 64px;
+  background-position: center top;
+  -webkit-mask-image: radial-gradient(ellipse 85% 58% at 50% 0%, #000 10%, transparent 78%);
+  mask-image: radial-gradient(ellipse 85% 58% at 50% 0%, #000 10%, transparent 78%);
+}
+
+/* Fine paper grain for a printed, tactile surface */
+.backdrop-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 220px 220px;
+  opacity: 0.03;
+  mix-blend-mode: multiply;
+}
+
+/* Faint grid used inside dark product frames and the closing panel */
+.dark-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 20%, transparent 80%);
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 20%, transparent 80%);
+}
+
+/* Indigo-to-cyan gradient for a single emphasized phrase */
+.text-gradient-brand {
+  background-image: linear-gradient(100deg, #4f46e5 0%, #6d4df0 42%, #0e8fb3 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Lightened gradient for headlines on the dark closing panel */
+.text-gradient-light {
+  background-image: linear-gradient(100deg, #ffffff 0%, #dfe4ff 45%, #a5e3f4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Blinking text caret */
+@keyframes caret-blink {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  50%,
+  95% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.animate-caret {
+  animation: caret-blink 1.1s steps(1) infinite;
+}
+
+/* Prevent double-tap zoom on interactive elements */
+*,
+*::before,
+*::after {
+  touch-action: manipulation;
+}
+
+/* Prevent iOS zoom on input focus */
+input,
+textarea,
+select {
+  font-size: 16px !important;
+}
+
+@supports (-webkit-touch-callout: none) {
+  body {
+    -webkit-text-size-adjust: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-caret {
+    animation: none;
+  }
+}

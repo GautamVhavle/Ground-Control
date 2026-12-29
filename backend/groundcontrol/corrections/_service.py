@@ -1,0 +1,532 @@
+"""Local GGUF correction service and the process-wide runtime."""
+
+from __future__ import annotations
+
+import os
+import threading
+import time
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+from loguru import logger
+
+from groundcontrol.corrections._prompts import (
+    build_messages,
+    fast_default_polish,
+    resolve_spoken_corrections,
+    sanitize_output,
+)
+from groundcontrol.models._catalog import (
+    BALANCED_CORRECTION_MODEL_ID,
+    DEFAULT_CORRECTION_MODEL_ID,
+)
+from groundcontrol.models._types import ModelType
+
+if TYPE_CHECKING:
+    from groundcontrol.models._types import ModelInfo
+
+_DEFAULT_CONTEXT_TOKENS = 2048
+
+
+def _model_file(info: ModelInfo) -> Path | None:
+    """Return the GGUF file for a registry entry, resolving catalog directories."""
+    if not info.path:
+        return None
+    path = Path(info.path)
+    if path.is_file():
+        return path
+    if not path.is_dir():
+        return None
+    from groundcontrol.models._catalog import get_catalog_entry
+
+    entry = get_catalog_entry(info.id)
+    if entry is not None:
+        for name in entry.required_files:
+            candidate = path / name
+            if candidate.is_file():
+                return candidate
+    candidates = sorted(path.glob("*.gguf"))
+    return candidates[0] if candidates else None
+
+
+def _service_kind(info: ModelInfo) -> str | None:
+    """Return 'mlx' for an MLX model directory, 'gguf' for a GGUF file, or None."""
+    if not info.path:
+        return None
+    path = Path(info.path)
+    if path.is_dir():
+        has_weights = (path / "model.safetensors").is_file() or any(path.glob("*.safetensors"))
+        if (path / "config.json").is_file() and has_weights:
+            return "mlx"
+        if _model_file(info) is not None:
+            return "gguf"
+        return None
+    if path.is_file() and path.suffix.lower() == ".gguf":
+        return "gguf"
+    return None
+
+
+class LocalCorrectionService:
+    """Thin llama.cpp wrapper tailored to short transcript editing.
+
+    The llama context is created lazily and guarded by a lock because a llama.cpp
+    context is not safe for concurrent decoding. Nothing here raises to the pipeline:
+    callers receive ``None`` on failure and paste the original transcript.
+    """
+
+    def __init__(
+        self,
+        model_path: str | Path,
+        *,
+        n_ctx: int = _DEFAULT_CONTEXT_TOKENS,
+        n_threads: int | None = None,
+        n_gpu_layers: int = 0,
+        verbose: bool = False,
+    ) -> None:
+        self._model_path = Path(model_path)
+        self._n_ctx = n_ctx
+        self._n_threads = n_threads or max(2, min(6, (os.cpu_count() or 4) - 1))
+        self._n_gpu_layers = n_gpu_layers
+        self._verbose = verbose
+        self._model: Any = None
+        self._lock = threading.Lock()
+
+    @property
+    def model_path(self) -> Path:
+        """Path of the GGUF file backing this service."""
+        return self._model_path
+
+    @property
+    def is_ready(self) -> bool:
+        """Whether the model is loaded in memory."""
+        return self._model is not None
+
+    def load(self) -> None:
+        """Load the GGUF model if it is not already loaded."""
+        with self._lock:
+            self._load_locked()
+
+    def warm_up(self) -> None:
+        """Load the model and prime the shared system prompt."""
+        with self._lock:
+            self._load_locked()
+            try:
+                self._model.create_chat_completion(
+                    messages=build_messages("hello world", mode_id="default"),
+                    temperature=0.0,
+                    max_tokens=4,
+                )
+            except Exception as exc:  # pragma: no cover - environmental
+                logger.debug("Correction warm-up completion failed", error=str(exc))
+
+    def correct(
+        self,
+        text: str,
+        *,
+        mode_id: str = "default",
+        mode_prompt: str | None = None,
+        temperature: float = 0.0,
+        max_tokens: int = 1024,
+    ) -> str | None:
+        """Return cleaned text, or ``None`` when generation should be ignored."""
+        source = text.strip()
+        if not source or not self._model_path.is_file():
+            return None
+        if mode_id == "default":
+            # High-confidence cleanup is deterministic and adds no model latency.
+            return fast_default_polish(source)
+        with self._lock:
+            self._load_locked()
+            prepared = resolve_spoken_corrections(source)
+            messages = build_messages(prepared, mode_id=mode_id, mode_prompt=mode_prompt)
+            budget = self._output_budget(prepared, messages, max_tokens)
+            if budget <= 0:
+                logger.debug("Skipping local correction: transcript exceeds context window")
+                return None
+            started = time.perf_counter()
+            try:
+                output: Any = self._model.create_chat_completion(
+                    messages=messages,
+                    temperature=temperature,
+                    top_p=0.8,
+                    top_k=20,
+                    repeat_penalty=1.05,
+                    max_tokens=budget,
+                    seed=42,
+                )
+                raw = str(output["choices"][0]["message"]["content"] or "")
+            except Exception as exc:
+                logger.warning("Local correction generation failed", error=str(exc))
+                return None
+            logger.info(
+                "Local correction complete",
+                mode=mode_id,
+                latency_ms=round((time.perf_counter() - started) * 1000),
+                source_chars=len(source),
+                output_chars=len(raw.strip()),
+            )
+            return sanitize_output(raw, prepared, mode_id)
+
+    def shutdown(self) -> None:
+        """Unload the model and release its memory."""
+        with self._lock:
+            self._model = None
+
+    def _load_locked(self) -> None:
+        if self._model is not None:
+            return
+        if not self._model_path.is_file():
+            raise FileNotFoundError(f"Correction model not found: {self._model_path}")
+        if self._n_gpu_layers != 0:
+            # ggml-metal residency sets can abort in a static destructor on interpreter
+            # exit; disabling them is slightly slower at load but exits cleanly.
+            os.environ.setdefault("GGML_METAL_NO_RESIDENCY", "1")
+        from llama_cpp import Llama  # type: ignore[import-untyped,import-not-found]
+
+        started = time.perf_counter()
+        self._model = Llama(
+            model_path=str(self._model_path),
+            n_ctx=self._n_ctx,
+            n_threads=self._n_threads,
+            n_gpu_layers=self._n_gpu_layers,
+            verbose=self._verbose,
+            seed=42,
+        )
+        logger.info(
+            "Local correction model loaded",
+            path=str(self._model_path),
+            n_ctx=self._n_ctx,
+            n_threads=self._n_threads,
+            n_gpu_layers=self._n_gpu_layers,
+            load_ms=round((time.perf_counter() - started) * 1000),
+        )
+
+    def _output_budget(self, source: str, messages: list[dict[str, str]], max_tokens: int) -> int:
+        words = max(1, len(source.split()))
+        prompt_chars = sum(len(message["content"]) for message in messages)
+        # Conservative token estimate: ~3.4 chars/token for English prose.
+        prompt_tokens = int(prompt_chars / 3.4) + 16
+        desired = min(max_tokens, max(32, int(words * 2.0 + 24)))
+        available = self._n_ctx - prompt_tokens - 16
+        if available < 16:
+            return 0
+        return min(desired, available)
+
+
+class MlxCorrectionService:
+    """Local Polish backed by the MLX model already bundled in the Phonon worker.
+
+    On Apple Silicon this avoids a second inference runtime and is about 2x faster
+    and lighter than running Qwen through llama.cpp on the CPU/Metal path.
+    """
+
+    def __init__(self, model_dir: str | Path) -> None:
+        self._model_dir = Path(model_dir)
+        self._ready = False
+        self._lock = threading.Lock()
+
+    @property
+    def model_path(self) -> Path:
+        """Directory containing the MLX model files."""
+        return self._model_dir
+
+    @property
+    def is_ready(self) -> bool:
+        """Whether the MLX model has been warmed in the worker."""
+        return self._ready
+
+    def load(self) -> None:
+        """Load the MLX model in the active Phonon worker (raises when unavailable)."""
+        from groundcontrol.speech import get_speech_engine
+
+        with self._lock:
+            engine = get_speech_engine()
+            if not engine.is_loaded():
+                raise RuntimeError("Speech engine is not loaded yet")
+            polish = getattr(engine, "polish", None)
+            if polish is None:
+                raise RuntimeError("Local Polish MLX requires the Phonon speech engine")
+            result = polish(
+                [{"role": "user", "content": "hello"}],
+                model_dir=str(self._model_dir),
+                max_tokens=1,
+                temperature=0.0,
+            )
+            if result is None:
+                raise RuntimeError("Local Polish MLX requires the Phonon speech engine")
+            self._ready = True
+
+    def warm_up(self) -> None:
+        """Wait for the speech worker, then load and prime the MLX polish model."""
+        from groundcontrol.speech import get_speech_engine
+
+        deadline = time.monotonic() + 25.0
+        while time.monotonic() < deadline:
+            engine = get_speech_engine()
+            if engine.is_loaded():
+                try:
+                    polish = getattr(engine, "polish", None)
+                    if polish is None:
+                        return
+                    result = polish(
+                        [{"role": "user", "content": "hello"}],
+                        model_dir=str(self._model_dir),
+                        max_tokens=1,
+                        temperature=0.0,
+                    )
+                except Exception as exc:
+                    logger.debug("MLX polish warm-up will retry", error=str(exc))
+                    time.sleep(0.25)
+                    continue
+                if result is None:
+                    return
+                with self._lock:
+                    self._ready = True
+                return
+            time.sleep(0.2)
+        logger.warning("Local Polish MLX warm-up timed out waiting for the speech worker")
+
+    def correct(
+        self,
+        text: str,
+        *,
+        mode_id: str = "default",
+        mode_prompt: str | None = None,
+        temperature: float = 0.0,
+        max_tokens: int = 1024,
+    ) -> str | None:
+        """Polish text through the MLX worker; return None on any failure."""
+        from groundcontrol.speech import get_speech_engine
+
+        source = text.strip()
+        if not source:
+            return None
+        prepared = resolve_spoken_corrections(source)
+        if mode_id == "default":
+            # Default cleanup never needs to wake or decode the language model.
+            return fast_default_polish(source)
+        messages = build_messages(prepared, mode_id=mode_id, mode_prompt=mode_prompt)
+        words = max(1, len(prepared.split()))
+        budget = min(max_tokens, max(32, int(words * 2.0 + 24)))
+        started = time.perf_counter()
+        try:
+            polish = getattr(get_speech_engine(), "polish", None)
+            if polish is None:
+                return None
+            raw = polish(
+                messages,
+                model_dir=str(self._model_dir),
+                max_tokens=budget,
+                temperature=temperature,
+            )
+        except Exception as exc:
+            logger.warning("MLX Local Polish failed - using raw transcript", error=str(exc))
+            self._ready = False
+            return None
+        if raw is None:
+            return None
+        logger.info(
+            "Local correction complete (MLX)",
+            mode=mode_id,
+            latency_ms=round((time.perf_counter() - started) * 1000),
+            source_chars=len(source),
+            output_chars=len(raw.strip()),
+        )
+        with self._lock:
+            self._ready = True
+        return sanitize_output(raw, prepared, mode_id)
+
+    def shutdown(self) -> None:
+        """Release the MLX model held by the speech worker."""
+        from groundcontrol.speech import get_speech_engine
+
+        try:
+            unload = getattr(get_speech_engine(), "polish_unload", None)
+            if unload is not None:
+                unload()
+        except Exception as exc:
+            logger.debug("Could not release MLX polish model", error=str(exc))
+        self._ready = False
+
+
+class CorrectionRuntime:
+    """Resolves the active installed correction model and runs it when enabled."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._service: LocalCorrectionService | MlxCorrectionService | None = None
+        self._signature: tuple[str, int, int, str] | None = None
+        self._warming = False
+
+    def resolve_model(self) -> ModelInfo | None:
+        """Return the configured (or default) installed correction model, if any."""
+        from groundcontrol.config.settings import get_settings
+        from groundcontrol.models import get_model_registry
+
+        registry = get_model_registry()
+        configured = get_settings().corrections.model_id
+        candidates: list[str] = []
+        if configured:
+            candidates.append(configured)
+        candidates.extend([DEFAULT_CORRECTION_MODEL_ID, BALANCED_CORRECTION_MODEL_ID])
+        for model_id in candidates:
+            info = registry.get_model(model_id)
+            if info is not None and info.is_installed and _service_kind(info) is not None:
+                return info
+        installed = registry.list_models(installed_only=True, model_type=ModelType.CORRECTION)
+        for info in installed:
+            if _service_kind(info) is not None:
+                return info
+        return None
+
+    def is_ready(self) -> bool:
+        """Whether a correction model is currently loaded in memory."""
+        service = self._service
+        return service is not None and service.is_ready
+
+    def warm_up(self) -> None:
+        """Load and warm the correction model when corrections are enabled."""
+        from groundcontrol.config.settings import get_settings
+
+        if not get_settings().corrections.enabled:
+            return
+        info = self.resolve_model()
+        if info is None:
+            return
+        kind = _service_kind(info)
+        if kind is None:
+            return
+        service = self._ensure_service(info, kind)
+        service.warm_up()
+
+    def correct(
+        self,
+        text: str,
+        *,
+        mode_id: str = "default",
+        mode_prompt: str | None = None,
+        allow_load: bool = False,
+    ) -> str | None:
+        """Polish *text* locally, falling back to safe deterministic cleanup on failure.
+
+        With allow_load=False (the dictation path) a cold model is warmed on a
+        background thread while the deterministic result is returned immediately, so
+        the first dictation never waits for model loading. The test endpoint passes
+        allow_load=True.
+        """
+        from groundcontrol.config.settings import get_settings
+
+        cfg = get_settings().corrections
+        if not cfg.enabled:
+            return None
+        info = self.resolve_model()
+        if info is None:
+            return None
+        kind = _service_kind(info)
+        if kind is None:
+            return None
+        if mode_id == "default":
+            # Default cleanup is deterministic, faithful and independent of model state.
+            # Tone rewriting and custom modes still use the installed local model below.
+            return fast_default_polish(text)
+        try:
+            service = self._ensure_service(info, kind)
+            if not service.is_ready:
+                self._start_background_warm()
+                if not allow_load:
+                    return fast_default_polish(text)
+                service.load()
+            result = service.correct(
+                text,
+                mode_id=mode_id,
+                mode_prompt=mode_prompt,
+                temperature=cfg.temperature,
+                max_tokens=cfg.max_tokens,
+            )
+            if result is not None:
+                return result
+            logger.info("Local tone rewrite was rejected; using safe deterministic cleanup")
+            return fast_default_polish(text)
+        except Exception as exc:
+            logger.warning(
+                "Local correction unavailable - using deterministic cleanup", error=str(exc)
+            )
+            return fast_default_polish(text)
+
+    def reset(self) -> None:
+        """Unload the loaded model (used after deleting a model or changing settings)."""
+        with self._lock:
+            if self._service is not None:
+                self._service.shutdown()
+            self._service = None
+            self._signature = None
+            self._warming = False
+
+    def _start_background_warm(self) -> None:
+        with self._lock:
+            if self._warming:
+                return
+            self._warming = True
+
+        def _warm() -> None:
+            try:
+                self.warm_up()
+            finally:
+                with self._lock:
+                    self._warming = False
+
+        threading.Thread(target=_warm, daemon=True, name="correction-warmup").start()
+
+    def _ensure_service(
+        self, info: ModelInfo, kind: str
+    ) -> LocalCorrectionService | MlxCorrectionService:
+        from groundcontrol.config.settings import get_settings
+
+        if kind == "mlx":
+            signature = (str(info.path), 0, 0, "mlx")
+            with self._lock:
+                if self._service is not None and self._signature == signature:
+                    return self._service
+                if self._service is not None:
+                    self._service.shutdown()
+                self._service = MlxCorrectionService(info.path)
+                self._signature = signature
+                return self._service
+        file_path = _model_file(info)
+        if file_path is None:
+            raise FileNotFoundError(f"GGUF correction model not found at {info.path}")
+        advanced = get_settings().advanced
+        n_threads = max(1, min(int(advanced.cpu_threads), os.cpu_count() or 4))
+        n_gpu_layers = 999 if advanced.gpu_enabled else 0
+        signature = (str(file_path), n_threads, n_gpu_layers, "gguf")
+        with self._lock:
+            if self._service is not None and self._signature == signature:
+                return self._service
+            if self._service is not None:
+                self._service.shutdown()
+            self._service = LocalCorrectionService(
+                file_path,
+                n_threads=n_threads,
+                n_gpu_layers=n_gpu_layers,
+            )
+            self._signature = signature
+            return self._service
+
+
+_runtime = CorrectionRuntime()
+
+
+def get_correction_runtime() -> CorrectionRuntime:
+    """Return the process-wide correction runtime."""
+    return _runtime
+
+
+def set_correction_runtime(runtime: CorrectionRuntime | None) -> None:
+    """Replace the process-wide runtime (tests)."""
+    global _runtime
+    _runtime = runtime or CorrectionRuntime()
+
+
+def reset_correction_runtime() -> None:
+    """Unload any loaded correction model and clear the cached service."""
+    _runtime.reset()

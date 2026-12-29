@@ -1,0 +1,195 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+apps/desktop/dist/
+target/
+# landing-page/dist is committed (pre-built for GitHub Pages deployment)
+!landing-page/dist/
+!landing-page/dist/**
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+*.egg
+.venv/
+venv/
+.venv-phonon/
+.venv-*/
+.python-version
+.ruff_cache/
+
+# PyInstaller build artifacts
+backend/build/
+backend/dist/
+backend/install.log
+backend/ruff_output.txt
+
+# IDE / AI assistants
+.idea/
+*.swp
+*.swo
+*~
+.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/launch.json
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Dev scratch files
+notifications.test.ts
+
+# Runtime data (top-level dirs only)
+/logs/
+*.log
+/cache/
+/models/
+*.sqlite
+*.db
+*.db-shm
+*.db-wal
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Test coverage
+coverage/
+htmlcov/
+.coverage
+.pytest_cache/
+
+# Tauri
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/
+apps/desktop/src-tauri/_internal/
+
+# PyInstaller internal files
+_internal/
+
+# Sidecar binaries (built by PyInstaller, not committed)
+apps/desktop/src-tauri/binaries/
+
+# Release artifacts (installers and source archives)
+*.msi
+*.exe.msi
+*.dmg
+*.pkg
+Ground Control-*.zip
+
+# Test audio files
+*.wav
+*.mp3
+*.flac
+
+# TypeScript build artifacts
+*.d.ts
+*.tsbuildinfo
+apps/desktop/playwright.config.d.ts
+apps/desktop/tailwind.config.d.ts
+apps/desktop/vite.config.d.ts
+apps/desktop/vitest.config.d.ts
+
+# PyInstaller build artifacts
+build/
+
+# Misc
+*.bak
+*.tmp
+.cache/
+temp
+
+# Build/debug artifacts
+build-output.txt
+response.txt
+
+# Agent skill caches (the tracked project skills live in .github/skills)
+.claude/skills/
+skills-lock.json
+
+# Graphify generated indexes are committed; local parse caches are not
+graphify-out/cache/
+graphify-out/.graphify_*
+
+# macOS Finder metadata
+.AppleDouble
+.LSOverride
+
+# ---------------------------------------------------------------------------
+# Local models, staged workers and build output (never commit these)
+# ---------------------------------------------------------------------------
+backend/_bundled_models/
+apps/desktop/src-tauri/phonon-worker/
+apps/desktop/src-tauri/voice-worker/
+apps/desktop/src-tauri/icons/*.icns.bak
+*.gguf
+*.safetensors
+*.onnx
+*.mlmodel
+*.mlmodelc/
+*.mlpackage/
+*.pt
+*.pth
+*.ckpt
+*.h5
+*.tflite
+
+# Local data, logs and crash reports
+*.ips
+*.crash
+*.dmp
+logs/
+log/
+/tmp/
+.tmp/
+
+# Secrets and signing material
+*.pem
+*.key
+*.p12
+*.pfx
+*.cer
+*.crt
+*.mobileprovision
+*.provisionprofile
+secrets/
+.env.*
+!.env.example
+
+# Tool and test caches
+.pytest_cache/
+.mypy_cache/
+.pyright/
+.ruff_cache/
+.turbo/
+.eslintcache
+.vite/
+.vitest/
+playwright-report/
+test-results/
+.next/
+.parcel-cache/
+*.tsbuildinfo
+
+# OS / editor noise
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+*.local
+*.orig
+*.rej
+
+# Unrelated imported project notes/agents
+.github/imported/

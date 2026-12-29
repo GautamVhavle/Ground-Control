@@ -1,0 +1,208 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "groundcontrol"
+version = "1.2.0"
+description = "Ground Control backend service"
+authors = [{name = "Gautam Vhavle"}]
+requires-python = ">=3.12"
+license = { text = "MIT" }
+dependencies = [
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.7.0",
+    "loguru>=0.7.3",
+    "psutil>=5.9",
+    "uvicorn>=0.34.0",
+    "fastapi>=0.115.0",
+    "websockets>=14.1",
+]
+
+[project.optional-dependencies]
+speech = [
+    "faster-whisper>=1.1.0",
+    "ctranslate2>=4.5.0",
+]
+# NVIDIA CUDA 12 runtime DLLs - required on Windows when the CUDA Toolkit is not
+# installed system-wide.  These packages provide cublas64_12.dll, cudart64_12.dll,
+# etc. inside the Python environment so ctranslate2 can use the GPU.
+# Install with:  uv pip install groundcontrol[cuda]
+cuda = [
+    "nvidia-cublas-cu12>=12.0; sys_platform == 'win32'",
+    "nvidia-cuda-runtime-cu12>=12.0; sys_platform == 'win32'",
+]
+llm = [
+    "llama-cpp-python>=0.3.0",
+    "httpx>=0.28.0",
+]
+hotkeys = [
+    "pynput>=1.7.0",
+]
+downloads = [
+    "httpx>=0.28.0",
+    "zstandard>=0.23.0",
+]
+audio = [
+    "sounddevice>=0.5.0",
+    "numpy>=2.0.0",
+]
+vad = [
+    "onnxruntime>=1.31.1,<1.32",
+]
+# Voice Agent TTS worker runtime (Kokoro-82M). Installed into .venv for development, frozen
+# only into the separate voice worker. Never add to `all`: phonemizer and espeak-ng are GPL
+# and must stay out of the main sidecar (see temp/voice-agent-plan.md D2).
+voice = [
+    "kokoro-onnx==0.6.1",
+    "sounddevice>=0.5.0",
+    "numpy>=2.0.0",
+    "onnxruntime>=1.31.1,<1.32",
+]
+# Image and document context for Ask AI and the Voice Agent.
+agent = [
+    "pillow>=11.0.0",
+    "pypdf>=5.0.0",
+]
+# macOS native integrations (NSPasteboard clipboard, permissions diagnostics).
+macos = [
+    "pyobjc-framework-Cocoa>=10.0; sys_platform == 'darwin'",
+]
+# Phonon-2 worker runtime: install into .venv-phonon only (see scripts/setup-phonon-dev.ps1).
+# Never add to the main .venv, `all` or `build` extras (pulls in torch).
+phonon = [
+    "fermion-research==0.2.12",
+]
+all = [
+    "groundcontrol[speech,llm,downloads,audio,vad,hotkeys,agent,macos]",
+]
+dev = [
+    "groundcontrol[voice]",
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.25.0",
+    "pytest-cov>=6.0.0",
+    "pytest-mock>=3.14.0",
+    "httpx>=0.28.0",
+    "ruff>=0.8.0",
+    "pyright>=1.1.390",
+]
+packaging = [
+    "pyinstaller>=6.11.0",
+]
+build = [
+    "groundcontrol[all,dev,packaging,cuda]",
+]
+
+[project.scripts]
+groundcontrol = "groundcontrol.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["groundcontrol", "groundcontrol_ipc", "groundcontrol_phonon_worker", "groundcontrol_voice_worker"]
+
+[tool.uv]
+# Ground Control targets Windows and Apple Silicon macOS. Intel macOS is excluded because
+# fermion-research pins numpy<2 on x86_64 macOS, conflicting with the numpy>=2 stack.
+environments = [
+    "sys_platform == 'win32'",
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+addopts = [
+    "--strict-markers",
+    "--strict-config",
+    "-ra",
+]
+markers = [
+    "unit: Unit tests",
+    "integration: Integration tests",
+    "e2e: End-to-end tests",
+    "slow: Slow tests (require models or hardware)",
+    "benchmark: Performance benchmark tests",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "W",
+    "F",
+    "I",
+    "N",
+    "UP",
+    "S",
+    "B",
+    "A",
+    "COM",
+    "C4",
+    "DTZ",
+    "T10",
+    "ISC",
+    "ICN",
+    "PIE",
+    "PT",
+    "RSE",
+    "RET",
+    "SLF",
+    "SIM",
+    "TID",
+    "TCH",
+    "ARG",
+    "PTH",
+    "ERA",
+    "RUF",
+]
+ignore = [
+    "S101",
+    "COM812",
+    "ISC001",
+    "E501",
+    "RUF001",
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["groundcontrol"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = [
+    "S101",   # assert statements
+    "ARG",    # unused arguments (fixtures, callbacks)
+    "SLF",    # private member access in tests
+    "S108",   # /tmp paths are fine in test fixtures
+    "ERA001", # commented-out code (section markers and skipped tests)
+    "SIM117", # nested with statements (pytest.patch patterns)
+    "N806",   # uppercase mock class names (MockX pattern)
+    "E501",   # long lines in test assertions
+    "A002",   # builtin shadowing (id, format as test params)
+    "PT011",  # broad pytest.raises (acceptable in integration tests)
+    "S104",   # binding to all interfaces in test configs
+    "PT018",  # compound assertions improve readability in tests
+    "TC003",  # tests use pathlib at runtime
+]
+
+[tool.pyright]
+pythonVersion = "3.12"
+# Resolve imports against the repo-root .venv, not whichever interpreter is on PATH.
+venvPath = ".."
+venv = ".venv"
+typeCheckingMode = "strict"
+reportMissingTypeStubs = false
+reportUnknownMemberType = false
+reportUnknownParameterType = false
+reportUnknownVariableType = false
+reportUnknownArgumentType = false
+reportPrivateUsage = false
+reportUnusedFunction = false
+reportUnknownLambdaType = false
+exclude = [
+    "dist/**",
+    "build/**",
+    ".venv/**",
+    "tests/**",
+    "groundcontrol_phonon_worker/**",
+]

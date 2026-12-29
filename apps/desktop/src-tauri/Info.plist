@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Ground Control records your voice so it can transcribe it locally on your Mac.</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Ground Control can use System Events to paste transcribed text into the active app.</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>Copyright © Gautam Vhavle. Licensed under the MIT License.</string>
+</dict>
+</plist>

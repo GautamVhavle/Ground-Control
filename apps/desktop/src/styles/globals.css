@@ -1,0 +1,269 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", sans-serif;
+    color-scheme: dark;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    letter-spacing: -0.006em;
+  }
+
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.16);
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.28);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.toast-enter {
+  animation: toast-in 150ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Native macOS glass. One quiet material across sidebar, toolbar and content. */
+.glass-shell {
+  position: relative;
+  isolation: isolate;
+  background: #0e0f13;
+}
+
+.native-glass,
+.native-glass body {
+  background: transparent;
+}
+
+.native-glass .glass-shell {
+  background: rgba(14, 15, 19, 0.76);
+}
+
+.glass-sidebar {
+  background: rgba(255, 255, 255, 0.012);
+}
+
+.glass-panel {
+  background: rgba(255, 255, 255, 0.042);
+  border: 1px solid rgba(255, 255, 255, 0.072);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+}
+
+.native-glass .glass-panel {
+  background: rgba(255, 255, 255, 0.036);
+}
+
+.glass-hero {
+  background: rgba(255, 255, 255, 0.028);
+}
+
+.native-glass .glass-hero {
+  background: rgba(255, 255, 255, 0.022);
+}
+
+.dashboard-surface {
+  background: rgba(255, 255, 255, 0.046);
+  border: 1px solid rgba(255, 255, 255, 0.078);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.native-glass .dashboard-surface {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* Grouped inset lists used by System Settings-like pages. */
+.settings-group {
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.042);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+}
+
+.native-glass .settings-group {
+  background: rgba(255, 255, 255, 0.036);
+}
+
+.settings-row {
+  position: relative;
+  display: flex;
+  min-height: 58px;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 16px;
+}
+
+.settings-row + .settings-row::before,
+.settings-divider {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 16px;
+  height: 1px;
+  content: "";
+  background: rgba(255, 255, 255, 0.065);
+}
+
+.settings-divider {
+  position: relative;
+  left: auto;
+  right: auto;
+}
+
+.settings-icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 8px;
+  color: #8e8e93;
+  background: rgba(255, 255, 255, 0.065);
+}
+
+.settings-row[data-active="true"] .settings-icon,
+.settings-icon[data-tone="accent"] {
+  color: #ffffff;
+  background: #0a84ff;
+}
+
+.settings-title {
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.25;
+  letter-spacing: -0.008em;
+  color: #f5f5f7;
+}
+
+.settings-description {
+  margin-top: 2px;
+  font-size: 11.5px;
+  line-height: 1.38;
+  color: #8e8e93;
+}
+
+.section-label {
+  margin: 0 0 7px 3px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  color: #8e8e93;
+}
+
+.glass-record {
+  background: linear-gradient(180deg, #64d2ff 0%, #0a84ff 58%, #0060df 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.55),
+    inset 0 -6px 14px rgba(0, 40, 120, 0.25),
+    0 8px 24px rgba(10, 132, 255, 0.32);
+  border: 1px solid rgba(180, 225, 255, 0.4);
+}
+
+.glass-record:hover {
+  filter: brightness(1.08);
+}
+
+.voice-control {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.voice-control:hover {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.voice-control--recording {
+  border-color: rgba(10, 132, 255, 0.6);
+  background: rgba(10, 132, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 20px rgba(10, 132, 255, 0.18);
+}
+
+.glass-shell .bg-surface,
+.glass-shell .bg-card {
+  background-color: rgba(255, 255, 255, 0.042);
+}
+
+.native-glass .glass-shell .bg-surface,
+.native-glass .glass-shell .bg-card {
+  background-color: rgba(255, 255, 255, 0.038);
+}
+
+.glass-shell .border-border {
+  border-color: rgba(255, 255, 255, 0.085);
+}
+
+.glass-shell .text-muted-foreground {
+  color: #98989f;
+}
+
+.brand-wordmark {
+  min-width: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  color: #f5f5f7;
+}
+
+.brand-kicker {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.01em;
+  color: rgba(235, 235, 245, 0.56);
+}

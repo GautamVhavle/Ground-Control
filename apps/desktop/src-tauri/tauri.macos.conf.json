@@ -1,0 +1,68 @@
+{
+  "$schema": "https://raw.githubusercontent.com/tauri-apps/tauri/dev/crates/tauri-config-schema/schema.json",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Ground Control",
+        "width": 1200,
+        "height": 800,
+        "minWidth": 900,
+        "minHeight": 600,
+        "resizable": true,
+        "center": true,
+        "decorations": true,
+        "titleBarStyle": "Overlay",
+        "transparent": true,
+        "theme": "Dark",
+        "windowEffects": {
+          "effects": ["underWindowBackground"],
+          "state": "active"
+        },
+        "hiddenTitle": true,
+        "trafficLightPosition": {
+          "x": 18,
+          "y": 20
+        }
+      },
+      {
+        "label": "overlay",
+        "title": "",
+        "url": "overlay.html",
+        "width": 60,
+        "height": 44,
+        "x": 40,
+        "y": 40,
+        "decorations": false,
+        "resizable": false,
+        "transparent": true,
+        "shadow": false,
+        "alwaysOnTop": true,
+        "visibleOnAllWorkspaces": true,
+        "focus": false,
+        "focusable": false,
+        "acceptFirstMouse": true,
+        "skipTaskbar": true,
+        "visible": true
+      }
+    ]
+  },
+  "bundle": {
+    "targets": [
+      "app"
+    ],
+    "macOS": {
+      "minimumSystemVersion": "12.0",
+      "entitlements": "entitlements.plist",
+      "hardenedRuntime": false,
+      "files": {
+        "Resources/_internal": "_internal"
+      }
+    },
+    "resources": [
+      "phonon-worker",
+      "voice-worker",
+      "resources/THIRD_PARTY_NOTICES.txt"
+    ]
+  }
+}

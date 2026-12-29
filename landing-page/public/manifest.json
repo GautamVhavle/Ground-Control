@@ -1,0 +1,27 @@
+{
+  "name": "Ground Control - Local-First AI Transcription",
+  "short_name": "Ground Control",
+  "description": "Open-source, local-first AI dictation and voice for Apple silicon Mac. Hold Option, speak naturally, and get clean text in any app. Private and offline.",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "background_color": "#fafaf8",
+  "theme_color": "#4f46e5",
+  "orientation": "portrait-primary",
+  "categories": [
+    "utilities",
+    "productivity"
+  ],
+  "lang": "en",
+  "dir": "ltr",
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "./logo.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,261 @@
+# Changelog
+
+All notable changes to Ground Control are documented here.
+Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## [Unreleased]
+
+### Added - Ground Control 1.2 public macOS release
+
+- **Ground Control identity.** Renamed the product, bundle, packages, worker binaries, assets, documentation, repository links, and landing page from the previous working name. Existing settings, history, and downloaded models migrate automatically on first launch.
+- **New face mark.** Built the grounding-control face with VectorCraft: two Control-style eyes, a grounding rail, and a straight lower arrow smile. Added light, dark, and monochrome macOS menu bar variants plus a looping Rive animation.
+- **Local model engines.** Added a runtime overview and persistent by-reference imports for Phonon, Whisper, Local Polish, llama.cpp GGUF, and Kokoro models.
+- **Provider catalog.** Added official provider cards, verified endpoints, live model discovery, OpenCode Go subscription support, native Anthropic Messages support, and masked key storage.
+- **Reliable macOS permissions.** Added stale-process detection, reliable restart guidance, and audio-stream abort recovery when PortAudio shutdown stalls.
+- **Mac-first website.** Published the landing page on GitHub Pages with a macOS download CTA, Windows coming soon messaging, refreshed structured data, and a new social preview.
+- **Cleaner dashboard.** Default dictation no longer shows a misleading Polish warming state because deterministic cleanup does not depend on the MLX tone model.
+
+### Performance - faster hotkey delivery, MLX prefix cache and isolated profiling
+
+- **MLX prompt-prefix KV cache.** Built-in tone prompts prefilled their shared instructions and one-shot example once, then copied the cached prefix for each rewrite. Isolated installed-model benchmark: cached generation **78 ms** versus **121 ms** for a full warm prompt, a **35.5% speedup** with identical output. Token-boundary mismatches fall back to the full prompt.
+- **Hotkey scheduling.** Reduced bare-Option disambiguation from 28 ms to 20 ms and raised the dedicated macOS event-tap thread to user-interactive QoS. HTTP client and Accessibility pass-through behavior remain unchanged.
+- **Adaptive clipboard restore.** Restored clipboard snapshots are cached by `NSPasteboard.changeCount`, so repeated dictations reuse the restored state until anything else changes the clipboard. Snapshots above 4 MB are not retained. Post-paste restore moved from 350 ms to 180 ms.
+- **Silent VAD fast path.** Empty or below-threshold clips return immediately by RMS without loading or invoking Silero. Audible clips continue through the existing VAD path.
+- **Smaller overlay renderer.** Removed the unused Framer Motion provider from the overlay and overlay-menu entry points. Overlay chunks remain about 5.9 KB and 4.5 KB.
+- **MLX allocator cleanup.** The Phonon worker releases freed Metal buffers after speech and polish requests while keeping model weights and the prompt KV cache live. After running every tone mode, worker RSS settled around **382 MB** instead of retaining most of the transient allocator arena.
+- **Fast development checks.** Added `scripts/macos/dev-check.sh` with narrow hotkey, config, correction, clipboard, VAD, overlay and renderer scopes. `scripts/macos/perf-smoke.py` measures first/warm installed dictation and every correction mode. `scripts/macos/benchmark-mlx-polish.py` benchmarks cached versus full MLX prompts in isolation.
+- **Final measurements.** Installed dictation: first **255 ms**, warm **167 ms**, Default polish **1 ms**. Default correction **2 ms**. Cached tone rewrites measured **158–176 ms Professional**, **243–279 ms Friendly**, **158–169 ms Casual**, **200–262 ms Technical**. Full installed auto-paste test completed in **582–810 ms** including STT and clipboard work, pasted the corrected sentence into TextEdit, and restored the original clipboard. A punctuation-heavy synthetic transcript (`Uh. So … Thursday, sorry. I mean, Friday`) was also verified end-to-end as `The meeting is on Friday at 3 pm.`
+- **Verification.** **2,224 backend tests**, **812 desktop tests**, **42 Rust tests**, TypeScript and ESLint all pass. App bundle remains 797 MB; final DMG is about 356 MB after the overlay renderer trim.
+
+### Fixed - floating overlay input and first-dictation latency
+
+- **Floating indicator clicks and drags on the first press.** The macOS overlay now sets `acceptFirstMouse: true`, is permanently non-focusable, and captures pointer events only on the five-bar control. It no longer activates Ground Control or leaks the first press to an app underneath. Verified on the installed app: a 180×90 pt drag moved the window exactly 180×90 pt.
+- **First transcription no longer competes with the polish model.** Default cleanup is deterministic, so the MLX tone model is no longer loaded at startup. The 0.5B model warms only when a tone/custom mode is selected and releases again when returning to Default. Fresh installed-sidecar timings for the same 3.45 s utterance: first 284 ms, second 168 ms, third 161 ms, with Default polish 1 ms and correction-model memory unloaded throughout.
+- **More faithful spoken corrections.** Added conservative handling for “No, not X, Y”, “Okay, not X, around Y”, repeated time confirmations and pronoun restarts. Default now resolves the real recorded examples to “Let's meet today at 5 o'clock.” and “Let's do it today around 8 pm. I will be ready to do this.” in 4–22 ms.
+- **Safer tone rewrites.** Tone output is rejected if it invents email greetings/sign-offs, placeholders, drops numeric or acronym facts, or loses too much source content. Rejected rewrites fall back to deterministic cleanup instead of pasting corrupted or raw filler text.
+
+### Changed - final native macOS polish and latency pass
+
+- **Option hold is genuinely bare-Option and global.** Replaced the passive keyboard tap with an Accessibility-authorized pass-through event filter and a 28 ms disambiguation window. Input Monitoring is no longer needed. A prewarmed HTTP client keeps the first hold-to-talk response close to later ones; measured backend state changed 69–84 ms after a warm trigger and 140–171 ms on the first event of a process.
+- **Default cleanup is instant and faithful.** Default mode resolves spoken corrections, fillers, repeated words, common times and sentence punctuation deterministically in single-digit milliseconds. It cannot hallucinate content and does not wake an LLM. The 0.5B MLX model is reserved for Professional, Friendly, Casual, Technical and custom rewrites.
+- **Fast default polish model.** The 0.5B official MLX snapshot is now the Apple Silicon default (275 MB, Apache-2.0); the 1.5B snapshot remains the optional higher-quality download. One-shot built-in prompts replaced verbose legacy prompts. Measured warm rewrite latency on M1: Professional 252 ms, Friendly 418 ms, Casual 298 ms, Technical 415 ms; 0.9–4.1 s regressions are gone.
+- **Installed-app text delivery verified.** A synthesized private WAV ran through the actual installed sidecar's VAD → Phonon 2.5 → polish → paste path with no speaker playback. A 3.45 s utterance completed in 804 ms including a 300 ms test-only stuck-modifier wait; STT was 390 ms and default polish was 0 ms. The transcript appeared in TextEdit and the prior clipboard value was restored after auto-paste.
+- **Clipboard/Quartz warm-up.** AppKit and Quartz are loaded in a background thread while the speech model warms, removing a ~1.2 s first-paste import spike. A gated local `/api/system/simulate` diagnostic (`GROUNDCONTROL_ENABLE_SIMULATION=1`) supports installed-sidecar end-to-end tests without playing sound.
+- **Floating indicator positioning fixed.** Added the missing `core:window:allow-set-position` capability and replaced unreliable DOM `screenX/Y` math with OS physical cursor positions from Tauri. Idle bars remain completely static; pointer movement uses one in-flight physical-coordinate update at a time.
+- **Native Apple UI across every primary screen.** Dashboard, Ask AI, Voice, Models, Transformations, History, Settings, Translation and AI Provider now share grouped inset rows, SF typography, monochrome icons, compact hierarchy and a single translucent material. Removed emoji cards, gradient hero panels, dashed grids and the old rotating/drifting Voice Agent effects.
+- **Provider default bug fixed.** The persisted default `llama_cpp` provider was missing from the dropdown, leaving it blank. AI Provider now includes `llama.cpp (local GGUF)` with a GGUF path field.
+- **Sidebar decluttered.** AI Providers, Audio & Mic and Translation live behind a compact More disclosure; Productivity and Developer diagnostics remain reachable from Settings → Advanced and About remains on the version link. The disclosure now collapses when navigating away.
+- **Crash-safe and quiet.** No system beep is played on macOS, the Event Tap returns `Keep` for every event, and all 812 desktop tests, 2,209 backend tests and 41 Rust tests pass.
+
+### Added - Local Polish, five-bar voice meter and Detta-inspired dark glass
+
+- **Local Polish (on-device small model).** A separate, optional correction category. On Apple Silicon it runs **Qwen2.5-Instruct 4-bit MLX** inside the already-bundled Phonon worker - no second runtime, ~0.9 s load and about **0.4–0.5 s warm** for a short sentence. Windows uses the official GGUF builds through `llama-cpp-python`. It fixes filler words, repeated words, punctuation, explicit spoken self-corrections and applies Default / Professional / Friendly / Casual / Technical tone modes without any API key or general LLM setup
+- **On-demand official model downloads.** Apple Silicon pins `mlx-community/Qwen2.5-1.5B-Instruct-4bit` (default, 878,497,944 bytes) and `mlx-community/Qwen2.5-0.5B-Instruct-4bit` (ultra-light, 287,926,944 bytes), all Apache-2.0 with per-file SHA-256 verification. Windows pins the official `Qwen/Qwen2.5-*-Instruct-GGUF` Q4_K_M files. No correction weights ship in the installer or DMG; the app stays about 796 MB and the DMG about 355 MB
+- **Smart Corrections card** on Transformations with a single on/off switch and model status; **Local Polish** model cards on Models with Download / Delete / progress; Dashboard footer shows `Polish On/Off` (or `Get Polish model`) and pinned text transformations when Polish is available without the general LLM
+- **New `corrections` settings section** (`enabled`, `model_id`, `temperature`, `max_tokens`) with defaults `enabled=True`, `temperature=0.0`; turning it off unloads the local model, turning it on warms it in the background
+- **`GET /api/corrections/status` and `POST /api/corrections/process`** for status and local test runs; `python -m groundcontrol.simulate --polish` now exercises VAD → Phonon → Local Polish → clipboard/paste offline with synthesized private audio
+- **Five-bar voice meter.** The floating overlay and Dashboard control render five white rounded **CSS bars** in a smaller black glass capsule (overlay pill 54×38 px; overlay window 60×44 px). Idle is completely static, recording bars react to live `vad_result` levels, processing scans, speaking reacts to agent voice levels, and done/skipped states have distinct feedback. Compositor-only transforms with no SVG filters keep the idle overlay effectively free; reduced-motion is respected
+- **Seamless sidebar + content panel.** The sidebar now shares the charcoal glass background without a hard divider, and the main page sits in a large rounded translucent panel with a hairline border, matching Detta’s blended desktop layout
+- **Detta-inspired dark glass.** Near-black charcoal surfaces, neutral hairline borders, white typography, lime `#C9EC5C` signal accents for active/live/POLISH states, neutral switches and calmer panels over the existing native frosted glass
+- **Research record.** Real Detta 1.1.5 screenshots of the Polish and Models cards (Phonon-2.5-English and Gluon-2) and the official OG/pill assets are stored under `docs/research/assets/detta/`; findings and benchmark results are in `docs/research/detta-and-local-polish.md`
+
+### Fixed - Settings crash, overlay right-click and Metal shutdown
+
+- **Settings no longer crashes on open.** Removed the optional Automation/System Events probe that called `AEDeterminePermissionToAutomateTarget` from a background thread; macOS trapped with `EXC_BAD_ACCESS` in AppleEvent code. The macOS permissions card and API now report the four real permissions (Microphone, Accessibility, Input Monitoring, Screen Recording)
+- **Right-click on the floating overlay always works.** The context menu opens even with no pinned transformations and shows a clear empty state with an **Open Ground Control** action; pinned text modes are enabled when either Local Polish or the general LLM can run them, while Ask AI and Voice Agent still require the general LLM
+- **Clean llama.cpp Metal exit.** `GGML_METAL_NO_RESIDENCY=1` is set before Metal model load and the Local Polish runtime is unloaded during API shutdown, preventing `ggml_metal_rsets_free` SIGABRT crash reports when the sidecar quits
+- **Non-blocking first dictation.** If a dictation finishes before the correction model is warm, the raw transcript is pasted immediately and the model completes warming on a background thread
+- **Conservative self-correction pre-pass.** Clear phrases such as `to John, no wait, to Sarah` and `3 pm, no wait, 4 pm` are resolved before the small model runs; ambiguous corrections are left untouched
+
+### Added - Pixel-glass identity and instant macOS launch
+
+- **Phonon 2.5 English is now the fresh-install default.** Its catalog entry, pinned archive, checksum, worker metadata and onboarding selection use `phonon-2.5-en`; the previous `phonon-2` stays selectable for compatibility
+- **Apple Silicon MLX speech runtime.** macOS Phonon workers now bundle Fermion's MLX runtime and run Phonon 2.5 on Metal instead of failing in the CPU/oneDNN path. Packaged worker load time dropped from about 6.9 s to about 3.2 s; warm 4.6 s dictation decodes in about 0.2 s
+- **Parallel packed-weight reader.** The worker decodes Fermion's independent five-value records concurrently and skips dense arrays that packed MLX loading discarded, with byte-for-byte identical records and a unit test pinning the format
+- **Immediate launch path.** The Tauri shell spawns the backend before creating webviews, so Python startup and window construction run in parallel; on macOS the first WebSocket is reachable in about 2.2 s after launch and `/api/health` in under 1 s
+- **CUDA probe fast path.** macOS skips the CTranslate2 CUDA probe entirely, removing the GIL stall from launch and system-info requests
+- **Ground Control logo.** VectorCraft-built glass tile with two beveled Control-key eyes, a grounding stem and rail, and a straight lower arrow-smile. Rive adds breathing motion, a blink and arrow movement, with a monochrome macOS template version
+- **Frosted macOS theme.** More transparent native glass shell with charcoal-violet tint, static glass atmosphere, Apple system typography, and refined glass panels/record control
+- **Minimal dictation dashboard.** One focused microphone/transcript surface, a compact model/LLM status footer, and pinned transformations only when LLM cleanup is actually enabled; the 33-bar decorative waveform and permanent marketing copy were removed
+- **Calmer navigation.** Four primary destinations (Dashboard, Models, Transformations, History), Settings, and a compact **More** disclosure for secondary tools; sidebar width reduced from 210 px to 192 px
+- **Centered minimal toasts.** Notifications are now one neutral compact pill in a pointer-transparent fixed overlay, with no wide colored cards or progress strip
+- **Silent dictation simulator.** `python -m groundcontrol.simulate --text … --paste --json` synthesizes a private voice file with macOS `say`, runs the production VAD → Phonon → clipboard/paste pipeline without playing sound, and reports model load, VAD, STT, total latency, WER and delivery booleans
+
+### Fixed - macOS permissions and packaging
+
+- **Stale Accessibility grant recovery.** Granting Accessibility now clears the bundle's stale TCC record before prompting, so an old toggle that still looked enabled cannot block the newly installed build
+- **MLX Metal library lookup in the `.app`.** App post-processing restores PyInstaller's `libmlx.dylib` / `libjaccl.dylib` symlinks instead of flattening them, keeping `mlx.metallib` beside the resolved dylib and preventing the packaged worker's Metal initialization trap
+- **Direct backend lifecycle.** The app now launches the sidecar directly, drains its port announcement on a reader thread and stops the process tree on quit/restart
+- **Clipboard permission tests** inject the CoreGraphics permission result so keyboard delivery is tested without depending on the runner's TCC state
+- **Notification layout shift.** A broad `.glass-shell > *` positioning rule was overriding the toast container's `position: fixed`, turning notifications into a third flex child and shifting the entire window/UI. The selector was removed, the overlay is centered/fixed, and a regression test pins the CSS and toast classes
+- **Permissions after a rebuild.** The Grant action resets a stale Accessibility/Input Monitoring/Screen Recording TCC entry before prompting; sidecar post-event access and native Accessibility now report true on the rebuilt installed bundle
+- **Apple Silicon worker size.** The macOS Phonon worker is MLX-only at build time, removing a redundant 451 MB PyTorch copy; the app bundle fell from 1.3 GB to 796 MB and the DMG from 533 MB to 351 MB
+
+### Added - On-demand model downloads
+
+- **No models ship in the installer.** Phonon 2.5 English, Phonon-2, Whisper tiny/base/small and Kokoro-82M are downloaded on demand from pinned upstream URLs with pinned sizes and SHA-256 digests; only the model the user chooses is fetched (Phonon archives are a single `.bps.tar.zst` unpacked and verified with the bundled `zstandard` support)
+- **Per-PC compatibility checks.** `GET /api/models` now reports `compatibility` (`compatible` / `limited` / `unsupported` with plain-language reasons) using OS, CPU architecture, worker availability, RAM, free disk and optional CUDA GPU; `GET /api/system/capabilities` exposes the same profile
+- **Model management UI.** Onboarding and **Speech Models** show Download / progress / Delete per model, refuse incompatible downloads, and list compatibility reasons; a new Voice section manages Kokoro-82M. `POST /api/models/{id}/download` starts only that model and returns its job ids; deleting a downloaded model keeps its catalog entry so it can be downloaded again
+- Speech models now live under the managed models directory (`%LOCALAPPDATA%\Ground Control\models\speech\` on Windows, `~/Library/Caches/Ground Control/models/speech/` on macOS) and startup waits for the user to download one on a fresh install
+
+### Added - macOS (Apple Silicon) port
+
+- Native macOS support for **Apple Silicon** (macOS 12+): Tauri `.app` + `.dmg` build, menu-bar tray icon with left-click to open, standard macOS application menu, Dock reopen, and native traffic lights inset into the sidebar (custom Windows-style buttons are hidden on macOS)
+- **Platform abstraction layer**: `groundcontrol/system/paths.py` resolves `~/Library/Application Support/Ground Control`, `~/Library/Caches/Ground Control` and `~/Library/Logs/Ground Control` when frozen, finds bundled models and workers inside the app bundle, and uses `bin/python` in development venvs
+- **macOS system integration**: NSPasteboard clipboard adapter with `pbcopy`/`pbpaste` and AppleScript fallbacks (`_clipboard_macos.py`); Cmd+V paste; LaunchAgent start-on-login (`~/Library/LaunchAgents/com.groundcontrol.app.plist`); Core Audio device selection; `afplay` beep; `psutil`/`sysctl` system diagnostics reporting `macOS`
+- **Hotkeys**: macOS default record hotkey is **Option + Space** (`alt+space`, avoiding Spotlight and input-source conflicts); `cmd` is accepted as a hotkey modifier; the UI records Cmd/Option and renders macOS key names (`Cmd`, `Option`, `⌘`-style labels)
+- **macOS permissions UX**: new `GET /api/system/permissions` (Accessibility via `AXIsProcessTrusted`, Screen Recording via `CGPreflightScreenCaptureAccess`), a permissions checklist in **Settings → General** and onboarding with buttons that open the exact System Settings pane (`open_privacy_settings` Tauri command), and platform-aware hotkey labels throughout the UI
+- **Workers on macOS**: Kokoro-82M TTS voice worker and Phonon-2 worker run natively; `scripts/macos/` provides `check-toolchain.sh`, `setup-phonon-dev.sh`, `fetch-phonon-model.sh`, `fetch-kokoro-model.sh`, `build-sidecar.sh`, `build-workers.sh`, `build-app.sh` and `dev.sh`
+- **macOS packaging**: `tauri.macos.conf.json` (`app` + `dmg` targets, entitlements, `Info.plist` usage descriptions, `macOSPrivateApi` for the transparent overlay), macOS PyInstaller specs (platform-aware pynput backends, psutil/osx, PyObjC hidden imports, foreign-binary filtering for fermion), ad-hoc signing, Unix process-tree termination when quitting
+- **CI**: `backend-macos` and `desktop-macos` GitHub Actions jobs; documentation in [docs/MACOS.md](docs/MACOS.md)
+
+### Fixed - macOS
+
+- **CORS for the macOS WebView**: `tauri://localhost` (the Tauri 2 origin on macOS) was missing from the default `allowed_origins`, so every `fetch()` from the app was blocked while WebSockets still connected - the UI showed "Failed to connect to http://127.0.0.1:8741/..." and "No speech models found", and body-less `POST`s such as `/api/recording/start` still executed on the backend. The origin was added to the defaults and covered by tests
+- **macOS permission prompts**: the Accessibility and Screen Recording panes only list apps that have requested access, so Ground Control was missing from both lists. The permissions card now has **Grant…** buttons that trigger the real system prompts (`AXIsProcessTrustedWithOptions` with prompt / `CGRequestScreenCaptureAccess`) from the app bundle and open the matching System Settings pane
+- **Recheck and restart**: the permissions card reads status from the app process (`mac_permission_status` Tauri command) as well as the sidecar endpoint, shows a spinner while rechecking, and offers a **Restart** button when Accessibility is granted but the running backend has not picked it up yet (macOS caches trust per process; the hotkey listener checks once at startup)
+- **Microphone permission detection and prompt**: the permissions card now reports the real Microphone authorization (`AVCaptureDevice authorizationStatusForMediaType:` in the app process: **Granted**, **Not granted**, or **Not requested yet**) instead of always "Prompted when recording", and has a **Grant…** button that shows the system Allow / Don't Allow alert (`requestAccessForMediaType:completionHandler:`). The card no longer fails to detect a granted Microphone or asks again unprompted
+- **Permissions survive rebuilds**: ad-hoc signed builds now carry identifier-only designated requirements (`com.groundcontrol.app` plus `.backend`, `.phonon-worker`, `.voice-worker` for nested binaries) instead of cdhash-based ones, so macOS TCC grants for Accessibility, Screen Recording and Microphone remain valid after rebuilding the app. Developer ID builds are unchanged
+- **Stale grants**: macOS pins each permission to the app's code signature, and rebuilds previously changed it - the System Settings toggle could still look on while the new build was not trusted. **Grant…** now clears the app's stale TCC entry (`tccutil reset`) before prompting so the current build is registered, and the card explains this
+- **Live hotkey reload**: new `POST /api/hotkeys/reload` endpoint restarts the pynput listener without relaunching the app; **Recheck** calls it once Accessibility is granted so the hotkey works without a restart when macOS applies the grant immediately
+- **Start on login on macOS**: the LaunchAgent now points at the bundle's main executable resolved from `Contents/Info.plist` (`Contents/MacOS/groundcontrol`) instead of the sidecar binary
+
+### Changed - Open-source rebrand
+
+- The project is now **Ground Control**. Every package, module, binary, app identifier, environment variable, data directory and document uses the new name (`groundcontrol`, `@ground-control/desktop`, `com.groundcontrol.app`, `GROUNDCONTROL_*`, `%APPDATA%\Ground Control\`)
+- Released under the **MIT License**; README, landing page, About page and docs now describe the open-source project
+- Ground Control face mark built with **VectorCraft CLI** in `assets/brand/`; the looping **Alive** animation is rendered with **Rive CLI** in `assets/brand/rive-ground-control/`
+- All app icons, Windows installer banners, README, landing page assets and social cards regenerated from the new logo
+- Removed all internal/company branding, private links and organization-specific tooling; releases and issue tracking now use GitHub (`https://github.com/GautamVhavle/Ground-Control`)
+- Release scripts publish to GitHub Releases with the GitHub CLI (`gh`); `.github/workflows/pages.yml` deploys the landing page to GitHub Pages
+- macOS support added to the roadmap (now implemented in the macOS port entry above)
+
+---
+
+## [1.2.0] - 2026-11-02
+
+### Added - Ground Control Voice Agent
+
+- **Ground Control Voice Agent** transformation. Hold the hotkey, ask out loud, and the answer is **spoken back** with local, streaming Kokoro-82M text-to-speech (8-bit quantised, CPU, fully offline). Nothing is pasted in this mode
+- Speech starts while the answer is still being generated: LLM tokens are split into geometrically growing chunks that the voice worker synthesises while the previous chunk plays
+- Conversation memory: the last 5 exchanges (1–10, configurable) are sent back as context and kept in SQLite (migration `0004_agent_turns`). A new conversation starts after 30 idle minutes or on request
+- Barge-in: pressing the hotkey, the cancel hotkey, the Dashboard Stop button or the overlay stops the agent at once
+- Hero card at the top of Transformations with settings for:
+  - system prompt (friendly default, reset);
+  - voice picker with preview (41 voices; English plus beta languages);
+  - speed, volume, answer length;
+  - memory length and idle reset;
+  - context toggles, output device and captions
+- Dashboard playback widget (top right) with a level-reactive orb, live captions, Stop, Replay, Copy answer and New conversation. The overlay gains *thinking* and *speaking* states (click to stop)
+- **Screenshots, images and documents as context for Ask AI and the Voice Agent:** copy text, take a screenshot (Win+Shift+S) or copy files in Explorer (images, text/code, PDF, DOCX) before asking. Images go to vision-capable models (Azure OpenAI, OpenAI-compatible, LM Studio, Ollama). If a model refuses images, the question is retried without them
+- Streaming chat API for every LLM provider (`stream_chat`, SSE/NDJSON), with automatic `max_completion_tokens`/temperature adaptation for newer OpenAI/Azure models
+- The Voice Agent opens the LLM connection while you are still speaking and keeps it alive for two minutes. Against Azure OpenAI this cut the time to the first token from about 2.8 s to about 1.0 s. A short length reminder next to the question keeps spoken answers short even when a screenshot is attached
+- `/api/agent/*` endpoints and `agent_*` / `voice_engine_status` WebSocket events (see `docs/API.md`)
+- `scripts/fetch-kokoro-model.ps1` stages and verifies the TTS model. `python -m groundcontrol.voice --say "…"` speaks text through the voice worker for development
+
+### Changed
+
+- onnxruntime is upgraded to 1.31 (Kokoro runs about 3.8× faster than on 1.27; Silero VAD is unchanged)
+- Recording start/stop/cancel now has a single implementation (`RecordingController`) shared by the hotkeys and the REST API
+- The text-to-speech engine runs in a separate, supervised voice worker process
+- The installer now ships the voice worker (kokoro-onnx, espeak-ng) and the Kokoro-82M model (~110 MB). The GPL-3.0 phonemizer/espeak-ng components live only in that separate program, with licence texts and a source offer next to it and in About
+
+### Fixed
+
+- The Ask AI clipboard "freshness" window measured the capture time instead of the copy time, so it never filtered anything. Context is now a background snapshot taken at record start
+- Whisper mode's gain boost was only applied to recordings started from the UI, not from the hotkey
+- The backend `uv.lock` resolves again (resolution is limited to Windows)
+
+---
+
+## [1.1.0] - 2026-10-31
+
+### Added
+
+- Initial project structure: Tauri 2 shell + React 19 frontend + Python 3.12 FastAPI backend
+- Audio capture and VAD (Voice Activity Detection) pipeline
+- Whisper-based local speech transcription
+- Hotkey-triggered recording (global, configurable)
+- Transcript history with search and export
+- Settings UI: model selection, hotkeys, audio device, output format
+- System tray integration with quick-access menu
+- Clipboard auto-copy of transcripts
+- Plugin system scaffold
+- LLM post-processing support (disabled by default, fully offline without it)
+- Dark-only UI with Tailwind CSS + shadcn/ui component library
+- Background model loading: the app and API are ready before the speech model; `/api/health` reports `speech_model` (`idle`, `loading`, `ready`, `error`) and the Dashboard shows "Loading model…". A dictation made while the model loads waits up to 30 s, then is skipped with reason `model_loading` or `model_error`
+- Warm-up inference after every speech model load, so the first dictation is not slower than later ones
+- `GET /api/history/stats` returns aggregated transcript statistics; the Productivity page uses it instead of fetching 200 rows
+- `speech.beam_size` setting (API only; `null` = automatic: 1 on CPU, 5 on CUDA)
+- Page-level error boundary with a retry action around lazily loaded pages
+- Phonon-2, an English-only on-device speech model, runs in its own isolated worker process. Its weights are bundled with the installer. It is the default speech model on fresh installs only: existing users keep their current model. If the worker is unavailable, Ground Control falls back to Whisper Small automatically and shows a toast
+- The speech model and the speech-to-text latency are logged for every transcription
+- History shows the model that actually ran and the speech-to-text latency. Migration `0003_transcript_stt_latency` adds `transcripts.stt_latency_ms`, and the JSON and CSV exports include it. The Dashboard shows the model and latency of the last transcription
+- The app version is shown in the sidebar, on the About page and in Settings
+- A warning appears when the selected language is not English while Phonon-2 is the active model
+- Licences & attributions on the About page: Phonon-2 (CC-BY-4.0), fermion-research (Apache-2.0) and PyTorch (BSD)
+- Settings opens the GitHub releases page in the default browser for manual download and installation; update checks and installation are not performed in-app
+- `scripts/set-version.ps1` sets or verifies (`-Check`) the version in every file that carries it
+- Desktop shell opens the GitHub releases page through the Tauri opener plugin (Rust only, no webview permissions)
+- The shell stops the sidecar and the Phonon worker on every exit path and no longer restarts the sidecar while the app is exiting
+
+### Changed
+
+- Voice activity detection runs on the Silero ONNX model bundled with faster-whisper instead of PyTorch
+- GPU detection uses ctranslate2 and `nvidia-smi` and is cached. The About page now reports the GPU name and VRAM on NVIDIA machines
+- Bundled tiny, base and small speech models are int8_float16 CTranslate2 weights. The engine picks the compute type from the stored weight dtype (CPU int8, CUDA int8_float16 or float16); downloaded float16 models are unchanged
+- The pipeline honours the VAD enabled and sensitivity settings and pads speech segments by 200 ms
+- Audio at other sample rates is resampled with one shared anti-aliased resampler
+- Pasting waits for the hotkey modifiers to be released, then honours `paste_delay_ms` (default 50 ms)
+- One transcription runs at a time, shared by the hotkey and `/api/recording/stop`. The result is broadcast before it is saved, and the hotkey path now streams segments like the route
+- Hotkey callbacks run on a worker thread instead of the keyboard-hook thread
+- WebSocket broadcasts are sent concurrently with a 1 s per-client timeout; VAD level events are throttled to about 10 per second
+- Application logs are no longer written to the SQLite database; the rotating log file is written asynchronously at the level set in `advanced.log_level`
+- Productivity word count covers all transcripts (it previously counted only the 200 most recent) and counts empty text as 0 words
+- `PATCH /api/settings`, model import and several other routes no longer block the event loop
+- History import is atomic: it commits once, and a failure imports nothing
+- LLM providers reuse one HTTP client; Ollama requests keep the model loaded for 30 minutes; llama.cpp uses chat completion
+- Audio device listing is cached and no longer re-initialises PortAudio while a stream is active
+- Dashboard shows "System degraded" only after a lost connection or a failed or restarting backend
+- Splash screen closes as soon as the backend is ready (0.8 s minimum, 5 s maximum)
+- Tauri: production Content-Security-Policy, and a release profile with LTO, `opt-level = "s"`, `panic = "abort"` and stripped symbols
+- Frontend: pages other than the Dashboard are lazy-loaded, Framer Motion is loaded through `LazyMotion`, queries use a 30 s `staleTime` and duplicate polling was removed, and the overlay windows use lean entry points
+- The installer is MSI-only and installs per machine, requiring UAC/admin approval. Existing per-user NSIS users must uninstall NSIS manually; AppData is preserved. The MSI bundles the Phonon worker and the Phonon-2 model
+
+### Removed
+
+- PyTorch, `torchaudio` and `silero-vad` dependencies
+- `aiosqlite` dependency (the database layer uses `sqlite3`)
+- SQLite `logs` table (migration `0002_drop_logs_table`; existing log rows are discarded)
+- The shell execute permissions (`shell:allow-open` and sidecar spawn remain)
+- The "Coming Soon" Whisper Medium and Whisper Large v3 placeholders, and the `is_coming_soon` field of `GET /api/models`
+
+### Fixed
+
+- The installed (frozen) backend never used the GPU; CUDA DLLs are now found and the build falls back to CPU/int8 when they are missing
+- Overlay WebSocket reconnected after being stopped, and reconnected twice under React StrictMode
+- `build-sidecar.ps1` copied the bundled models twice into a nested directory, doubling their size
+- Listing audio devices during a recording could disturb the active stream and the console log
+
+### Performance
+
+- Bundled speech models: 704.3 MB to 357.7 MB, CPU model load 1.3 to 2.8 times faster, identical word error rate on 12 test clips (CPU and CUDA)
+- `import ctranslate2`: 1.96 s to 0.32 s; backend idle RSS 849 MB to 699 MB; sidecar bundle without the NVIDIA runtime 1,327 MB to 953 MB
+- Dev start to `/api/health` 200: 5.03 s to 1.57 s; speech model loaded about 3.0 s after start, no longer blocking startup (was about 5 s)
+- First CUDA transcription 1.64 s to 0.84 s (3 s synthetic clip), thanks to the warm-up
+- Transcription latency, `small`, 5 to 6 s clip (median of 5): about 1.2 times faster on CPU (5.88 s to 4.92 s in one run) and 0.84 s to 0.64 s on CUDA
+- Logo asset: 1.68 MB to 21.8 KB
+- Overlay window JS and CSS: 374.8 kB to 292.1 kB; eager JavaScript at startup about 650 kB to about 440 kB
+- Dashboard background animation no longer applies a blur filter per frame (1,080 to 0 per second), is capped at 30 fps and pauses when the window is hidden
+
+---
+
+## [0.1.0] - 2026-07-04
+
+[Unreleased]: https://github.com/GautamVhavle/Ground-Control/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.2.0
+[1.1.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.1.0
+[0.1.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v0.1.0

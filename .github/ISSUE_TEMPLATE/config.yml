@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ground Control website
+    url: https://gautamvhavle.github.io/Ground-Control/
+    about: Features, screenshots, and download links
+  - name: Security report
+    url: https://github.com/GautamVhavle/Ground-Control/security/advisories/new
+    about: Report a vulnerability privately

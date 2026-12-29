@@ -1,0 +1,11 @@
+dist
+node_modules
+.next
+target
+*.lock
+pnpm-lock.yaml
+Cargo.lock
+__pycache__
+*.pyc
+.venv
+backend/

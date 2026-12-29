@@ -1,0 +1,49 @@
+name: Bug report
+description: Report a reproducible problem on macOS
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for helping improve Ground Control. Remove API keys and private transcript text before posting.
+  - type: input
+    id: version
+    attributes:
+      label: Ground Control version
+      placeholder: 1.2.0
+    validations:
+      required: true
+  - type: input
+    id: mac
+    attributes:
+      label: Mac and macOS version
+      placeholder: M1 MacBook Air, macOS 15
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Dictation or hotkey
+        - Clipboard or paste
+        - Voice or spoken answers
+        - Local Polish
+        - Models or import
+        - AI provider
+        - Interface
+        - Installation or update
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: Describe what you did, what happened, and what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: Logs are in ~/Library/Logs/Ground Control. Remove private data first.
+      render: text
