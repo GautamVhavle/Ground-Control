@@ -152,6 +152,11 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Translation no longer spins forever.** Load failures and disconnected settings now show an accessible retry panel inside the standard page frame.
 - **One consistent content frame.** Primary pages now share a 900 px standard shell, aligned headers, and shared loading skeletons. History keeps its intentional wider scrollable frame.
 - **Clearer Settings.** General settings are split into Application and Dictation Shortcuts groups, tabs use plain labels, and Software update has a dedicated card.
+- **Single-page macOS Settings.** All preferences now live on one scrollable page. Redundant Enable LLM correction, Auto-copy, macOS Paste delay, and CUDA controls were removed from the Mac interface.
+- **Reliable dictation recovery.** PortAudio stop and abort are bounded daemon operations. Hotkey requests have an eight-second limit, structured errors replace the generic microphone message, and optimized recording intents reconcile against the backend so the dashboard cannot stay stuck in Recording.
+- **Short speech and intentional corrections.** Audible clips under 1.4 seconds bypass false Silero rejection, spoken time restatements are cleaned deterministically, and Default Local Polish uses the selected on-device LLM after warmup. Apple requests are bounded to 0.9 seconds with a warm Qwen or deterministic fallback.
+- **AI Providers organization.** Apple Foundation Models, Qwen polish models, and cloud or local general providers are selected in one place. Ask AI, Voice Agent, and local-model dictation always show a clear local-model capability warning before continuing.
+- **24-hour debug logs.** Developer diagnostics now merge recent rotating logs, filter by level and text, and copy the visible entries for faster support.
 - **README and release docs.** The README now documents the update flow, Apple model eligibility, benchmark verdict, architecture, and development commands.
 
 ## [1.2.0] - 2026-11-02
