@@ -223,20 +223,23 @@ class AppleFoundationCorrectionService:
         with self._lock:
             self._stop_process_locked()
 
-    def _stop_process_locked(self) -> None:
+    def _stop_process_locked(self, *, graceful: bool = True) -> None:
         process = self._process
         self._process = None
         self._ready = False
         if process is None:
             return
         try:
-            if process.stdin is not None:
+            if graceful and process.stdin is not None:
                 process.stdin.close()
-            process.wait(timeout=1.0)
+                process.wait(timeout=1.0)
+            else:
+                process.terminate()
+                process.wait(timeout=0.2)
         except Exception:
             process.terminate()
             try:
-                process.wait(timeout=1.0)
+                process.wait(timeout=0.2)
             except subprocess.TimeoutExpired:
                 process.kill()
 
@@ -291,22 +294,22 @@ class AppleFoundationCorrectionService:
         try:
             events = selector.select(timeout)
             if not events:
-                self._stop_process_locked()
+                self._stop_process_locked(graceful=False)
                 self._slow_until = time.monotonic() + 60.0
                 raise TimeoutError("Apple Foundation Models timed out")
             line = process.stdout.readline()
         finally:
             selector.close()
         if not line:
-            self._stop_process_locked()
+            self._stop_process_locked(graceful=False)
             raise RuntimeError("Apple Foundation Models helper exited")
         try:
             response: Any = json.loads(line)
         except json.JSONDecodeError as exc:
-            self._stop_process_locked()
+            self._stop_process_locked(graceful=False)
             raise RuntimeError("Apple Foundation Models returned invalid JSON") from exc
         if not isinstance(response, dict) or response.get("id") != request_id:
-            self._stop_process_locked()
+            self._stop_process_locked(graceful=False)
             raise RuntimeError("Apple Foundation Models response out of sequence")
         if not response.get("ok"):
             raise RuntimeError(str(response.get("error", "generation_failed")))

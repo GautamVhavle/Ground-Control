@@ -13,6 +13,14 @@ cleanup() {
 }
 trap cleanup EXIT
 
+if pgrep -f '/Applications/Ground Control.app/Contents/MacOS/groundcontrol' >/dev/null; then
+  osascript -e 'tell application "Ground Control" to quit' >/dev/null 2>&1 || true
+  for _ in $(seq 1 20); do
+    pgrep -f '/Applications/Ground Control.app/Contents/MacOS/groundcontrol' >/dev/null || break
+    sleep 0.5
+  done
+fi
+
 launchctl setenv GROUNDCONTROL_ENABLE_SIMULATION 1
 open "$APP"
 
