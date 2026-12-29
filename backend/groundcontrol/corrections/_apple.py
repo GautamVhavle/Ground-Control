@@ -187,8 +187,6 @@ class AppleFoundationCorrectionService:
         source = text.strip()
         if not source:
             return None
-        if mode_id == "default":
-            return fast_default_polish(source)
         prepared = fast_default_polish(source) or resolve_spoken_corrections(source)
         messages = build_messages(prepared, mode_id=mode_id, mode_prompt=mode_prompt)
         instructions = "\n".join(

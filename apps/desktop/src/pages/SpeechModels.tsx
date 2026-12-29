@@ -131,7 +131,6 @@ export function SpeechModels(): React.JSX.Element {
   });
 
   const speechModels = models.filter((model) => SPEECH_ENGINES.includes(model.engine));
-  const correctionModels = models.filter((model) => CORRECTION_ENGINES.includes(model.engine));
   const voiceModels = models.filter((model) => VOICE_ENGINES.includes(model.engine));
   const llmModels = models.filter((model) => model.engine === "llama_cpp");
   const selectedImportEngine = engines.find((engine) => engine.id === importEngine);
@@ -223,23 +222,6 @@ export function SpeechModels(): React.JSX.Element {
       notify.success("Model selected", "Ground Control will use it for the next request");
     },
     onError: (err: Error) => notify.error("Could not select model", err.message),
-  });
-
-  const appleMutation = useMutation({
-    mutationFn: (provider: "apple" | "auto") =>
-      patchSettings({ corrections: { provider } }, backendUrl),
-    onSuccess: (_settings, provider) => {
-      void queryClient.invalidateQueries({ queryKey: ["settings", backendUrl] });
-      void queryClient.invalidateQueries({ queryKey: ["correction-status", backendUrl] });
-      void queryClient.invalidateQueries({ queryKey: ["apple-foundation-status", backendUrl] });
-      notify.success(
-        provider === "apple" ? "Apple Foundation Models selected" : "Qwen Local Polish selected",
-        provider === "apple"
-          ? "Apple Intelligence will run local rewrites on eligible Macs"
-          : "Ground Control will use your installed Qwen model",
-      );
-    },
-    onError: (err: Error) => notify.error("Could not select the polish engine", err.message),
   });
 
   const engineBusy =
@@ -486,65 +468,13 @@ export function SpeechModels(): React.JSX.Element {
       </section>
     );
 
-  const appleReason = (() => {
-    switch (appleStatus?.reason) {
-      case "available":
-        return "Eligible on this Mac. Runs Apple's on-device model without a download.";
-      case "os_too_old":
-        return "Requires macOS 26 or later.";
-      case "apple_intelligence_disabled":
-        return "Turn on Apple Intelligence in System Settings to use this model.";
-      case "model_not_ready":
-        return "Apple Intelligence is still preparing its on-device model.";
-      case "device_not_eligible":
-        return "This Mac does not support Apple Intelligence.";
-      case "helper_missing":
-        return "This build does not include the native Apple model helper.";
-      default:
-        return "Apple Foundation Models is unavailable on this Mac.";
-    }
-  })();
-  const appleInUse =
-    correctionStatus?.provider === "apple" && correctionStatus.model_id === "apple-foundation-models";
   const appleAvailable = appleStatus?.model_available === true;
-  const appleRow = appleStatus ? (
-    <div
-      className={cn("settings-row !items-start", appleInUse && "bg-[#0A84FF]/[0.045]")}
-      data-active={appleInUse ? "true" : "false"}
-    >
-      <span className="settings-icon mt-0.5" data-tone={appleInUse ? "accent" : undefined} aria-hidden>
-        <Sparkles className="h-[15px] w-[15px]" strokeWidth={1.8} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <h3 className="settings-title">Apple Foundation Models</h3>
-          {appleAvailable ? <BadgePill tone="green">Eligible on this Mac</BadgePill> : <BadgePill>Unavailable</BadgePill>}
-          {appleInUse && <BadgePill tone="blue">In use</BadgePill>}
-          {appleAvailable && <BadgePill>0 MB download</BadgePill>}
-        </div>
-        <p className="settings-description">{appleReason}</p>
-        {!appleAvailable && appleStatus.recommended_fallback && (
-          <p className="mt-1 text-[10.5px] text-zinc-500">
-            Keep using {appleStatus.recommended_fallback} for Local Polish.
-          </p>
-        )}
-      </div>
-      {appleAvailable && (
-        <Button
-          size="sm"
-          variant={appleInUse ? "outline" : "default"}
-          onClick={() => appleMutation.mutate(appleInUse ? "auto" : "apple")}
-          disabled={appleMutation.isPending}
-          aria-label={appleInUse ? "Switch back to Qwen" : "Try Apple Foundation Models"}
-          className="h-7 rounded-md px-2.5 text-[11px]"
-        >
-          {appleMutation.isPending && <Spinner size={11} aria-hidden />}
-          {appleInUse ? "Use Qwen instead" : "Try Apple model"}
-        </Button>
-      )}
-    </div>
-  ) : null;
-
+  const engineModelInstalled = (engineId: string): boolean => {
+    if (engineId === "correction") {
+      return correctionStatus?.installed === true || appleAvailable;
+    }
+    return models.some((model) => model.is_installed && model.engine === engineId);
+  };
   return (
     <PageShell>
       <PageHeader
@@ -579,28 +509,46 @@ export function SpeechModels(): React.JSX.Element {
       />
 
       {engines.length > 0 && (
-        <section aria-labelledby="engines-heading">
-          <div className="mb-1.5 flex items-baseline gap-2 px-1">
-            <h2 id="engines-heading" className="section-label !mb-0">LOCAL ENGINES</h2>
-            <p className="text-[10.5px] text-zinc-500">Runtimes available to this installation</p>
+        <section aria-labelledby="engines-heading" aria-label="Model engines">
+          <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 px-1">
+            <h2 id="engines-heading" className="section-label !mb-0">MODEL ENGINES</h2>
+            <p className="text-[10.5px] text-zinc-500">
+              Installed means a usable model is ready. Supported means the runtime is present.
+            </p>
           </div>
-          <div className="grid gap-2 md:grid-cols-2">
-            {engines.map((engine: EngineInfoResponse) => (
-              <div key={engine.id} className="flex items-start gap-3 rounded-[12px] border border-white/[0.065] bg-white/[0.025] px-3 py-2.5">
-                <span className={cn(
-                  "mt-0.5 h-2 w-2 shrink-0 rounded-full",
-                  engine.available ? "bg-[#30D158]" : "bg-zinc-600",
-                )} aria-hidden />
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[11.5px] font-medium text-zinc-200">{engine.name}</span>
-                    <span className="text-[9.5px] text-zinc-500">{engine.runtime}</span>
-                    {!engine.available && <BadgePill tone="amber">Unavailable</BadgePill>}
-                  </div>
-                  <p className="mt-0.5 text-[10px] leading-[1.4] text-zinc-500">{engine.formats[0]}</p>
-                </div>
-              </div>
-            ))}
+          <div className="flex flex-wrap gap-2">
+            {engines.map((engine: EngineInfoResponse) => {
+              const installed = engine.available && engineModelInstalled(engine.id);
+              const state = !engine.available ? "unavailable" : installed ? "installed" : "supported";
+              return (
+                <span
+                  key={engine.id}
+                  title={`${engine.runtime}. ${engine.formats[0]}`}
+                  className={cn(
+                    "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px]",
+                    state === "installed"
+                      ? "border-[#30D158]/20 bg-[#30D158]/[0.07] text-zinc-100"
+                      : "border-white/[0.065] bg-white/[0.025] text-zinc-400",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "h-1.5 w-1.5 rounded-full",
+                      state === "installed"
+                        ? "bg-[#30D158]"
+                        : state === "unavailable"
+                          ? "bg-amber-400"
+                          : "bg-zinc-600",
+                    )}
+                    aria-hidden
+                  />
+                  <span className="font-medium text-zinc-200">{engine.name}</span>
+                  <span className="text-[10px] text-zinc-500">
+                    {state === "installed" ? "Installed" : state === "supported" ? "Supported" : "Unavailable"}
+                  </span>
+                </span>
+              );
+            })}
           </div>
         </section>
       )}
@@ -673,7 +621,7 @@ export function SpeechModels(): React.JSX.Element {
           <Spinner size={18} />
           Loading models…
         </div>
-      ) : speechModels.length === 0 && correctionModels.length === 0 && voiceModels.length === 0 && llmModels.length === 0 && !appleStatus ? (
+      ) : speechModels.length === 0 && voiceModels.length === 0 && llmModels.length === 0 ? (
         <div className="flex flex-col items-center gap-3 py-16 text-center">
           <Cpu className="h-9 w-9 text-zinc-600" />
           <p className="text-sm text-muted-foreground">No speech models found</p>
@@ -681,7 +629,6 @@ export function SpeechModels(): React.JSX.Element {
       ) : (
         <div className="flex flex-col gap-5">
           {renderSection("speech-recognition-heading", "SPEECH RECOGNITION", null, speechModels)}
-          {renderSection("local-polish-heading", "LOCAL POLISH", "Private grammar and tone", correctionModels, appleRow)}
           {renderSection("local-language-heading", "LOCAL LANGUAGE", "Imported GGUF models for llama.cpp", llmModels)}
           {renderSection("voice-models-heading", "Voice", "Reads Voice Agent answers aloud", voiceModels)}
         </div>

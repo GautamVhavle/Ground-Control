@@ -47,7 +47,7 @@ Ground Control is an open-source, local-first voice layer for macOS. Hold **Opti
 - **Useful beyond dictation.** Tone rewrites, Ask AI, translation, spoken Voice answers, and searchable local history use one compact interface.
 - **Open and extensible.** Bring local models, choose from the recommended speech catalog, or connect a hosted provider with a verified endpoint.
 - **Updates without busywork.** Ground Control checks GitHub Releases in the background, downloads and verifies signed updates, then waits for one click on **Restart to update**.
-- **Apple Intelligence when you want it.** Eligible Macs can try Apple Foundation Models as an optional polish engine. Qwen stays the fast default and nothing is removed when you experiment.
+- **Apple Intelligence built in.** Eligible Macs use Apple Foundation Models for private, zero-download Local Polish. Qwen2.5 remains available when you want the fastest measured rewrite engine.
 
 ## Updates that stay out of the way
 
@@ -76,7 +76,7 @@ Manual checks live in **Settings → Software update**. Network failures stay qu
 | **Local history** | Searchable SQLite history stored on your Mac. No telemetry and no analytics. |
 | **Quiet floating indicator** | A compact five-bar control that stays still at idle and reacts only to live voice levels. |
 | **Verified background updates** | Signed GitHub Releases, automatic download, pre-update backup, and a one-click restart flow. |
-| **Optional Apple model** | Apple Foundation Models eligibility appears on eligible Macs, with Qwen kept as the recommended fast default. |
+| **Apple Foundation Models** | Native on-device polish for eligible Macs, selected inside AI Providers with no model download. |
 
 ## Download
 
@@ -100,7 +100,7 @@ Ground Control ships without multi-hundred-megabyte model weights. Models are do
 | --- | --- | --- |
 | English dictation | **Phonon 2.5 English**, Phonon-2 | MLX on Apple silicon, CPU fallback elsewhere |
 | Multilingual dictation | Whisper Small, Base, Tiny | faster-whisper and CTranslate2 |
-| Tone and grammar polish | **Qwen2.5 0.5B Instruct 4-bit**, Qwen2.5 1.5B Instruct 4-bit, optional Apple Foundation Models | MLX in the Phonon worker, native FoundationModels helper on eligible macOS 26 Macs |
+| Tone and grammar polish | **Apple Foundation Models**, Qwen2.5 0.5B Instruct 4-bit, Qwen2.5 1.5B Instruct 4-bit | Native FoundationModels helper on eligible macOS 26 Macs, MLX in the Phonon worker |
 | Spoken answers | Kokoro-82M and its 41-voice pack | ONNX in an isolated voice worker |
 | General local AI | Any compatible GGUF model | llama.cpp |
 
@@ -154,7 +154,7 @@ Measured on the Apple M1 test machine with the installed `.app`, Phonon 2.5 Engl
 
 Performance depends on the Mac, microphone, utterance length, and selected tone mode. Default dictation is optimized for the shortest path.
 
-Apple Foundation Models is an optional experiment for eligible Macs. In the five-case benchmark it handled one spoken self-correction better than Qwen, but it was 4.5 times slower and changed speaker intent in two cases. Read the [full comparison and recommendation](docs/reports/apple-foundation-models-vs-qwen.md). Qwen remains the default.
+Apple Foundation Models is the preferred default on eligible Macs because it requires no download and corrects intentional grammar errors, spelling mistakes, and spoken self-corrections on-device. In the five-case benchmark it handled one spoken self-correction better than Qwen, but it was 4.5 times slower and changed speaker intent in two cases. Read the [full comparison and recommendation](docs/reports/apple-foundation-models-vs-qwen.md). Choose Qwen when minimum latency matters most.
 
 ## Architecture
 
@@ -295,7 +295,7 @@ Yes. Import a supported Phonon, Whisper, Local Polish, GGUF, or Kokoro model fro
 <details>
 <summary><b>Is there a small built-in correction model?</b></summary>
 <br />
-Yes. Local Polish has a deterministic cleanup path and an optional on-device Qwen2.5 MLX model for tone and custom rewrites. Eligible Macs running macOS 26 can also try Apple Foundation Models. Both are separate from the general AI provider, and Qwen remains the faster default.
+Yes. Eligible Macs running macOS 26 use Apple Foundation Models for private, zero-download corrections. Qwen2.5 MLX is also available as the faster measured option. Both engines are selected in AI Providers and stay separate from cloud providers.
 </details>
 
 <details>

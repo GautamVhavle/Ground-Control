@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  AlertTriangle,
   CheckCircle2,
   Copy,
   Cpu,
@@ -35,6 +36,7 @@ import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PageShell } from "@/components/layout/PageShell";
+import { LocalPolishSelector } from "@/components/llm/LocalPolishSelector";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { useConnectionStore } from "@/stores/connection";
@@ -259,8 +261,22 @@ export function LLMs(): React.JSX.Element {
     <PageShell>
       <PageHeader
         title="AI Provider"
-        description="Connect a provider for Ask AI, Voice Agent and translation. Local Polish stays separate."
+        description="Choose the local LLM used for polishing, then optionally connect a cloud or local provider for Ask AI, Voice Agent and translation."
       />
+      <LocalPolishSelector backendUrl={backendUrl} />
+      {preset.local && (
+        <div
+          role="note"
+          className="flex items-start gap-2.5 rounded-xl border border-amber-400/15 bg-amber-400/[0.055] px-3.5 py-3 text-xs leading-5 text-amber-100/80"
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden />
+          <p>
+            <strong className="font-semibold text-amber-100">Local models are best for polishing.</strong> Ask AI
+            and Voice Agent will ask you to confirm every time because local models can be less accurate on complex
+            questions. Use a cloud provider for higher-quality answers.
+          </p>
+        </div>
+      )}
 
       {isLoading ? (
         <div className="flex items-center gap-3 py-10 text-sm text-muted-foreground">

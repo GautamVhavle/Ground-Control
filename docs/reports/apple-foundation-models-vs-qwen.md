@@ -4,9 +4,9 @@ Measured on 2026-12-30 on the development Mac.
 
 ## Verdict
 
-Qwen2.5 0.5B Instruct through MLX remains the default Local Polish model. It was 4.5 times faster by median latency on the same five warm transcription cases, and it preserved the speaker's wording more faithfully in most examples. Apple Foundation Models is eligible on this Mac and works offline, but it was slower and its rewrites changed speaker intent in some cases.
+Ground Control prefers Apple Foundation Models for Local Polish on eligible Macs because it is native, needs no model download, and corrected every deliberate error test on this Mac. Qwen2.5 0.5B Instruct through MLX was 4.5 times faster by median latency on the same five warm transcription cases and preserved the speaker's wording more faithfully in most examples.
 
-Apple Foundation Models is available as an explicit experimental choice for eligible Macs. Ground Control does not select it automatically and does not remove or replace Qwen when a user tries it.
+Apple Foundation Models is selected by default on eligible Macs. Qwen stays installed and can be selected in **AI Providers** when lowest latency is the priority.
 
 ## Test Machine
 
@@ -50,9 +50,21 @@ Qwen was 4.5 times faster at the median. The Apple model was consistent, but eve
 
 Both engines produced identical outputs across their three iterations for every case. Apple's model is more likely to rephrase, so the existing fidelity guard still matters. Ground Control rejects oversized rewrites and falls back to deterministic cleanup when needed.
 
+### Deliberate correction checks
+
+Apple Foundation Models was also tested on intentionally incorrect input after warmup:
+
+| Input | Output |
+| --- | --- |
+| `i dont think this is corect becuase we was going to the store` | `I don't think this is correct because we were going to the store.` |
+| `uh so lets meet on friday at three pm no wait actually four pm` | `Let's meet on Friday at 4 pm.` |
+| The captured seven-to-eight correction from the real Ground Control log | `Let's work on it at 8 o'clock today.` |
+
+These checks verify that Local Polish now runs the selected LLM for Default mode after warmup. The deterministic cleanup remains the immediate first-run fallback while the model warms.
+
 ## Recommendation
 
-Keep Qwen2.5 0.5B MLX as the default for speed and predictable dictation fidelity. Offer Apple Foundation Models as an optional try-it path on eligible Macs, clearly labeled experimental. Apple's model is promising for spoken self-corrections and technical cleanup, but it is slower for the core paste path and needs stronger preservation instructions before it can be recommended as the default.
+Use Apple Foundation Models as the default Local Polish engine on eligible Macs because it is built into macOS, downloads nothing, and corrected all deliberate mistake tests. Keep Qwen2.5 0.5B MLX as the recommended speed choice for users who prefer minimum latency. The benchmark does not justify claiming Apple is faster; the choice is about native integration and zero download.
 
 ## Limitations
 

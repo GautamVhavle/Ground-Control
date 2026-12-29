@@ -4,12 +4,13 @@
 
 import { type ReactNode } from "react";
 import { describe, expect, it, beforeEach, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { SpeechModels } from "@/pages/SpeechModels";
 import { deleteModel, downloadModel, postSpeechLoad } from "@/services/http";
 import type {
   DownloadJobResponse,
   AppleFoundationStatusResponse,
+  EngineInfoResponse,
   ModelInfoResponse,
   SpeechEngineStatus,
   WebSocketMessage,
@@ -138,6 +139,23 @@ function makePhononModel(overrides: Partial<ModelInfoResponse> = {}): ModelInfoR
   });
 }
 
+function makeEngine(overrides: Partial<EngineInfoResponse> = {}): EngineInfoResponse {
+  return {
+    id: "phonon",
+    name: "Phonon",
+    runtime: "MLX on Apple Silicon, CPU elsewhere",
+    description: "Phonon models",
+    model_types: ["phonon"],
+    formats: ["Phonon directory"],
+    source_kind: "directory",
+    importable: true,
+    downloadable: true,
+    requires_worker: "phonon",
+    available: true,
+    ...overrides,
+  };
+}
+
 const BASE_STATUS: SpeechEngineStatus = {
   is_loaded: false,
   is_loading: false,
@@ -172,12 +190,14 @@ function setupQueries({
   speechStatus = BASE_STATUS,
   downloads = [] as DownloadJobResponse[],
   appleStatus = null as AppleFoundationStatusResponse | null,
+  engines = [] as EngineInfoResponse[],
   isLoading = false,
 }: {
   models?: ModelInfoResponse[];
   speechStatus?: SpeechEngineStatus | null;
   downloads?: DownloadJobResponse[];
   appleStatus?: AppleFoundationStatusResponse | null;
+  engines?: EngineInfoResponse[];
   isLoading?: boolean;
 } = {}): void {
   mockUseQuery.mockImplementation(({ queryKey }: { queryKey: string[] }) => {
@@ -185,6 +205,7 @@ function setupQueries({
     if (queryKey[0] === "speech-status") return { data: speechStatus, isLoading };
     if (queryKey[0] === "downloads") return { data: downloads, isLoading: false };
     if (queryKey[0] === "apple-foundation-status") return { data: appleStatus, isLoading: false };
+    if (queryKey[0] === "model-engines") return { data: engines, isLoading: false };
     return { data: undefined, isLoading: false };
   });
   mockUseMutation.mockReturnValue({ mutate: vi.fn(), isPending: false, variables: undefined });
@@ -226,42 +247,30 @@ describe("SpeechModels - heading", () => {
   });
 });
 
-describe("SpeechModels - Apple Foundation Models eligibility", () => {
-  it("shows eligibility and an explicit try action on a supported Mac", () => {
+describe("SpeechModels - engine overview", () => {
+  it("distinguishes installed engines from runtimes with no model installed", () => {
     setupQueries({
-      appleStatus: {
-        platform_supported: true,
-        os_supported: true,
-        framework_available: true,
-        model_available: true,
-        reason: "available",
-        recommended_fallback: "Qwen2.5 0.5B Instruct",
-      },
+      models: [makePhononModel()],
+      engines: [
+        makeEngine(),
+        makeEngine({ id: "whisper", name: "Whisper", runtime: "faster-whisper / CTranslate2" }),
+      ],
     });
     render(<SpeechModels />);
 
-    expect(screen.getByText("Apple Foundation Models")).toBeInTheDocument();
-    expect(screen.getByText("Eligible on this Mac")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Try Apple Foundation Models" })).toBeEnabled();
+    const phonon = screen.getByTitle(/MLX on Apple Silicon/);
+    const whisper = screen.getByTitle(/faster-whisper/);
+    expect(within(phonon).getByText("Installed")).toBeInTheDocument();
+    expect(within(whisper).getByText("Supported")).toBeInTheDocument();
+    expect(within(whisper).queryByText("Installed")).toBeNull();
   });
 
-  it("explains unavailability and keeps Qwen available", () => {
-    setupQueries({
-      models: [makeModel({ engine: "correction", model_type: "correction", name: "Qwen2.5 0.5B Instruct" })],
-      appleStatus: {
-        platform_supported: true,
-        os_supported: false,
-        framework_available: true,
-        model_available: false,
-        reason: "os_too_old",
-        recommended_fallback: "Qwen2.5 0.5B Instruct",
-      },
-    });
+  it("labels a missing runtime as unavailable", () => {
+    setupQueries({ engines: [makeEngine({ available: false })] });
     render(<SpeechModels />);
 
-    expect(screen.getByText("Requires macOS 26 or later.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Try Apple Foundation Models" })).toBeNull();
-    expect(screen.getByText("Qwen2.5 0.5B Instruct")).toBeInTheDocument();
+    const engine = screen.getByTitle(/MLX on Apple Silicon/);
+    expect(within(engine).getByText("Unavailable")).toBeInTheDocument();
   });
 });
 

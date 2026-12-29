@@ -155,6 +155,10 @@ class TestPromptAndSanitizer:
                 "Let's do it today around uh 7 p.m. Okay, not 7 p.m. around 8 p.m. okay, 8 pm we I will be ready to do this.",
                 "Let's do it today around 8 pm. I will be ready to do this.",
             ),
+            (
+                "Hey, let's work on it on seven o'clock today. Uh okay, not seven. Actually it yeah, let's work on it on eight o'clock today.",
+                "Hey, let's work on it on 8 o'clock today.",
+            ),
             ("I had had enough", "I had had enough."),
             ("very very good", "Very very good."),
         ],
@@ -198,6 +202,7 @@ class TestSpokenCorrectionResolver:
             "this is fine, no wait",
             "no wait",
             "we need to leave soon",
+            "meet at seven. Actually we can leave soon.",
         ],
     )
     def test_ambiguous_or_unrelated_text_is_left_untouched(self, raw: str) -> None:
@@ -256,18 +261,26 @@ class TestLocalCorrectionService:
         assert calls[0]["messages"][1]["content"] == "Clean: um so basically send it friday"
         assert service.is_ready
 
-    def test_default_mode_is_instant_and_never_loads_the_model(
+    def test_default_mode_uses_the_model_for_real_corrections(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         model_file = tmp_path / "model.gguf"
         model_file.write_bytes(b"GGUF")
-        monkeypatch.delitem(sys.modules, "llama_cpp", raising=False)
+
+        class FakeLlama:
+            def __init__(self, **_kwargs: Any) -> None:
+                pass
+
+            def create_chat_completion(self, **_kwargs: Any) -> dict[str, Any]:
+                return {"choices": [{"message": {"content": "Send the report tomorrow."}}]}
+
+        monkeypatch.setitem(sys.modules, "llama_cpp", types.SimpleNamespace(Llama=FakeLlama))
         service = LocalCorrectionService(model_file)
         assert (
             service.correct("um send the report tomorrow", mode_id="default")
             == "Send the report tomorrow."
         )
-        assert not service.is_ready
+        assert service.is_ready
 
     def test_missing_model_returns_none(self, tmp_path: Path) -> None:
         service = LocalCorrectionService(tmp_path / "missing.gguf")
@@ -316,13 +329,14 @@ class TestMlxCorrectionService:
         assert 32 <= kwargs["max_tokens"] <= 1024
         assert service.is_ready
 
-    def test_default_mode_bypasses_the_mlx_model(self, tmp_path: Path) -> None:
+    def test_default_mode_uses_the_mlx_model_for_real_corrections(self, tmp_path: Path) -> None:
         model_dir = self._mlx_dir(tmp_path)
         fake_engine = MagicMock()
+        fake_engine.polish.return_value = "Hello there."
         service = MlxCorrectionService(model_dir)
         with patch("groundcontrol.speech.get_speech_engine", return_value=fake_engine):
             assert service.correct("um hello there", mode_id="default") == "Hello there."
-        fake_engine.polish.assert_not_called()
+        fake_engine.polish.assert_called_once()
 
     def test_correct_returns_none_when_no_engine_loaded(self, tmp_path: Path) -> None:
         model_dir = self._mlx_dir(tmp_path)

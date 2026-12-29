@@ -137,9 +137,6 @@ class LocalCorrectionService:
         source = text.strip()
         if not source or not self._model_path.is_file():
             return None
-        if mode_id == "default":
-            # High-confidence cleanup is deterministic and adds no model latency.
-            return fast_default_polish(source)
         with self._lock:
             self._load_locked()
             prepared = resolve_spoken_corrections(source)
@@ -307,9 +304,6 @@ class MlxCorrectionService:
         if not source:
             return None
         prepared = resolve_spoken_corrections(source)
-        if mode_id == "default":
-            # Default cleanup never needs to wake or decode the language model.
-            return fast_default_polish(source)
         messages = build_messages(prepared, mode_id=mode_id, mode_prompt=mode_prompt)
         words = max(1, len(prepared.split()))
         budget = min(max_tokens, max(32, int(words * 2.0 + 24)))
@@ -438,15 +432,13 @@ class CorrectionRuntime:
         if not cfg.enabled:
             return None
         if cfg.provider == "apple" and self.apple_status().available:
-            if mode_id == "default":
-                return fast_default_polish(text)
             try:
                 service = self._ensure_apple_service()
                 if not service.is_ready:
                     self._start_background_warm()
                     if not allow_load:
                         return fast_default_polish(text)
-                    service.load()
+                    service.warm_up()
                 result = service.correct(
                     text,
                     mode_id=mode_id,
@@ -468,17 +460,13 @@ class CorrectionRuntime:
         kind = _service_kind(info)
         if kind is None:
             return None
-        if mode_id == "default":
-            # Default cleanup is deterministic, faithful and independent of model state.
-            # Tone rewriting and custom modes still use the installed local model below.
-            return fast_default_polish(text)
         try:
             service = self._ensure_service(info, kind)
             if not service.is_ready:
                 self._start_background_warm()
                 if not allow_load:
                     return fast_default_polish(text)
-                service.load()
+                service.warm_up()
             result = service.correct(
                 text,
                 mode_id=mode_id,

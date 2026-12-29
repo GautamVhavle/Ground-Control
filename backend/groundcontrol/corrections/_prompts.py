@@ -229,6 +229,23 @@ _TIME_NUMBER_RE: Final = re.compile(
     r"(?=(?:a\.?m\.?|p\.?m\.?|o['’]?clock)\b)",
     re.IGNORECASE,
 )
+_SPOKEN_TIME_VALUE_RE: Final = re.compile(
+    r"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d{1,2})\b",
+    re.IGNORECASE,
+)
+_SPOKEN_TIME_UNIT_RE: Final = re.compile(
+    r"\b(?:o['’]?clock|[ap]\.?m\.?)\b",
+    re.IGNORECASE,
+)
+_NUMERIC_TIME_RESTATEMENT_RE: Final = re.compile(
+    r"(?P<lead>(?:^|(?<=[.!?])\s+))"
+    r"(?:(?:uh+|um+|ah+|er+)\b[\s,]*)?"
+    r"(?:(?:okay|ok)\b[\s,]*)?"
+    r"not\s+(?P<wrong>one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d{1,2})\b"
+    r"(?:\s+(?P<wrong_unit>o['’]?clock|[ap]\.?m\.?))?[.!?]\s*"
+    r"(?:actually|wait)\b(?P<rest>[^.!?]*)[.!?]",
+    re.IGNORECASE,
+)
 _CAPITALIZED_WORDS: Final = {
     "monday",
     "tuesday",
@@ -345,6 +362,32 @@ def _normalize_spoken_time_abbreviations(text: str) -> str:
     return _TIME_ABBREVIATION_RE.sub(lambda m: f"{m.group(1).lower()}m", text)
 
 
+def _resolve_numeric_time_restatements(text: str) -> str:
+    """Resolve explicit numeric/time restatements such as ``not seven ... actually eight``."""
+    match = _NUMERIC_TIME_RESTATEMENT_RE.search(text)
+    if match is None:
+        return text
+    rest = match.group("rest")
+    right = _SPOKEN_TIME_VALUE_RE.search(rest)
+    if right is None or right.group(0).lower() == match.group("wrong").lower():
+        return text
+    right_unit_match = _SPOKEN_TIME_UNIT_RE.search(rest, right.end())
+    right_phrase = right.group(0)
+    if right_unit_match is not None:
+        right_phrase = f"{right_phrase} {right_unit_match.group(0).replace(' ', '')}"
+
+    prefix = text[: match.start()].rstrip()
+    wrong = match.group("wrong")
+    wrong_pattern = re.compile(rf"\b{re.escape(wrong)}\b(?:\s+\S+)?", re.IGNORECASE)
+    matches = list(wrong_pattern.finditer(prefix))
+    if not matches:
+        return text
+    last = matches[-1]
+    prefix = f"{prefix[: last.start()]}{right_phrase}{prefix[last.end() :]}"
+    tail = text[match.end() :].lstrip()
+    return f"{prefix.rstrip()} {tail}".strip()
+
+
 def _tone_output_is_faithful(source: str, output: str, mode_id: str) -> bool:
     """Reject common small-model tone failures: invented framing, lost facts or placeholders."""
     if mode_id not in _TONE_MODES:
@@ -439,6 +482,7 @@ def resolve_spoken_corrections(text: str) -> str:
     model to handle, so the pass never invents or drops content it cannot align.
     """
     current = _normalize_spoken_time_abbreviations(text)
+    current = _resolve_numeric_time_restatements(current)
     for _ in range(3):
         match = _CORRECTION_MARKER_RE.search(current)
         if match is not None:
