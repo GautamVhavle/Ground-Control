@@ -22,7 +22,7 @@ dependencies = [
 [project.optional-dependencies]
 speech = [
     "faster-whisper>=1.1.0",
-    "ctranslate2>=4.5.0",
+    "ctranslate2>=4.9.5",
 ]
 # NVIDIA CUDA 12 runtime DLLs - required on Windows when the CUDA Toolkit is not
 # installed system-wide.  These packages provide cublas64_12.dll, cudart64_12.dll,
