@@ -648,8 +648,8 @@
     "semantic_hash": ""
   },
   "apps/desktop/src-tauri/src/lib.rs": {
-    "mtime": 1798605846.6617503,
-    "seen": 1798605932.915058,
+    "mtime": 1798606646.0875454,
+    "seen": 1798607032.268943,
     "ast_hash": "6b574aae3d8b5b0b0f06be44200c2622",
     "semantic_hash": ""
   },
@@ -810,8 +810,8 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/components/overlay/OverlayIndicator.tsx": {
-    "mtime": 1798605846.662125,
-    "seen": 1798605932.915088,
+    "mtime": 1798606646.0885313,
+    "seen": 1798607032.268971,
     "ast_hash": "b416c3803140ac3265deffd73aac8ab5",
     "semantic_hash": ""
   },
@@ -1266,9 +1266,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/styles/overlay.css": {
-    "mtime": 1798597484.4340367,
-    "seen": 1798597910.6295161,
-    "ast_hash": "ff8bdb196ce3b3ec538534f8249865f9",
+    "mtime": 1798607016.2987888,
+    "seen": 1798607032.2690392,
+    "ast_hash": "205077f5393c769b8292e68e1f5a84e5",
     "semantic_hash": ""
   },
   "apps/desktop/src/test/components/BeamsBackground.test.tsx": {
@@ -1290,8 +1290,8 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/test/components/OverlayIndicator.test.tsx": {
-    "mtime": 1798605846.6640139,
-    "seen": 1798605932.9151611,
+    "mtime": 1798606646.0899942,
+    "seen": 1798607032.269044,
     "ast_hash": "2c19544d757964ab2fea249a295cec3c",
     "semantic_hash": ""
   },
@@ -1644,8 +1644,8 @@
     "semantic_hash": ""
   },
   "backend/pyproject.toml": {
-    "mtime": 1798605839.2444565,
-    "seen": 1798605932.915342,
+    "mtime": 1798607006.8561459,
+    "seen": 1798607032.2692218,
     "ast_hash": "bd4210d2cf0d7d797c1bc4c24a5174e1",
     "semantic_hash": ""
   },
@@ -4212,14 +4212,14 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/components/voice/VoiceBars.tsx": {
-    "mtime": 1798605880.7238672,
-    "seen": 1798605932.9151108,
+    "mtime": 1798606646.08878,
+    "seen": 1798607032.268994,
     "ast_hash": "60ab7f238796b97a8bb0ac0d45913444",
     "semantic_hash": ""
   },
   "apps/desktop/src/styles/voice-bars.css": {
-    "mtime": 1798605880.7234797,
-    "seen": 1798605932.915158,
+    "mtime": 1798606646.0889997,
+    "seen": 1798607032.26904,
     "ast_hash": "3730926a6cfef9a0dc4b3d88a21e0e1a",
     "semantic_hash": ""
   },
@@ -5490,8 +5490,8 @@
     "semantic_hash": ""
   },
   ".github/dependabot.yml": {
-    "mtime": 1798605839.2432463,
-    "seen": 1798605932.914967,
+    "mtime": 1798607006.8555048,
+    "seen": 1798607032.268854,
     "ast_hash": "591609408686f701a0e1d0db1683b566",
     "semantic_hash": ""
   },
