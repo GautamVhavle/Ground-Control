@@ -1,7 +1,7 @@
 # Graph Report - BLIMITLESS  (2026-12-30)
 
 ## Corpus Check
-- 657 files · ~747,603 words
+- 657 files · ~747,595 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 80 file(s) not represented in the graph (top: .csv 38, (none) 21, .bmp 4)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `6b34b2bd`
+- Built from commit: `656a4497`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

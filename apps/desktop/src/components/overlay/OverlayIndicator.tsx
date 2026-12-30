@@ -177,33 +177,30 @@ export function OverlayIndicator({ client }: OverlayIndicatorProps): React.JSX.E
   // inactive. Ask the native window where the cursor is, at a low fixed rate, so hover
   // color works above other applications without adding continuous animation work.
   useEffect(() => {
-    let disposed = false;
-    let sampling = false;
-    let inside = false;
+    const tracker = { disposed: false, sampling: false, inside: false };
 
     async function sampleCursor(): Promise<void> {
-      if (disposed || sampling) return;
-      sampling = true;
+      if (tracker.disposed || tracker.sampling) return;
+      tracker.sampling = true;
       try {
-        const next = await invoke<boolean>("overlay_cursor_inside");
-        if (disposed || typeof next !== "boolean" || next === inside) return;
-        inside = next;
+        const next: unknown = await invoke("overlay_cursor_inside");
+        if (typeof next !== "boolean" || next === tracker.inside) return;
+        tracker.inside = next;
         setHovered(next);
-        if (next) resetInactivityTimer();
       } catch {
         // Native hit testing is best-effort; direct pointer handlers still work.
       } finally {
-        sampling = false;
+        tracker.sampling = false;
       }
     }
 
     void sampleCursor();
     const timer = window.setInterval(() => void sampleCursor(), HOVER_POLL_MS);
     return () => {
-      disposed = true;
+      tracker.disposed = true;
       window.clearInterval(timer);
     };
-  }, [resetInactivityTimer]);
+  }, []);
 
   // Instant feedback from the native hold-key listener. The WebSocket status event
   // then confirms the real recording state once the microphone has opened.
@@ -414,10 +411,7 @@ export function OverlayIndicator({ client }: OverlayIndicatorProps): React.JSX.E
         onPointerCancel={() => {
           dragRef.current = null;
         }}
-        onMouseEnter={() => {
-          setHovered(true);
-          resetInactivityTimer();
-        }}
+        onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         onContextMenu={(event) => void handleContextMenu(event)}
       >
