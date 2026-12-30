@@ -455,6 +455,22 @@ async fn post_action(app: &AppHandle, action: HoldAction) -> bool {
 
 async fn run_hotkey_loop(app: AppHandle, mut receive: UnboundedReceiver<InputEvent>) {
     let mut machine = OptionHoldMachine::new(OPTION_ARM_DELAY);
+    let (action_tx, mut action_rx) = tokio::sync::mpsc::unbounded_channel::<(u64, HoldAction)>();
+    let (result_tx, mut result_rx) = tokio::sync::mpsc::unbounded_channel::<(u64, bool)>();
+    let action_app = app.clone();
+    tokio::spawn(async move {
+        // Keep HTTP operations ordered while the event loop remains free to consume
+        // the Option release and the next press without waiting for audio startup.
+        while let Some((sequence, action)) = action_rx.recv().await {
+            let ok = post_action(&action_app, action).await;
+            if result_tx.send((sequence, ok)).is_err() {
+                break;
+            }
+        }
+    });
+    let mut sequence = 0u64;
+    let mut latest_start = 0u64;
+
     loop {
         let deadline = machine.deadline();
         let timer = async move {
@@ -474,18 +490,26 @@ async fn run_hotkey_loop(app: AppHandle, mut receive: UnboundedReceiver<InputEve
                     InputEvent::CancelPressed => machine.cancel_pressed(),
                 };
                 if let Some(action) = action {
-                    let ok = post_action(&app, action).await;
-                    if matches!(action, HoldAction::Start) && !ok {
-                        machine.start_failed();
+                    sequence = sequence.wrapping_add(1);
+                    if action == HoldAction::Start {
+                        latest_start = sequence;
                     }
+                    let _ = action_tx.send((sequence, action));
                 }
             }
             _ = timer => {
                 if let Some(action) = machine.tick(Instant::now()) {
-                    let ok = post_action(&app, action).await;
-                    if matches!(action, HoldAction::Start) && !ok {
-                        machine.start_failed();
+                    sequence = sequence.wrapping_add(1);
+                    if action == HoldAction::Start {
+                        latest_start = sequence;
                     }
+                    let _ = action_tx.send((sequence, action));
+                }
+            }
+            result = result_rx.recv() => {
+                let Some((start_sequence, ok)) = result else { break };
+                if !ok && start_sequence == latest_start && machine.recording {
+                    machine.start_failed();
                 }
             }
         }
