@@ -126,7 +126,7 @@ pnpm --filter @ground-control/desktop tauri dev
 | Kokoro-82M TTS (Voice worker) | Supported; `espeakng-loader` ships `libespeak-ng.dylib` in the wheel |
 | Phonon 2.5 English / Phonon-2 worker (`fermion-research` + MLX) | Supported in the isolated `.venv-phonon`; Apple Silicon uses Metal through MLX, with the CPU engine as fallback |
 | LLM (llama.cpp / Ollama / LM Studio / OpenAI-compatible) | Supported through HTTP providers; `llama-cpp-python` builds from source |
-| Local Polish (Qwen2.5 0.5B default / 1.5B optional MLX) | Tone modes run through the existing Phonon MLX worker at roughly 0.25 to 0.45 s warm on M1. Default uses deterministic cleanup with no model load and adds effectively 0 ms. Models download on demand from pinned official snapshots |
+| Local Polish (Qwen2.5 1.5B recommended / 0.5B light MLX) | Runs inside the existing Phonon MLX worker. Default and every tone transformation use the selected real LLM. Qwen 1.5B takes roughly 0.2 to 0.35 s warm on M1 for cleanup; tone modes add a second model-backed pass for the selected style. Shared prompt-prefix caches avoid repeated instruction prefill. Models download on demand from pinned official snapshots |
 | CUDA / NVIDIA | Not applicable; the UI reports `cuda_available: false` and CPU is used |
 
 Notes:

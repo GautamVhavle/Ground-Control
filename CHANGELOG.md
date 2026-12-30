@@ -10,11 +10,12 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- **Reliable Default corrections.** Default mode now always uses the deterministic cleanup pass. It no longer sends simple dictation through the small generative model, which had duplicated corrected times, left both old and new values in the sentence, or changed meaning such as removing “right?”.
-- **General spoken self-corrections.** A deterministic parser now aligns corrections against their surrounding grammar, including clock values, names, dates, quantities, identifiers and single-word replacements. Ambiguous apologies and restatements are left unchanged.
-- **Simple grammar cleanup.** Statement word order is corrected after indirect-question openings such as “know what are we” when the rewrite is unambiguous.
+- **Real LLM polish in every mode.** Default, Professional, Friendly, Casual and Technical now run on the selected on-device LLM. Default cleans the raw transcript directly; transformation modes run a model-backed cleanup pass and then apply their selected style prompt. There is no deterministic correction engine rewriting user text.
+- **Stronger prompts across transformations.** Default, Professional, Friendly, Casual and Technical prompts now define correction handling, fidelity rules, punctuation, tone, and anti-hallucination constraints with compact examples. Ask AI, Voice Agent and translation prompts now use the same meaning-preservation and grounding rules.
+- **Safer model output.** Replies are checked for empty or runaway text, invented framing, lost or invented numbers, unresolved correction markers, placeholder leakage and dropped facts. A rejected reply leaves the raw transcript intact instead of applying a heuristic rewrite.
+- **Recommended polish model.** Qwen2.5 1.5B is now the recommended Local Polish model because it reliably resolved the tested spoken corrections. Qwen2.5 0.5B remains available as the lightweight option. No polish model is bundled with the installer.
 - **Trailing paste space.** Auto-paste and streaming paste now place exactly one ASCII space after the final punctuation so another dictation continues in the same text field. Clipboard-only copies and history remain trimmed.
-- **Honest Local Polish UI.** Dashboard and provider settings now state that Default uses instant deterministic cleanup while Apple Foundation Models and Qwen are reserved for tone rewrites.
+- **Honest Local Polish status.** Dashboard and provider settings now describe the selected model-backed engine and keep the model names, download state and readiness visible.
 
 ---
 
