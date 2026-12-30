@@ -106,6 +106,25 @@ DMG_DIR="$BUNDLE_DIR/dmg"
 
 [[ -d "$APP_BUNDLE" ]] || fail "Expected app bundle not found: $APP_BUNDLE"
 
+# Tauri's resource cache can skip or partially reuse ignored directories even when
+# _internal changed during the same job. Stage the exact frozen runtime ourselves so
+# release builds are deterministic and never depend on bundler cache state.
+log_step "Staging the frozen Python runtime into Resources"
+[[ -d "$TAURI_DIR/_internal" ]] || fail "Missing frozen Python runtime: $TAURI_DIR/_internal"
+if ! find "$TAURI_DIR/_internal" -maxdepth 1 -name 'libpython*.dylib' | grep -q .; then
+  fail "Frozen Python runtime is missing libpython under $TAURI_DIR/_internal"
+fi
+rm -rf "$APP_BUNDLE/Contents/Resources/_internal"
+mkdir -p "$APP_BUNDLE/Contents/Resources"
+ditto "$TAURI_DIR/_internal" "$APP_BUNDLE/Contents/Resources/_internal"
+log_ok "Python runtime staged ($(folder_size_mb "$APP_BUNDLE/Contents/Resources/_internal") MB)"
+for _resource in phonon-worker voice-worker apple-polish resources; do
+  [[ -d "$TAURI_DIR/$_resource" ]] || fail "Missing bundle resource: $TAURI_DIR/$_resource"
+  rm -rf "$APP_BUNDLE/Contents/Resources/$_resource"
+  ditto "$TAURI_DIR/$_resource" "$APP_BUNDLE/Contents/Resources/$_resource"
+done
+log_ok "Workers, Apple helper, and notices staged from the verified build inputs"
+
 # PyInstaller's macOS bootloader looks for its runtime in Contents/Frameworks when the
 # executable lives in an .app bundle. Keep the runtime under Contents/Resources/_internal
 # (sealed as data, so the many payload files and .dist-info folders do not confuse codesign)

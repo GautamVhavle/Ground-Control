@@ -1,17 +1,17 @@
 # Graph Report - BLIMITLESS  (2026-12-30)
 
 ## Corpus Check
-- 657 files · ~746,863 words
+- 657 files · ~747,048 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 80 file(s) not represented in the graph (top: .csv 38, (none) 21, .bmp 4)
 
 ## Summary
-- 11058 nodes · 28716 edges · 372 communities (250 shown, 122 thin omitted)
+- 11058 nodes · 28717 edges · 372 communities (250 shown, 122 thin omitted)
 - Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 2195 edges (avg confidence: 0.89)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `420999eb`
+- Built from commit: `4a4af605`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

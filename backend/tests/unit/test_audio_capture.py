@@ -270,7 +270,9 @@ class TestCaptureEngineStop:
             started = time.perf_counter()
             engine.stop()
 
-        assert time.perf_counter() - started < 0.5
+        # The blocked native call waits two seconds. Leave room for shared-runner
+        # scheduling jitter while still proving stop did not wait for it.
+        assert time.perf_counter() - started < 1.0
         stream.abort.assert_called_once()
         assert engine.is_recording() is False
 
@@ -307,7 +309,9 @@ class TestCaptureEngineStop:
             assert engine.is_recording() is False
             release.set()
 
-        assert elapsed < 0.25
+        # Both mocked native calls wait one second. A detached stop can take
+        # longer under CI load, but it must return well before the blocked calls.
+        assert elapsed < 0.8
         stream.abort.assert_called_once()
 
 

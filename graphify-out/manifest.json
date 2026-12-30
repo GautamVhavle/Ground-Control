@@ -624,8 +624,8 @@
     "semantic_hash": ""
   },
   "apps/desktop/src-tauri/Cargo.toml": {
-    "mtime": 1798600640.7008195,
-    "seen": 1798600789.1819189,
+    "mtime": 1798601472.3076506,
+    "seen": 1798601497.647695,
     "ast_hash": "5d6b5a440c2e5b5a58e4111840550775",
     "semantic_hash": ""
   },
@@ -648,8 +648,8 @@
     "semantic_hash": ""
   },
   "apps/desktop/src-tauri/src/lib.rs": {
-    "mtime": 1798600684.8533938,
-    "seen": 1798600789.181922,
+    "mtime": 1798601472.310359,
+    "seen": 1798601497.647698,
     "ast_hash": "532ccde63a1addb6420b944250b61bc8",
     "semantic_hash": ""
   },
@@ -1752,9 +1752,9 @@
     "semantic_hash": ""
   },
   "backend/tests/unit/test_audio_capture.py": {
-    "mtime": 1798597484.463569,
-    "seen": 1798597910.6297112,
-    "ast_hash": "0d3e5facd3d2faa29d5f18b7ae577391",
+    "mtime": 1798601509.076283,
+    "seen": 1798601530.500917,
+    "ast_hash": "8c7735a92ff5ce2bf1c327a67498dcd8",
     "semantic_hash": ""
   },
   "backend/tests/unit/test_audio_devices.py": {
@@ -2676,9 +2676,9 @@
     "semantic_hash": ""
   },
   "scripts/macos/build-app.sh": {
-    "mtime": 1798600622.7350075,
-    "seen": 1798600789.1824908,
-    "ast_hash": "4969c7db9dba098aed7cf78ab9e96e57",
+    "mtime": 1798601471.7142925,
+    "seen": 1798601497.64816,
+    "ast_hash": "1a93f34d4cf86f5ef618f6e1b6a137ff",
     "semantic_hash": ""
   },
   "scripts/macos/build-sidecar.sh": {
