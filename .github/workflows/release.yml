@@ -51,7 +51,7 @@ jobs:
 
       - name: Prepare Python sidecar environment
         run: |
-          uv venv .venv --python 3.12
+          uv venv .venv --python 3.12 --managed-python
           uv pip install --python .venv/bin/python -e "backend[all,dev,packaging]"
 
       - name: Prepare Phonon worker environment
