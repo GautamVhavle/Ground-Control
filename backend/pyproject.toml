@@ -29,7 +29,7 @@ speech = [
 # etc. inside the Python environment so ctranslate2 can use the GPU.
 # Install with:  uv pip install groundcontrol[cuda]
 cuda = [
-    "nvidia-cublas-cu12>=12.0; sys_platform == 'win32'",
+    "nvidia-cublas-cu12>=12.9.3.13; sys_platform == 'win32'",
     "nvidia-cuda-runtime-cu12>=12.9.79; sys_platform == 'win32'",
 ]
 llm = [
@@ -37,7 +37,7 @@ llm = [
     "httpx>=0.29.0",
 ]
 hotkeys = [
-    "pynput>=1.7.0",
+    "pynput>=1.8.2",
 ]
 downloads = [
     "httpx>=0.29.0",
@@ -71,7 +71,7 @@ macos = [
 # Phonon-2 worker runtime: install into .venv-phonon only (see scripts/setup-phonon-dev.ps1).
 # Never add to the main .venv, `all` or `build` extras (pulls in torch).
 phonon = [
-    "fermion-research==0.3.36",
+    "fermion-research==0.3.41",
 ]
 all = [
     "groundcontrol[speech,llm,downloads,audio,vad,hotkeys,agent,macos]",
@@ -79,7 +79,7 @@ all = [
 dev = [
     "groundcontrol[voice]",
     "pytest>=9.2.0",
-    "pytest-asyncio>=1.3.0",
+    "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
     "pytest-mock>=3.17.0",
     "httpx>=0.29.0",
