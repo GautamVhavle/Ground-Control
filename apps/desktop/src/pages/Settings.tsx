@@ -279,6 +279,11 @@ export function Settings() {
   const { data: correctionStatus } = useQuery({
     queryKey: ["correction-status", backendUrl],
     queryFn: () => fetchCorrectionStatus(backendUrl),
+    refetchInterval: (query) => {
+      const current = query.state.data;
+      return current?.enabled && current.state === "warming" ? 2_000 : false;
+    },
+    refetchIntervalInBackground: true,
   });
   const { data: appleStatus } = useQuery({
     queryKey: ["apple-foundation-status", backendUrl],
@@ -418,7 +423,7 @@ export function Settings() {
               <SettingRow label="Cancel hotkey" description="Global shortcut to cancel recording">
                 <HotkeyRecorder
                   action="cancel"
-                  currentCombination={settings.hotkeys.cancel_combination ?? null}
+                  currentCombination={settings.hotkeys.cancel_combination}
                   backendUrl={backendUrl}
                   onUpdated={() =>
                     void queryClient.invalidateQueries({ queryKey: ["settings", backendUrl] })

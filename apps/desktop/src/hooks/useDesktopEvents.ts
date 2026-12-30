@@ -78,6 +78,9 @@ export function useDesktopEvents(settings: SettingsResponse | undefined) {
         });
       }
       useRecordingStore.setState({ isProcessing: false });
+      // Apple can fall back to Qwen after the startup warm-up looked healthy. Refresh
+      // the engine badge after every completed or skipped dictation so it stays honest.
+      void queryClient.invalidateQueries({ queryKey: ["correction-status", backendUrl] });
       if (type === "error")
         notify.error(
           "Transcription failed",
@@ -89,7 +92,7 @@ export function useDesktopEvents(settings: SettingsResponse | undefined) {
         );
       }
     }
-  }, []);
+  }, [backendUrl, queryClient]);
   useWebSocketMessages("*", handleEvent);
 
   useEffect(() => {

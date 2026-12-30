@@ -203,6 +203,7 @@ export function Dashboard() {
       const warming = current.state ? current.state === "warming" : !current.ready;
       return warming ? 2_000 : false;
     },
+    refetchIntervalInBackground: true,
   });
 
   // ── mutations ─────────────────────────────────────────────────────────────
@@ -506,7 +507,7 @@ export function Dashboard() {
       )}
 
       {connected && (
-        <div className="flex items-center justify-between gap-4 border-t border-white/[0.055] px-1 pt-4 text-[11px] text-zinc-500">
+        <div className="flex items-center justify-between gap-4 border-t border-white/[0.07] px-1 pt-4 text-[11px] text-zinc-300">
           <button
             type="button"
             onClick={() => navigate("speech-models")}
@@ -537,7 +538,7 @@ export function Dashboard() {
                   {polishActive ? "On" : "Off"}
                 </span>
                 {polishActive && (
-                  <span className="ml-1.5 text-zinc-600">· {polishDetail}</span>
+                  <span className="ml-1.5 font-medium text-zinc-100">· {polishDetail}</span>
                 )}
               </>
             ) : (

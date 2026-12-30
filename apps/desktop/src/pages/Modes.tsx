@@ -61,10 +61,13 @@ export function Modes() {
   const { data: correctionStatus } = useQuery({
     queryKey: ["correction-status", backendUrl],
     queryFn: () => fetchCorrectionStatus(backendUrl),
-    refetchInterval: (query) =>
-      query.state.data?.installed && query.state.data.enabled && !query.state.data.ready
-        ? 2000
-        : false,
+    refetchInterval: (query) => {
+      const current = query.state.data;
+      if (!current?.installed || !current.enabled) return false;
+      const warming = current.state ? current.state === "warming" : !current.ready;
+      return warming ? 2_000 : false;
+    },
+    refetchIntervalInBackground: true,
   });
 
   const invalidateModes = () => {

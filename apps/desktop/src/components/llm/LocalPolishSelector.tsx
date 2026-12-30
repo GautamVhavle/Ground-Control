@@ -42,6 +42,7 @@ export function LocalPolishSelector({ backendUrl }: LocalPolishSelectorProps): R
         ? 1_500
         : false;
     },
+    refetchIntervalInBackground: true,
   });
   const { data: apple } = useQuery({
     queryKey: ["apple-foundation-status", backendUrl],
