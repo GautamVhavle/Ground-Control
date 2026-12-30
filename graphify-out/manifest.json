@@ -624,9 +624,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src-tauri/Cargo.toml": {
-    "mtime": 1798601472.3076506,
-    "seen": 1798601497.647695,
-    "ast_hash": "5d6b5a440c2e5b5a58e4111840550775",
+    "mtime": 1798604199.0282698,
+    "seen": 1798604667.896309,
+    "ast_hash": "2210679fc831e4cfe5ab8f5f77493372",
     "semantic_hash": ""
   },
   "apps/desktop/src-tauri/build.rs": {
@@ -648,8 +648,8 @@
     "semantic_hash": ""
   },
   "apps/desktop/src-tauri/src/lib.rs": {
-    "mtime": 1798601472.310359,
-    "seen": 1798601497.647698,
+    "mtime": 1798604139.279375,
+    "seen": 1798604667.896317,
     "ast_hash": "532ccde63a1addb6420b944250b61bc8",
     "semantic_hash": ""
   },
@@ -1644,9 +1644,9 @@
     "semantic_hash": ""
   },
   "backend/pyproject.toml": {
-    "mtime": 1798597484.461541,
-    "seen": 1798597910.629696,
-    "ast_hash": "bd4210d2cf0d7d797c1bc4c24a5174e1",
+    "mtime": 1798604484.7841182,
+    "seen": 1798604667.8966029,
+    "ast_hash": "5bbfe856511f93d4a1b8b6a8535a3a3e",
     "semantic_hash": ""
   },
   "backend/tests/__init__.py": {
@@ -1752,8 +1752,8 @@
     "semantic_hash": ""
   },
   "backend/tests/unit/test_audio_capture.py": {
-    "mtime": 1798601509.076283,
-    "seen": 1798601530.500917,
+    "mtime": 1798604139.279778,
+    "seen": 1798604667.896618,
     "ast_hash": "8c7735a92ff5ce2bf1c327a67498dcd8",
     "semantic_hash": ""
   },
@@ -2676,8 +2676,8 @@
     "semantic_hash": ""
   },
   "scripts/macos/build-app.sh": {
-    "mtime": 1798601471.7142925,
-    "seen": 1798601497.64816,
+    "mtime": 1798604139.3693976,
+    "seen": 1798604667.89676,
     "ast_hash": "1a93f34d4cf86f5ef618f6e1b6a137ff",
     "semantic_hash": ""
   },
@@ -5490,9 +5490,9 @@
     "semantic_hash": ""
   },
   ".github/dependabot.yml": {
-    "mtime": 1798597484.4049494,
-    "seen": 1798597910.62933,
-    "ast_hash": "591609408686f701a0e1d0db1683b566",
+    "mtime": 1798604484.785354,
+    "seen": 1798604667.896223,
+    "ast_hash": "3266a09d357feb6038e6f8e50b82b6c2",
     "semantic_hash": ""
   },
   "landing-page/public/llms.txt": {
