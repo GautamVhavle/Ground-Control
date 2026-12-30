@@ -66,6 +66,17 @@ if [[ ! -x "$TAURI_DIR/apple-polish/ground-control-apple-polish" ]] && [[ "$(una
   fi
 fi
 
+log_step "Verifying the installer contains no bundled model weights"
+model_weights="$(find "$TAURI_DIR/binaries" "$TAURI_DIR/_internal" \
+  "$TAURI_DIR/phonon-worker" "$TAURI_DIR/voice-worker" "$TAURI_DIR/apple-polish" \
+  -type f \( -name '*.fermion' -o -name '*.safetensors' -o -name '*.gguf' \
+  -o -name 'model.bin' -o -name 'model_q8f16.onnx' -o -name 'voices-v1.0.bin' \) \
+  2>/dev/null | sed -n '1p')"
+if [[ -n "$model_weights" ]]; then
+  fail "Model weight found in bundle inputs: $model_weights. Installers must download models on demand."
+fi
+log_ok "No speech, polish, or voice model weights in bundle inputs"
+
 if [[ "$INSTALL_DEPS" -eq 1 ]]; then
   log_step "Installing frontend dependencies"
   (cd "$REPO_ROOT" && pnpm install --frozen-lockfile)

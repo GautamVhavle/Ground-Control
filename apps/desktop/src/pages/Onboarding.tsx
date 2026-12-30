@@ -174,6 +174,7 @@ const SPEECH_ENGINES: readonly string[] = ["whisper", "phonon"];
 
 /** Poll interval while a model download is in flight. */
 const MODEL_DOWNLOAD_POLL_MS = 1000;
+const PREFERRED_ONBOARDING_MODEL_ID = "phonon-2.5-en";
 
 /** Sorts lighter (smaller) models first. */
 function bySizeAscending(a: ModelInfoResponse, b: ModelInfoResponse): number {
@@ -193,6 +194,7 @@ function pickInitialModel(models: readonly ModelInfoResponse[]): ModelInfoRespon
     .filter((model) => model.compatibility?.level !== "unsupported")
     .sort(bySizeAscending);
   return (
+    compatible.find((model) => model.id === PREFERRED_ONBOARDING_MODEL_ID) ??
     compatible.find((model) => model.is_default) ??
     compatible.find((model) => model.is_installed) ??
     compatible[0]
@@ -213,6 +215,7 @@ interface ModelStepProps {
 }
 
 function ModelStep({ selectedModelId, onSelect, onStateChange, baseUrl }: ModelStepProps) {
+  const [showOtherModels, setShowOtherModels] = useState(false);
   const queryClient = useQueryClient();
   const { data: models, isLoading: modelsLoading, error: modelsError } = useQuery({
     queryKey: ["models", baseUrl],
@@ -252,7 +255,8 @@ function ModelStep({ selectedModelId, onSelect, onStateChange, baseUrl }: ModelS
     },
     [queryClient, baseUrl],
   );
-  useWebSocketMessages("transcription_result", handleWsMessage);
+  // The onboarding step must react to download completion, not only transcription.
+  useWebSocketMessages("*", handleWsMessage);
 
   const requestedRef = useRef<Set<string>>(new Set());
   const initializedRef = useRef(false);
@@ -313,6 +317,7 @@ function ModelStep({ selectedModelId, onSelect, onStateChange, baseUrl }: ModelS
   }, [models, selectedModelId, onSelect, startDownload]);
 
   const selectedModel = models?.find((model) => model.id === selectedModelId);
+  const selectedDownload = downloads.find((job) => job.model_id === selectedModelId);
   const selectedSummary = selectedModel
     ? summarizeModelDownloads(downloads, selectedModel.id, selectedModel.size_bytes)
     : null;
@@ -324,6 +329,14 @@ function ModelStep({ selectedModelId, onSelect, onStateChange, baseUrl }: ModelS
     if (!selectedModel) return;
     onStateChange({ ready: selectedModel.is_installed, busy: selectedBusy });
   }, [selectedModel, selectedBusy, onStateChange]);
+
+  useEffect(() => {
+    if (!selectedModel || selectedModel.is_installed || selectedDownload?.state !== "completed") {
+      return;
+    }
+    void queryClient.invalidateQueries({ queryKey: ["models", baseUrl] });
+    void queryClient.invalidateQueries({ queryKey: ["downloads", baseUrl] });
+  }, [baseUrl, queryClient, selectedDownload?.state, selectedModel]);
 
   if (modelsLoading) {
     return (
@@ -345,43 +358,62 @@ function ModelStep({ selectedModelId, onSelect, onStateChange, baseUrl }: ModelS
   const speechModels = models
     .filter((model) => SPEECH_ENGINES.includes(model.engine))
     .sort(bySizeAscending);
+  const primaryModel = pickInitialModel(speechModels);
+  const otherModels = speechModels.filter((model) => model.id !== primaryModel?.id);
+  const renderModelCard = (model: ModelInfoResponse) => {
+    const summary = summarizeModelDownloads(downloads, model.id, model.size_bytes);
+    const isThisDownloading =
+      summary.active || (isDownloadPending && downloadVariables === model.id);
+    return (
+      <ModelCard
+        key={model.id}
+        model={model}
+        isSelected={selectedModelId === model.id}
+        isRecommended={model.id === PREFERRED_ONBOARDING_MODEL_ID || model.tags.includes("recommended")}
+        isDownloading={isThisDownloading}
+        progress={summary.progress}
+        downloadedBytes={summary.downloadedBytes}
+        totalBytes={summary.totalBytes}
+        downloadError={summary.error}
+        onSelect={() => selectModel(model, true)}
+      />
+    );
+  };
 
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        Choose a speech model. Only the model you pick is downloaded to your PC. Light models
-        are faster; heavier ones are more accurate.
+        Choose a speech model. Start with Phonon 2.5 English. It downloads from the official
+        source, verifies its files, and loads before you continue. You can switch later in Models.
       </p>
 
-      <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
-        {speechModels.length > 0 && (
-          <div className="space-y-2">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground px-1">
-              Speech Models
-            </p>
-            {speechModels.map((model) => {
-              const summary = summarizeModelDownloads(downloads, model.id, model.size_bytes);
-              const isThisDownloading =
-                summary.active ||
-                (isDownloadPending && downloadVariables === model.id);
-              return (
-                <ModelCard
-                  key={model.id}
-                  model={model}
-                  isSelected={selectedModelId === model.id}
-                  isRecommended={model.tags.includes("recommended")}
-                  isDownloading={isThisDownloading}
-                  progress={summary.progress}
-                  downloadedBytes={summary.downloadedBytes}
-                  totalBytes={summary.totalBytes}
-                  downloadError={summary.error}
-                  onSelect={() => selectModel(model, true)}
-                />
-              );
-            })}
-          </div>
-        )}
-      </div>
+      {primaryModel && <div className="space-y-2">{renderModelCard(primaryModel)}</div>}
+
+      {otherModels.length > 0 && (
+        <div className="space-y-3">
+          <button
+            type="button"
+            className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            aria-expanded={showOtherModels || selectedModelId !== primaryModel?.id}
+            onClick={() => setShowOtherModels((open) => !open)}
+          >
+            <ChevronRight
+              className={`h-3.5 w-3.5 transition-transform ${showOtherModels || selectedModelId !== primaryModel?.id ? "rotate-90" : ""}`}
+            />
+            Choose a different speech model
+          </button>
+          {(showOtherModels || selectedModelId !== primaryModel?.id) && (
+            <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
+              {otherModels.map(renderModelCard)}
+            </div>
+          )}
+        </div>
+      )}
+
+      <p className="text-[11px] leading-5 text-muted-foreground">
+        Kokoro voice, Local Polish, and other optional models are downloaded later only when you
+        choose them. The installer contains no speech or voice model weights.
+      </p>
     </div>
   );
 }
@@ -479,11 +511,11 @@ function ModelCard({
             isSelected ? (
               <Badge variant="default" className="text-xs bg-accent text-white">
                 <CheckCircle className="mr-1 h-3 w-3" />
-                Selected
+                Selected and verified
               </Badge>
             ) : (
               <Badge variant="secondary" className="text-xs">
-                Downloaded
+                Downloaded and verified
               </Badge>
             )
           ) : (

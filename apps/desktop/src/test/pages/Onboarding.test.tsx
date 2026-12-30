@@ -221,10 +221,48 @@ describe("Onboarding - model step", () => {
         "true",
       );
     });
+    expect(screen.queryByRole("button", { name: /tiny/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /choose a different speech model/i }));
     expect(screen.getByRole("button", { name: /tiny/i })).toHaveAttribute(
       "aria-pressed",
       "false",
     );
+  });
+
+  it("prefers Phonon 2.5 English during onboarding", async () => {
+    const mutate = vi.fn();
+    mockUseMutation.mockReturnValue({
+      mutate,
+      mutateAsync: vi.fn().mockResolvedValue(undefined),
+      isPending: false,
+      variables: undefined,
+    });
+    mockModels([
+      makeModel({
+        id: "whisper-base",
+        name: "Whisper Base",
+        is_installed: false,
+        is_default: true,
+      }),
+      makeModel({
+        id: "phonon-2.5-en",
+        name: "Phonon 2.5 English",
+        engine: "phonon",
+        model_type: "phonon",
+        is_installed: false,
+        is_default: false,
+      }),
+    ]);
+    await goToModelStep();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /phonon 2\.5 english/i })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+    });
+    await waitFor(() => {
+      expect(mutate).toHaveBeenCalledWith("phonon-2.5-en", expect.anything());
+    });
   });
 
   it("falls back to the first installed model when none is the default", async () => {
@@ -240,6 +278,7 @@ describe("Onboarding - model step", () => {
         "true",
       );
     });
+    fireEvent.click(screen.getByRole("button", { name: /choose a different speech model/i }));
     expect(screen.getByRole("button", { name: /charlie/i })).toHaveAttribute(
       "aria-pressed",
       "false",
@@ -363,6 +402,7 @@ describe("Onboarding - on-demand model download", () => {
         "true",
       );
     });
+    fireEvent.click(screen.getByRole("button", { name: /choose a different speech model/i }));
     const phononCard = screen.getByRole("button", { name: /phonon-2/i });
     expect(phononCard).toBeDisabled();
     expect(screen.getByText("Not compatible")).toBeInTheDocument();
@@ -406,6 +446,7 @@ describe("Onboarding - on-demand model download", () => {
         "true",
       );
     });
+    fireEvent.click(screen.getByRole("button", { name: /choose a different speech model/i }));
     fireEvent.click(screen.getByRole("button", { name: /base/i }));
     await waitFor(() => {
       expect(mockCancelDownload).toHaveBeenCalledWith("job-tiny", "http://127.0.0.1:8741");
