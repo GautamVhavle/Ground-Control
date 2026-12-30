@@ -214,6 +214,30 @@ struct TrayControls {
     recording: MenuItem<tauri::Wry>,
 }
 
+/// Let a borderless utility window follow every Space, including other apps'
+/// native full-screen Spaces, while ignoring Mission Control and window cycling.
+#[cfg(target_os = "macos")]
+fn floating_collection_behavior() -> objc2_app_kit::NSWindowCollectionBehavior {
+    use objc2_app_kit::NSWindowCollectionBehavior as Behavior;
+
+    Behavior::CanJoinAllSpaces
+        | Behavior::FullScreenAuxiliary
+        | Behavior::Stationary
+        | Behavior::IgnoresCycle
+}
+
+#[cfg(target_os = "macos")]
+fn configure_floating_window(window: &tauri::WebviewWindow) -> tauri::Result<()> {
+    use objc2_app_kit::{NSFloatingWindowLevel, NSWindow};
+
+    let pointer = window.ns_window()?;
+    // SAFETY: Tauri returns the live NSWindow owned by this window while it is open.
+    let native: &NSWindow = unsafe { &*pointer.cast::<NSWindow>() };
+    native.setCollectionBehavior(floating_collection_behavior());
+    native.setLevel(NSFloatingWindowLevel);
+    Ok(())
+}
+
 #[tauri::command]
 fn sync_tray(
     controls: State<'_, TrayControls>,
@@ -721,12 +745,17 @@ async fn open_overlay_menu(
     .shadow(true)
     .always_on_top(true)
     .skip_taskbar(true)
-    .focused(true);
+    .focused(true)
+    .visible(false);
     #[cfg(target_os = "macos")]
     let menu_builder = menu_builder.visible_on_all_workspaces(true);
-    menu_builder
+    let menu = menu_builder
         .build()
         .map_err(|e| format!("Failed to open overlay menu: {e}"))?;
+    #[cfg(target_os = "macos")]
+    configure_floating_window(&menu)
+        .map_err(|e| format!("Failed to configure overlay menu: {e}"))?;
+    let _ = menu.show();
 
     Ok(())
 }
@@ -759,14 +788,18 @@ async fn reopen_overlay(app: AppHandle) -> Result<(), String> {
             .skip_taskbar(true)
             .focusable(false)
             .accept_first_mouse(true)
-            .visible(true);
+            .visible(false);
     #[cfg(target_os = "macos")]
     let overlay_builder = overlay_builder
         .visible_on_all_workspaces(true)
         .focused(false);
-    overlay_builder
+    let overlay = overlay_builder
         .build()
         .map_err(|e| format!("Failed to open overlay window: {e}"))?;
+    #[cfg(target_os = "macos")]
+    configure_floating_window(&overlay)
+        .map_err(|e| format!("Failed to configure overlay window: {e}"))?;
+    let _ = overlay.show();
 
     Ok(())
 }
@@ -934,6 +967,12 @@ pub fn run() {
                 eprintln!("Could not register macOS shortcuts: {error}");
             }
             setup_tray(&app_handle)?;
+            #[cfg(target_os = "macos")]
+            if let Some(overlay) = app.get_webview_window("overlay") {
+                if let Err(error) = configure_floating_window(&overlay) {
+                    eprintln!("Could not configure full-screen overlay behavior: {error}");
+                }
+            }
 
             let app_for_task = app_handle.clone();
             tauri::async_runtime::spawn(async move {
@@ -1081,6 +1120,22 @@ mod tests {
             assert_eq!(overlay["acceptFirstMouse"], true);
             assert_eq!(overlay["focusable"], false);
             assert_eq!(overlay["focus"], false);
+            assert_eq!(overlay["alwaysOnTop"], true);
+            if overlay.get("visibleOnAllWorkspaces").is_some() {
+                assert_eq!(overlay["visibleOnAllWorkspaces"], true);
+            }
         }
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn floating_window_joins_full_screen_spaces() {
+        use objc2_app_kit::NSWindowCollectionBehavior as Behavior;
+
+        let behavior = floating_collection_behavior();
+        assert!(behavior.contains(Behavior::CanJoinAllSpaces));
+        assert!(behavior.contains(Behavior::FullScreenAuxiliary));
+        assert!(behavior.contains(Behavior::Stationary));
+        assert!(behavior.contains(Behavior::IgnoresCycle));
     }
 }
