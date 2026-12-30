@@ -55,6 +55,15 @@ _device_manager: DeviceManager | None = None
 _capture_engine: AudioCaptureEngine | None = None
 
 
+def _audio_busy() -> bool:
+    """Keep PortAudio rescans away from active and briefly warm input streams."""
+    engine = get_capture_engine()
+    if engine.is_recording():
+        return True
+    has_open_stream = getattr(engine, "has_open_stream", None)
+    return bool(callable(has_open_stream) and has_open_stream())
+
+
 def get_device_manager() -> DeviceManager:
     """Return the application-scoped :class:`DeviceManager` instance.
 
@@ -63,9 +72,7 @@ def get_device_manager() -> DeviceManager:
     """
     global _device_manager
     if _device_manager is None:
-        _device_manager = SounddeviceDeviceManager(
-            is_audio_busy=lambda: get_capture_engine().is_recording()
-        )
+        _device_manager = SounddeviceDeviceManager(is_audio_busy=_audio_busy)
     return _device_manager
 
 
@@ -113,9 +120,7 @@ def _get_output_manager() -> SounddeviceDeviceManager:
     """Keep output enumeration independent of an injected input-only manager."""
     global _output_manager
     if _output_manager is None:
-        _output_manager = SounddeviceDeviceManager(
-            is_audio_busy=lambda: get_capture_engine().is_recording()
-        )
+        _output_manager = SounddeviceDeviceManager(is_audio_busy=_audio_busy)
     return _output_manager
 
 

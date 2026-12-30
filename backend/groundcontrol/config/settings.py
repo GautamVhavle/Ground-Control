@@ -336,7 +336,7 @@ class AudioSettings(BaseModel):
         default=None, description="Audio output device ID for playback (None = system default)"
     )
     sample_rate: int = Field(
-        default=16000,
+        default=48000,
         ge=8000,
         le=48000,
         description="Audio capture sample rate in Hz",

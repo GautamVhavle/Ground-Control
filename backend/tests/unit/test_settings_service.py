@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from typing import TYPE_CHECKING
 
 import pytest
@@ -205,6 +206,14 @@ def test_load_invalid_dismissed_version_is_dropped_without_losing_other_settings
     assert s.general.start_minimized is True
     assert s.updates.auto_check is False
     assert s.updates.dismissed_version is None
+
+
+@pytest.mark.unit
+def test_macos_migrates_legacy_16khz_capture_to_48khz(tmp_db_path: Path) -> None:
+    SettingsRepository(tmp_db_path).set("audio", {"sample_rate": 16000})
+    restored = load_settings_from_db(tmp_db_path)
+    expected = 48000 if sys.platform == "darwin" else 16000
+    assert restored.audio.sample_rate == expected
 
 
 @pytest.mark.unit

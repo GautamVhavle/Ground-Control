@@ -249,6 +249,42 @@ class TestCaptureEngineStop:
             engine.stop()
             engine.stop()
 
+    def test_consecutive_holds_open_fresh_streams(self) -> None:
+        from groundcontrol.audio._capture import SounddeviceCaptureEngine
+
+        sd_mock = MagicMock()
+        first = _make_mock_stream()
+        second = _make_mock_stream()
+        sd_mock.InputStream.side_effect = [first, second]
+        with patch.dict("sys.modules", {"sounddevice": sd_mock}):
+            engine = SounddeviceCaptureEngine()
+            engine.start()
+            engine.stop()
+            engine.start()
+            assert sd_mock.InputStream.call_count == 2
+            assert first.start.call_count == 1
+            assert second.start.call_count == 1
+            assert engine.is_recording() is True
+            engine.close()
+
+    def test_default_device_race_is_retried(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        from groundcontrol.audio import _capture
+        from groundcontrol.audio._capture import SounddeviceCaptureEngine
+
+        sd_mock = MagicMock()
+        stream = _make_mock_stream()
+        sd_mock.InputStream.side_effect = [
+            RuntimeError("Error querying device -1"),
+            stream,
+        ]
+        monkeypatch.setattr(_capture, "_PORTAUDIO_RETRY_DELAY_S", 0.0)
+        with patch.dict("sys.modules", {"sounddevice": sd_mock}):
+            engine = SounddeviceCaptureEngine()
+            engine.start()
+            assert sd_mock.InputStream.call_count == 2
+            assert engine.is_recording() is True
+            engine.close()
+
     def test_stop_aborts_when_portaudio_stop_hangs(self, monkeypatch: pytest.MonkeyPatch) -> None:
         import threading
         import time
@@ -735,6 +771,21 @@ class TestHandleDeviceChange:
 
         assert engine.is_recording() is True
         engine.stop()
+
+    def test_device_change_then_next_hold_opens_a_fresh_stream(self) -> None:
+        from groundcontrol.audio._capture import SounddeviceCaptureEngine
+
+        sd_mock = MagicMock()
+        stream = _make_mock_stream()
+        sd_mock.InputStream.return_value = stream
+        with patch.dict("sys.modules", {"sounddevice": sd_mock}):
+            engine = SounddeviceCaptureEngine()
+            engine.start()
+            engine.stop()
+            engine.handle_device_change([self._make_device("0")])
+            engine.start()
+            assert sd_mock.InputStream.call_count == 2
+            engine.close()
 
     def test_stops_and_restarts_when_device_removed(self) -> None:
         from groundcontrol.audio._capture import SounddeviceCaptureEngine

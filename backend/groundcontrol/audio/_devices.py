@@ -21,6 +21,10 @@ if TYPE_CHECKING:
 _POLL_INTERVAL_SECONDS = 3.0
 _CACHE_TTL_SECONDS = 2.0
 
+# PortAudio keeps process-global state. Device rescans terminate and reinitialize it,
+# so every native open, probe, stop, and rescan must be serialized through this lock.
+PORTAUDIO_LOCK = threading.RLock()
+
 
 def _require_sounddevice() -> object:
     """Import and return the sounddevice module or raise :class:`AudioError`."""
@@ -70,8 +74,9 @@ def _rescan_devices() -> None:
         terminate = getattr(sd, "_terminate", None)
         initialize = getattr(sd, "_initialize", None)
         if terminate is not None and initialize is not None:
-            terminate()
-            initialize()
+            with PORTAUDIO_LOCK:
+                terminate()
+                initialize()
     except Exception:  # noqa: S110
         pass  # Best-effort; not all sounddevice versions expose these.
 
@@ -288,30 +293,31 @@ def resolve_sample_rate(device_id: str | None, requested_rate: int) -> int:
     """
     sd = _require_sounddevice()
     device_index: int | None = int(device_id) if device_id is not None else None
-    try:
-        # Probe whether the device accepts the requested rate.
-        sd.check_input_settings(  # type: ignore[attr-defined]
-            device=device_index,
-            channels=1,
-            dtype="float32",
-            samplerate=requested_rate,
-        )
-        return requested_rate
-    except Exception:
-        # Device doesn't support the requested rate - fall back to native.
+    with PORTAUDIO_LOCK:
         try:
-            native = int(
-                sd.query_devices(device_index)["default_samplerate"]  # type: ignore[attr-defined]
+            # Probe whether the device accepts the requested rate.
+            sd.check_input_settings(  # type: ignore[attr-defined]
+                device=device_index,
+                channels=1,
+                dtype="float32",
+                samplerate=requested_rate,
             )
-            logger.info(
-                "Device does not support requested sample rate - using native rate",
-                device_id=device_id,
-                requested=requested_rate,
-                native=native,
-            )
-            return native
-        except Exception:
             return requested_rate
+        except Exception:
+            # Device doesn't support the requested rate - fall back to native.
+            try:
+                native = int(
+                    sd.query_devices(device_index)["default_samplerate"]  # type: ignore[attr-defined]
+                )
+                logger.info(
+                    "Device does not support requested sample rate - using native rate",
+                    device_id=device_id,
+                    requested=requested_rate,
+                    native=native,
+                )
+                return native
+            except Exception:
+                return requested_rate
 
 
 class SounddeviceDeviceManager:
@@ -359,7 +365,8 @@ class SounddeviceDeviceManager:
                 rescan = not busy and (
                     self._last_rescan_at is None or now - self._last_rescan_at >= _CACHE_TTL_SECONDS
                 )
-                devices = _query_input_devices(rescan=rescan)
+                with PORTAUDIO_LOCK:
+                    devices = _query_input_devices(rescan=rescan)
                 self._cached_devices = devices
                 self._cached_at = now
                 if rescan:
@@ -392,7 +399,8 @@ class SounddeviceDeviceManager:
                 rescan = not busy and (
                     self._last_rescan_at is None or now - self._last_rescan_at >= _CACHE_TTL_SECONDS
                 )
-                outputs = _query_output_devices(rescan=rescan)
+                with PORTAUDIO_LOCK:
+                    outputs = _query_output_devices(rescan=rescan)
                 self._cached_outputs = outputs
                 self._outputs_cached_at = now
                 if rescan:

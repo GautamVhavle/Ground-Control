@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+import time
 from typing import TYPE_CHECKING, Final, Protocol
 
 from loguru import logger
@@ -99,6 +100,7 @@ class DefaultRecordingController:
         # settings change). Serialize lifecycle transitions so a second stop cannot unregister
         # VAD twice or deadlock halfway through closing the same stream.
         self._lifecycle_lock = threading.RLock()
+        self._recording_started_at: float | None = None
 
     def add_before_start_hook(self, hook: Callable[[], None]) -> None:
         """Run *hook* before every recording starts."""
@@ -162,6 +164,7 @@ class DefaultRecordingController:
             raise RecordingError(str(exc)) from exc
 
         logger.info("Recording started", source=source)
+        self._recording_started_at = time.monotonic()
         if source == "hotkey":
             self._beep(*_START_BEEP)
         self._publish_status("recording_started")
@@ -200,7 +203,15 @@ class DefaultRecordingController:
             self._snapshot_store.clear()
             logger.exception("Failed to stop recording", source=source)
             raise RecordingError(str(exc)) from exc
-        logger.info("Recording stopped", source=source)
+        started_at = self._recording_started_at
+        self._recording_started_at = None
+        wall_seconds = max(0.0, time.monotonic() - started_at) if started_at is not None else 0.0
+        logger.info(
+            "Recording stopped",
+            source=source,
+            wall_seconds=round(wall_seconds, 3),
+            captured_seconds=round(float(getattr(audio, "duration_seconds", 0.0)), 3),
+        )
         self._publish_status("recording_stopped")
         self._submit(audio)
         return True
@@ -259,6 +270,7 @@ class DefaultRecordingController:
             self._vad_monitor.stop()
         self._capture.stop()
         self._capture.drain()
+        self._recording_started_at = None
 
     def _publish_status(self, status: str) -> None:
         self._publish(
