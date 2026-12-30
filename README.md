@@ -36,7 +36,7 @@ Ground Control is a native macOS voice layer that turns speech into clean, corre
 | --- | --- |
 | **Hold Option dictation** | A global press-and-hold shortcut. Release to stop, transcribe, correct, paste, and restore your clipboard. |
 | **Phonon 2.5 English** | The default English speech model on Apple silicon through MLX. No language menu, no cloud request. |
-| **Adaptive Local Polish** | Deterministic cleanup always runs. Apple Foundation Models is used when healthy; warm Qwen takes over automatically when Apple is slow or throttled. |
+| **Local Polish** | Default uses deterministic cleanup with no model load. Tone rewrites can use Apple Foundation Models when healthy or a warm Qwen model, with safe fallback when either engine is unavailable. |
 | **Transformations** | Default, Professional, Friendly, Casual, Technical, translation, custom modes, Ask AI, and Voice Agent. |
 | **Voice Agent** | Optional spoken answers with Kokoro-82M. The model downloads only if you choose to use it. |
 | **AI Providers** | OpenCode Go subscription support plus OpenAI, Anthropic, Gemini, xAI, Groq, Mistral, DeepSeek, OpenRouter, Together, Azure OpenAI, Ollama, LM Studio, and llama.cpp. |
@@ -48,9 +48,9 @@ Ground Control is a native macOS voice layer that turns speech into clean, corre
 
 1. **Press and hold Option.** The borderless five-bar meter becomes active only while you speak. It stays completely still at idle.
 2. **Release.** Ground Control stops capture with a bounded close path, transcribes with Phonon 2.5 English, and applies deterministic filler, repetition, punctuation, and self-correction cleanup in milliseconds.
-3. **Keep working.** Local Polish adds grammar and tone correction when its fast path is healthy. The finished text is pasted into the active app and the previous clipboard contents are restored.
+3. **Keep working.** A tone mode can optionally use Apple Foundation Models or Qwen when available. The finished text is pasted into the active app with one trailing space so you can keep typing immediately.
 
-The dashboard always tells you which engine is actually ready. You will see **Apple ready**, **Qwen fallback ready**, or a warming state instead of a misleading green light.
+The dashboard always tells you what is actually active. Default shows **Instant cleanup**. Tone modes show **Apple ready**, **Qwen fallback ready**, or their warming state instead of a misleading green light.
 
 ## Install
 

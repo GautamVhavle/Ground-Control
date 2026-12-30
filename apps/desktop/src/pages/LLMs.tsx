@@ -261,7 +261,7 @@ export function LLMs(): React.JSX.Element {
     <PageShell>
       <PageHeader
         title="AI Provider"
-        description="Choose the local LLM used for polishing, then optionally connect a cloud or local provider for Ask AI, Voice Agent and translation."
+        description="Default uses instant deterministic cleanup. Choose a local LLM for tone rewrites, then optionally connect a cloud or local provider for Ask AI, Voice Agent and translation."
       />
       <LocalPolishSelector backendUrl={backendUrl} />
       {preset.local && (

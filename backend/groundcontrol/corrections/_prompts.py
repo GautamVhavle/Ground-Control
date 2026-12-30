@@ -61,12 +61,13 @@ _QUOTE_PAIRS: Final[tuple[tuple[str, str], ...]] = (
     ("‘", "’"),
 )
 
-_CORRECTION_MARKER_RE: Final = re.compile(
-    r"(?P<pre>.+?)(?:,\s*|\s+)(?:no,?\s+wait|wait,?\s+no|"
-    r"sorry\s*[,.]?\s*i\s+mean(?:t)?|"
-    r"actually,?\s+wait)(?:\s*,?\s*)(?P<post>.+)$",
-    re.IGNORECASE | re.DOTALL,
+_EXPLICIT_MARKER_RE: Final = re.compile(
+    r"\b(?:no\s*,?\s*wait|wait\s*,?\s*no|sorry\s*[,.]?\s*i\s+mean(?:t)?"
+    r"|actually\s*,?\s*wait)\b",
+    re.IGNORECASE,
 )
+_TRAILING_SEPARATOR_RE: Final = re.compile(r"(?:,\s*|\s+)\Z")
+_NOT_TOKEN_RE: Final = re.compile(r"\bnot\b", re.IGNORECASE)
 _WORD_TOKEN_RE: Final = re.compile(r"[A-Za-z0-9]+(?:['’][A-Za-z]+)?")
 _PREPOSITIONS: Final[frozenset[str]] = frozenset(
     {"to", "at", "on", "in", "for", "with", "by", "from", "of", "about", "into", "onto"}
@@ -269,19 +270,151 @@ _CAPITALIZED_WORDS: Final = {
     "november",
     "december",
 }
-_NOT_X_COMMA_RE: Final = re.compile(
-    r"(?P<prefix>.*?)(?:[.!?]\s+)?(?:\b(?:no|okay|ok|actually)\b[,]?\s*)?"
-    r"\bnot\s+(?P<wrong>[^,.;]+?)\s*,\s*(?P<right>[^.!?]+?)(?P<end>[.!?])",
-    re.IGNORECASE | re.DOTALL,
+_NOT_COMMA_AT_RE: Final = re.compile(
+    r"not\s+(?P<wrong>[^,.;]+?)\s*,\s*(?P<right>[^.!?]+?)(?P<end>[.!?])",
+    re.IGNORECASE,
 )
-_NOT_X_AROUND_RE: Final = re.compile(
-    r"(?P<prefix>.*?)(?:[.!?]\s+)?(?:\b(?:no|okay|ok|actually)\b[,]?\s*)?"
-    r"\bnot\s+(?P<wrong>[^,.]+?)\s+(?P<right>around\s+[^.!?]+?)(?P<end>[.!?])",
-    re.IGNORECASE | re.DOTALL,
+_NOT_AROUND_AT_RE: Final = re.compile(
+    r"not\s+(?P<wrong>[^,.]+?)\s+(?P<right>around\s+[^.!?]+?)(?P<end>[.!?])",
+    re.IGNORECASE,
+)
+_TRAILING_DISCOURSE_RE: Final = re.compile(
+    r"(?:[.!?]\s+)?(?:no|okay|ok|actually)\s*,?\s*\Z", re.IGNORECASE
 )
 _REPEATED_TIME_CONFIRM_RE: Final = re.compile(
     r"\b(?P<time>\d{1,2}\s*[ap]m)\s*[.!?]?\s*(?:okay|ok|alright)[, ]+(?P=time)\b",
     re.IGNORECASE,
+)
+_NUMBER_WORD_PATTERN: Final = r"one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
+_CLOCK_VALUE_PATTERN: Final = (
+    rf"(?:(?:{_NUMBER_WORD_PATTERN}|\d{{1,2}}(?::\d{{2}})?)"
+    r"\s*(?:o['’]?clock|[ap]\.?m\.?)|noon|midnight)"
+)
+_LEADING_CLOCK_RE: Final = re.compile(rf"(?P<clock>{_CLOCK_VALUE_PATTERN})\b", re.IGNORECASE)
+_TRAILING_CLOCK_RE: Final = re.compile(rf"(?P<clock>{_CLOCK_VALUE_PATTERN})\s*$", re.IGNORECASE)
+_FULL_CLOCK_RE: Final = re.compile(rf"(?:{_CLOCK_VALUE_PATTERN})\Z", re.IGNORECASE)
+_CORRECTION_CUE_RE: Final = re.compile(
+    rf"(?P<cue>(?<!\w)(?:(?:{_FILLER_PATTERN}|oh|well)\s*,?\s+)*"
+    r"(?:(?:no\s*,?\s*)?sorry"
+    r"(?:\s*,?\s*(?:i\s+mean(?:t)?|make\s+that))?"
+    r"|no\s*,?\s*(?:wait|i\s+mean(?:t)?)"
+    r"|wait\s*,?\s*no"
+    r"|i\s+mean(?:t)?"
+    r"|or\s+rather"
+    r"|actually(?:\s*,?\s*wait)?"
+    r"|correction"
+    r"|make\s+that"
+    r"|no))\b\.?",
+    re.IGNORECASE,
+)
+_TOKEN_RE: Final = re.compile(
+    r"(?:[A-Za-z]+\d+[A-Za-z0-9]*|\d+[A-Za-z]+[A-Za-z0-9]*"
+    r"|[A-Za-z]+(?:['’][A-Za-z]+)?|\d+(?:[.,]\d+)*)"
+)
+_PADDING_RE: Final = re.compile(r"[\s,;:]+")
+_CORRECTION_FILLER_RE: Final = re.compile(rf"(?:{_FILLER_PATTERN}|oh|well)\b[\s,]*", re.IGNORECASE)
+_TAIL_TAG_RE: Final = re.compile(
+    r"\s*,?\s*(?:(?P<tag>okay|ok|right|alright)\b)?\s*(?P<punct>[.!?])?\s*$",
+    re.IGNORECASE,
+)
+_TRAILING_SPOKEN_TAG_RE: Final = re.compile(
+    r"(?:^|,\s*)(?P<tag>okay|ok|right|alright)\b\s*(?P<punct>[.!?])?\s*$",
+    re.IGNORECASE,
+)
+_INDIRECT_QUESTION_RE: Final = re.compile(
+    r"(?P<lead>\b(?:know|knows|knew|wonder|wondered|ask|asked|tell\s+me)\b[^.!?]*?)"
+    r"\b(?P<question>what(?:\s+time)?|where|when|why|how|who)\s+"
+    r"(?P<auxiliary>are|is|was|were|can|could|would|will|should)\s+"
+    r"(?P<subject>(?:the|these|those|my|our|your|his|her|its)\s+[A-Za-z]+"
+    r"|we|you|they|he|she|it|i|this|that)\b",
+    re.IGNORECASE,
+)
+_REPLACEMENT_STOPWORDS: Final = frozenset(
+    {
+        "a",
+        "am",
+        "an",
+        "and",
+        "are",
+        "at",
+        "be",
+        "but",
+        "by",
+        "can",
+        "could",
+        "did",
+        "do",
+        "does",
+        "for",
+        "from",
+        "had",
+        "has",
+        "have",
+        "he",
+        "her",
+        "him",
+        "his",
+        "i",
+        "in",
+        "is",
+        "it",
+        "its",
+        "me",
+        "my",
+        "of",
+        "on",
+        "or",
+        "our",
+        "pm",
+        "oclock",
+        "she",
+        "should",
+        "so",
+        "that",
+        "the",
+        "their",
+        "them",
+        "they",
+        "this",
+        "to",
+        "us",
+        "was",
+        "we",
+        "were",
+        "will",
+        "with",
+        "would",
+        "you",
+        "your",
+    }
+)
+_REPLACEMENT_LEAD_WORDS: Final = _REPLACEMENT_STOPWORDS | frozenset(
+    {
+        "call",
+        "called",
+        "change",
+        "choose",
+        "liked",
+        "make",
+        "meant",
+        "means",
+        "meet",
+        "move",
+        "named",
+        "need",
+        "needs",
+        "pick",
+        "prefer",
+        "said",
+        "say",
+        "says",
+        "send",
+        "set",
+        "spell",
+        "use",
+        "want",
+        "wants",
+    }
 )
 _TONE_MODES: Final = frozenset({"professional", "friendly", "casual", "technical"})
 _PLACEHOLDER_RE: Final = re.compile(
@@ -421,12 +554,17 @@ def _tone_output_is_faithful(source: str, output: str, mode_id: str) -> bool:
     return True
 
 
+def _normalize_clock_display(match: re.Match[str]) -> str:
+    unit = "o'clock" if match.group(2).lower().startswith("o") else match.group(2).lower()
+    return f"{match.group(1)} {unit}"
+
+
 def fast_default_polish(text: str) -> str:
     """Apply high-confidence cleanup for Default mode without model latency.
 
     Only unambiguous mechanics are handled here: spoken self-corrections, fillers,
-    repeated words, time numbers, common names and sentence punctuation. Tone changes
-    and complex grammar still go through the local language model.
+    repeated words, time numbers, common names and sentence punctuation. Default mode
+    is deterministic; tone changes and open-ended rewriting use the selected model.
     """
     out = resolve_spoken_corrections(text.strip())
     if not out:
@@ -437,6 +575,7 @@ def fast_default_polish(text: str) -> str:
     out = re.sub(r"^[\s,.;:!?]+", "", out)
     out = _LEADING_DISCOURSE_RE.sub("", out.strip())
     out = _dedupe_restarts(out)
+    out = _resolve_indirect_questions(out)
     out = _REPEATED_TIME_CONFIRM_RE.sub(lambda m: f"{m.group('time')}.", out)
     out = _PRONOUN_RESTART_RE.sub("I", out)
     out = re.sub(r"\s+", " ", out).strip()
@@ -447,8 +586,8 @@ def fast_default_polish(text: str) -> str:
         lambda m: f"{_NUMBER_WORDS_TO_DIGITS.get(m.group(1).lower(), m.group(1))} ", out
     )
     out = re.sub(
-        r"\b(\d{1,2})\s+(am|pm)\b",
-        lambda m: f"{m.group(1)} {m.group(2).lower()}",
+        r"\b(\d{1,2}(?::\d{2})?)\s*(am|pm|o['’]?clock)\b",
+        _normalize_clock_display,
         out,
         flags=re.IGNORECASE,
     )
@@ -485,40 +624,355 @@ def resolve_spoken_corrections(text: str) -> str:
     model to handle, so the pass never invents or drops content it cannot align.
     """
     current = _normalize_spoken_time_abbreviations(text)
+    current = _resolve_spoken_time_corrections(current)
+    current = _resolve_word_replacements(current)
     current = _resolve_numeric_time_restatements(current)
     for _ in range(3):
-        match = _CORRECTION_MARKER_RE.search(current)
-        if match is not None:
-            candidate = _resolve_one_correction(match.group("pre"), match.group("post"))
-            if candidate is not None:
-                current = candidate
-                continue
+        marker = _resolve_explicit_marker_correction(current)
+        if marker is not None:
+            current = marker
+            continue
 
-        replaced: str | None = None
-        for pattern in (_NOT_X_COMMA_RE, _NOT_X_AROUND_RE):
-            match = pattern.search(current)
-            if match is None:
-                continue
-            prefix = match.group("prefix").rstrip()
-            wrong = match.group("wrong").strip()
-            right = match.group("right").strip()
-            end = match.group("end")
-            # Replace the wrong phrase in the already spoken prefix, then drop the
-            # correction sentence. Requiring the wrong phrase to exist keeps this safe.
-            wrong_re = re.compile(re.escape(wrong) + r"\b", re.IGNORECASE)
-            found = list(wrong_re.finditer(prefix))
-            if not found:
-                continue
-            last = found[-1]
-            replaced = f"{prefix[: last.start()]}{right}{prefix[last.end() :]}{end}"
-            tail = current[match.end() :].lstrip()
-            if tail:
-                replaced = f"{replaced} {tail}"
-            break
+        replaced = _resolve_not_correction(current)
         if replaced is None:
             break
         current = replaced
     return current
+
+
+def _clock_identity(value: str) -> str:
+    normalized = value.strip().lower().replace("’", "'")
+    if normalized in {"noon", "midnight"}:
+        return normalized
+    match = re.fullmatch(
+        rf"(?P<number>{_NUMBER_WORD_PATTERN}|\d{{1,2}}(?::\d{{2}})?)"
+        r"\s*(?P<unit>o'?clock|[ap]\.?m\.?)",
+        normalized,
+    )
+    if match is None:
+        return " ".join(normalized.split())
+    number = _NUMBER_WORDS_TO_DIGITS.get(match.group("number"), match.group("number"))
+    unit = match.group("unit").replace(".", "").replace("'", "")
+    return f"{number} {'oclock' if unit.startswith('o') else unit}"
+
+
+def _is_number_token(token: str) -> bool:
+    lowered = token.lower()
+    return lowered in _NUMBER_WORDS or lowered in _NUMBER_WORDS_TO_DIGITS or token.isdigit()
+
+
+def _skip_correction_padding(text: str, position: int) -> int:
+    """Skip punctuation and spoken fillers between a cue and its replacement."""
+    while position < len(text):
+        padding = _PADDING_RE.match(text, position)
+        if padding is not None:
+            position = padding.end()
+        filler = _CORRECTION_FILLER_RE.match(text, position)
+        if filler is not None:
+            position = filler.end()
+            continue
+        break
+    return position
+
+
+def _content_tokens(text: str) -> set[str]:
+    ignored = {"okay", "ok", "right", "alright"}
+    return {
+        token.lower()
+        for token in _TOKEN_RE.findall(text)
+        if len(token) > 1 and token.lower() not in ignored
+    }
+
+
+def _is_redundant_restatement(body: str, prefix: str) -> bool:
+    body_tokens = _content_tokens(body)
+    return not body_tokens or body_tokens <= _content_tokens(prefix)
+
+
+def _render_correction_tail(
+    prefix: str,
+    tail: str,
+    *,
+    clock: bool,
+    wrong: str,
+    right: str,
+    allow_continuation: bool,
+) -> str | None:
+    """Keep only text that can safely follow a resolved correction."""
+    terminal = _TAIL_TAG_RE.fullmatch(tail)
+    if terminal is not None:
+        tag = terminal.group("tag")
+        punctuation = terminal.group("punct") or ""
+        if tag:
+            return f"{prefix}, {tag}{punctuation}"
+        return f"{prefix}{punctuation}"
+
+    retraction = re.match(r"^\s*,\s*(?:not|instead\s+of)\s+", tail, re.IGNORECASE)
+    if retraction is not None:
+        position = retraction.end()
+        if clock:
+            echoed = _LEADING_CLOCK_RE.match(tail, position)
+            matches_wrong = echoed is not None and _clock_identity(echoed.group("clock")) == wrong
+            end = echoed.end() if echoed is not None else position
+        else:
+            echoed = re.match(re.escape(wrong) + r"\b", tail[position:], re.IGNORECASE)
+            matches_wrong = echoed is not None
+            end = position + echoed.end() if echoed is not None else position
+        if matches_wrong:
+            remainder = tail[end:].rstrip()
+            if not remainder:
+                return prefix
+            if re.fullmatch(r"[.!?]", remainder):
+                return f"{prefix}{remainder}"
+            if remainder.startswith(","):
+                return f"{prefix}{remainder}"
+
+    sentence = re.match(r"^\s*(?P<punct>[.!?])\s*(?P<rest>.+?)\s*$", tail, re.DOTALL)
+    if sentence is not None:
+        punctuation = sentence.group("punct")
+        rest = sentence.group("rest")
+        if clock:
+            repeated = _LEADING_CLOCK_RE.match(rest)
+            if repeated is not None and _clock_identity(repeated.group("clock")) == right:
+                after_repeat = rest[repeated.end() :].lstrip()
+                tag = _TRAILING_SPOKEN_TAG_RE.search(after_repeat)
+                body = after_repeat[: tag.start()] if tag is not None else after_repeat
+                if _is_redundant_restatement(body, prefix):
+                    if tag is None:
+                        return f"{prefix}{punctuation}"
+                    tag_punctuation = tag.group("punct") or punctuation
+                    return f"{prefix}, {tag.group('tag')}{tag_punctuation}"
+        return f"{prefix}{punctuation} {rest}"
+
+    if allow_continuation:
+        continuation = re.match(r"^\s*,\s*(?P<rest>.+?)\s*$", tail, re.DOTALL)
+        if continuation is not None:
+            return f"{prefix}, {continuation.group('rest')}"
+    return None
+
+
+def _resolve_spoken_time_corrections(text: str) -> str:
+    """Replace explicit clock self-corrections without leaving both times behind."""
+    for _ in range(3):
+        replacement: str | None = None
+        for cue in _CORRECTION_CUE_RE.finditer(text):
+            prefix_core = text[: cue.start()].rstrip(" \t\r\n,.;:!?")
+            wrong = _TRAILING_CLOCK_RE.search(prefix_core)
+            if wrong is None:
+                continue
+
+            after = text[cue.end() :]
+            position = _skip_correction_padding(after, 0)
+            echo = re.match(r"(?:not|instead\s+of)\s+", after[position:], re.IGNORECASE)
+            if echo is not None:
+                position = _skip_correction_padding(after, position + echo.end())
+                echoed_clock = _LEADING_CLOCK_RE.match(after, position)
+                if echoed_clock is not None:
+                    position = _skip_correction_padding(after, echoed_clock.end())
+
+            right = _LEADING_CLOCK_RE.match(after, position)
+            if right is None:
+                continue
+            rebuilt = f"{prefix_core[: wrong.start()]}{right.group('clock')}"
+            result = _render_correction_tail(
+                rebuilt,
+                after[right.end() :],
+                clock=True,
+                wrong=_clock_identity(wrong.group("clock")),
+                right=_clock_identity(right.group("clock")),
+                allow_continuation=True,
+            )
+            if result is not None:
+                replacement = result
+                break
+        if replacement is None:
+            break
+        text = replacement
+    return text
+
+
+def _resolve_word_replacements(text: str) -> str:
+    """Resolve anchored word, name, unit and short value self-corrections."""
+    for _ in range(3):
+        replacement: str | None = None
+        for cue in _CORRECTION_CUE_RE.finditer(text):
+            if cue.group("cue").strip(" .,").lower() == "no":
+                continue
+            prefix_core = text[: cue.start()].rstrip(" \t\r\n,.;:!?")
+            prefix_tokens = list(_TOKEN_RE.finditer(prefix_core))
+            if not prefix_tokens:
+                continue
+
+            after = text[cue.end() :]
+            position = _skip_correction_padding(after, 0)
+            first = _TOKEN_RE.match(after, position)
+            if first is None:
+                continue
+
+            second = None
+            between = re.match(r"[ \t]+", after[first.end() :])
+            if between is not None:
+                second = _TOKEN_RE.match(after, first.end() + between.end())
+
+            actual_only = "actually" in cue.group("cue").lower()
+            candidates: list[tuple[str, str, str, str, bool]] = []
+            last = prefix_tokens[-1]
+            previous = prefix_tokens[-2] if len(prefix_tokens) >= 2 else None
+            previous_gap = (
+                prefix_core[previous.end() : last.start()] if previous is not None else None
+            )
+
+            if (
+                second is not None
+                and previous is not None
+                and previous_gap is not None
+                and previous_gap.isspace()
+            ):
+                if first.group(0).lower() == previous.group(0).lower():
+                    candidates.append(
+                        (
+                            last.group(0),
+                            second.group(0),
+                            f"{prefix_core[: last.start()]}{second.group(0)}",
+                            after[second.end() :],
+                            True,
+                        )
+                    )
+                if second.group(0).lower() == last.group(0).lower():
+                    rebuilt = (
+                        f"{prefix_core[: previous.start()]}{first.group(0)}"
+                        f"{prefix_core[previous.end() :]}"
+                    )
+                    candidates.append(
+                        (
+                            previous.group(0),
+                            first.group(0),
+                            rebuilt,
+                            after[second.end() :],
+                            True,
+                        )
+                    )
+
+            candidates.append(
+                (
+                    last.group(0),
+                    first.group(0),
+                    f"{prefix_core[: last.start()]}{first.group(0)}",
+                    after[first.end() :],
+                    False,
+                )
+            )
+
+            for wrong, right, rebuilt, tail, anchored in candidates:
+                wrong_lower = wrong.lower()
+                right_lower = right.lower()
+                if (
+                    wrong_lower == right_lower
+                    or "'" in wrong_lower
+                    or "’" in wrong_lower
+                    or "'" in right_lower
+                    or "’" in right_lower
+                    or wrong_lower in _REPLACEMENT_STOPWORDS
+                    or right_lower in _REPLACEMENT_STOPWORDS
+                    or _FULL_CLOCK_RE.fullmatch(wrong) is not None
+                    or _FULL_CLOCK_RE.fullmatch(right) is not None
+                ):
+                    continue
+                wrong_number = _is_number_token(wrong)
+                right_number = _is_number_token(right)
+                if wrong_number != right_number:
+                    continue
+                if not anchored:
+                    previous_word = (
+                        prefix_tokens[-2].group(0).lower() if len(prefix_tokens) >= 2 else None
+                    )
+                    looks_like_code = any(char.isdigit() for char in wrong) and any(
+                        char.isdigit() for char in right
+                    )
+                    proper_pair = wrong[:1].isupper() and right[:1].isupper()
+                    if not (
+                        wrong_number
+                        or looks_like_code
+                        or proper_pair
+                        or previous_word in _REPLACEMENT_LEAD_WORDS
+                    ):
+                        continue
+                result = _render_correction_tail(
+                    rebuilt,
+                    tail,
+                    clock=False,
+                    wrong=wrong_lower,
+                    right=right_lower,
+                    allow_continuation=not actual_only,
+                )
+                if result is not None:
+                    replacement = result
+                    break
+            if replacement is not None:
+                break
+        if replacement is None:
+            break
+        text = replacement
+    return text
+
+
+def _resolve_indirect_questions(text: str) -> str:
+    """Use statement word order after verbs such as know or wonder."""
+
+    def replace(match: re.Match[str]) -> str:
+        subject = match.group("subject")
+        if " " in subject:
+            remainder = match.string[match.end() :].lstrip()
+            if remainder and remainder[0] not in ".!?":
+                return match.group(0)
+        return (
+            f"{match.group('lead')}{match.group('question')} {subject} {match.group('auxiliary')}"
+        )
+
+    return _INDIRECT_QUESTION_RE.sub(replace, text)
+
+
+def _resolve_explicit_marker_correction(text: str) -> str | None:
+    """Resolve the first explicit correction marker in linear time."""
+    for marker in _EXPLICIT_MARKER_RE.finditer(text):
+        before = text[: marker.start()]
+        separator = _TRAILING_SEPARATOR_RE.search(before)
+        if separator is None:
+            continue
+        prefix = before[: separator.start()]
+        if not prefix.strip():
+            continue
+        post = text[marker.end() :].lstrip(" ,")
+        return _resolve_one_correction(prefix, post)
+    return None
+
+
+def _resolve_not_correction(text: str) -> str | None:
+    """Resolve ``not X, Y`` and ``not X around Y`` without quadratic regex searches."""
+    for token in _NOT_TOKEN_RE.finditer(text):
+        prefix = text[: token.start()].rstrip()
+        prefix = _TRAILING_DISCOURSE_RE.sub("", prefix).rstrip(" ,;:")
+        matched_structure = False
+        for pattern in (_NOT_COMMA_AT_RE, _NOT_AROUND_AT_RE):
+            match = pattern.match(text, token.start())
+            if match is None:
+                continue
+            matched_structure = True
+            wrong = match.group("wrong").strip()
+            right = match.group("right").strip()
+            end = match.group("end")
+            found = list(re.finditer(re.escape(wrong) + r"\b", prefix, re.IGNORECASE))
+            if not found:
+                continue
+            last = found[-1]
+            replaced = f"{prefix[: last.start()]}{right}{prefix[last.end() :]}{end}"
+            tail = text[match.end() :].lstrip()
+            if tail:
+                replaced = f"{replaced} {tail}"
+            return replaced
+        if matched_structure:
+            return None
+    return None
 
 
 def _resolve_one_correction(pre: str, post: str) -> str | None:

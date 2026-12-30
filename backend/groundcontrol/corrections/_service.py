@@ -474,13 +474,12 @@ class CorrectionRuntime:
         cfg = get_settings().corrections
         if not cfg.enabled:
             return None
-        is_default = mode_id == "default"
-        source = fast_default_polish(text) if is_default else text
-
-        def finish(result: str | None) -> str | None:
-            if result is None:
-                return fast_default_polish(source) if is_default else None
-            return fast_default_polish(result) if is_default else result
+        if mode_id == "default":
+            # Default mode is a deterministic grammar and spoken-correction pass. Sending
+            # it through a tiny generative model added latency and occasionally rewrote
+            # meaning, duplicated correction markers or undid a resolved time change.
+            return fast_default_polish(text)
+        source = text
 
         apple_attempted = False
         if cfg.provider == "apple" and self.apple_status().available:
@@ -498,7 +497,7 @@ class CorrectionRuntime:
                         max_tokens=cfg.max_tokens,
                     )
                     if result is not None:
-                        return finish(result)
+                        return result
             except Exception as exc:
                 logger.warning(
                     "Apple Foundation Models was unavailable or slow - trying fast fallback",
@@ -527,7 +526,7 @@ class CorrectionRuntime:
                 max_tokens=cfg.max_tokens,
             )
             if result is not None:
-                return finish(result)
+                return result
             logger.info("Local tone rewrite was rejected; using safe deterministic cleanup")
             return fast_default_polish(source)
         except Exception as exc:

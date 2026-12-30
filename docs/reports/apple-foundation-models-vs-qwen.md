@@ -4,7 +4,7 @@ Measured on 2026-12-30 on the development Mac.
 
 ## Verdict
 
-Ground Control selects Apple Foundation Models as the default Local Polish choice on eligible Macs because it is native, needs no model download, and corrected every deliberate error test on this Mac. It is not universally better than Qwen. Qwen2.5 0.5B Instruct through MLX was 4.5 times faster by median latency in the controlled five-case run and preserved the speaker's wording more faithfully in most examples.
+This benchmark compares Apple Foundation Models and Qwen for tone rewrites and model-backed cleanup. Ground Control's Default mode now uses deterministic cleanup instead of either model because it is instant and more faithful for explicit spoken corrections. On eligible Macs, Apple remains the preferred tone engine because it is native and needs no model download. It is not universally better than Qwen. Qwen2.5 0.5B Instruct through MLX was 4.5 times faster by median latency in the controlled five-case run and preserved the speaker's wording more faithfully in most examples.
 
 Apple Foundation Models remains the selected engine on eligible Macs, but it now has an explicit responsiveness gate. The runtime warms Apple for at most 3 seconds during startup, allows 1.25 seconds for a live rewrite, and keeps warm Qwen ready as the fallback. The dashboard reports whether **Apple** or **Qwen fallback** is actually ready. Qwen can also be selected directly in **AI Providers** when lowest latency is the priority.
 
@@ -79,9 +79,9 @@ Apple Foundation Models was also tested on intentionally incorrect input after w
 | `uh so lets meet on friday at three pm no wait actually four pm` | `Let's meet on Friday at 4 pm.` |
 | The captured seven-to-eight correction from the real Ground Control log | `Let's work on it at 8 o'clock today.` |
 
-These checks verify that Local Polish now runs the selected LLM for Default mode after warmup. The deterministic cleanup remains the immediate first-run fallback while the model warms.
+These checks cover the model-backed tone path. Default mode no longer invokes either model; it always runs the deterministic cleanup pass.
 
-Apple requests are bounded to 1.25 seconds during normal dictation. If macOS throttles the on-device model, for example under heavy system load, Ground Control cools the helper down for two minutes and uses the already warm Qwen model. Default deterministic cleanup always runs first and always finishes the result, so filler words, repeated words, punctuation, and explicit self-corrections are still cleaned even if both language models are unavailable.
+Apple requests are bounded to 1.25 seconds during normal dictation. If macOS throttles the on-device model, for example under heavy system load, Ground Control cools the helper down for two minutes and uses the already warm Qwen model for tone modes. If a model-backed rewrite fails, the deterministic pass still finishes the result so filler words, repeated words, punctuation, and clear self-corrections are cleaned.
 
 ## Recommendation
 

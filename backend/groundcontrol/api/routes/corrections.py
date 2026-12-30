@@ -130,7 +130,7 @@ async def process_text(body: CorrectionProcessRequest) -> CorrectionProcessRespo
         )
     runtime = get_correction_runtime()
     apple_selected = cfg.corrections.provider == "apple" and runtime.apple_status().available
-    if runtime.resolve_model() is None and not apple_selected:
+    if body.mode_id != "default" and runtime.resolve_model() is None and not apple_selected:
         raise HTTPException(
             status_code=409,
             detail="No Local Polish model is downloaded. Download one on the Models page.",

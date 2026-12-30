@@ -164,6 +164,38 @@ class TestPromptAndSanitizer:
                 "Let's meet today at 5 o'clock.",
             ),
             (
+                "Let's meet at 4 pm, no sorry 5 pm.",
+                "Let's meet at 5 pm.",
+            ),
+            (
+                "Hey, let's meet at four PM, sorry, uh three PM, okay?",
+                "Hey, let's meet at 3 pm, okay?",
+            ),
+            (
+                "Let's meet today at 2 pm, sorry, 3 p.m., okay?",
+                "Let's meet today at 3 pm, okay?",
+            ),
+            (
+                "Hey, let's meet at 4 pm. Oh sorry, not 4 pm, uh 3 pm. 3 p.m. let's meet, okay?",
+                "Hey, let's meet at 3 pm, okay?",
+            ),
+            (
+                "Let's meet at 4 pm, actually 5 pm.",
+                "Let's meet at 5 pm.",
+            ),
+            (
+                "Hey, let's meet tomorrow at four pm. Uh sorry, uh three pm, okay?",
+                "Hey, let's meet tomorrow at 3 pm, okay?",
+            ),
+            (
+                "The code is blue, sorry, green.",
+                "The code is green.",
+            ),
+            (
+                "I just wanted to know what are we going to do.",
+                "I just wanted to know what we are going to do.",
+            ),
+            (
                 "Let's do it today around uh 7 p.m. Okay, not 7 p.m. around 8 p.m. okay, 8 pm we I will be ready to do this.",
                 "Let's do it today around 8 pm. I will be ready to do this.",
             ),
@@ -225,6 +257,89 @@ class TestSpokenCorrectionResolver:
         result = resolve_spoken_corrections(raw)
         assert result.startswith("meet at 4 pm")
         assert "call dad" in result
+
+
+class TestDefaultSimpleCorrections:
+    """Default mode resolves clear speech repairs without invoking an LLM."""
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [
+            # Clock values, including the phrasing that previously kept both times.
+            ("Let's meet at 4pm, no sorry 5pm.", "Let's meet at 5 pm."),
+            (
+                "Let's meet at 4 p.m., no, sorry, 5 p.m., okay?",
+                "Let's meet at 5 pm, okay?",
+            ),
+            ("Meet at noon, sorry, one pm.", "Meet at 1 pm."),
+            ("Meet at 3:45 p.m., sorry, 4:15 p.m.", "Meet at 4:15 pm."),
+            (
+                "Let's meet at 4 pm. Sorry, not 4 pm, 5 pm.",
+                "Let's meet at 5 pm.",
+            ),
+            (
+                "Let's meet at 4 pm, actually 5 pm, then grab coffee.",
+                "Let's meet at 5 pm, then grab coffee.",
+            ),
+            ("Let's meet at 4 pm, no, 5 pm.", "Let's meet at 5 pm."),
+            # Names, places, dates, quantities and identifiers.
+            ("Send it to John, sorry, Sarah.", "Send it to Sarah."),
+            ("send it to john, sorry, to sarah", "Send it to sarah."),
+            (
+                "The meeting moved from Monday to Tuesday, sorry, Wednesday.",
+                "The meeting moved from Monday to Wednesday.",
+            ),
+            ("My room is A12, sorry, B12.", "My room is B12."),
+            ("I ordered 12 coffees, sorry, 14 coffees.", "I ordered 14 coffees."),
+            (
+                "I ordered twelve coffees, sorry, fourteen coffees.",
+                "I ordered fourteen coffees.",
+            ),
+            ("Set volume to 40 percent, sorry, 60 percent.", "Set volume to 60 percent."),
+            ("I want the small one, sorry, large one.", "I want the large one."),
+            # Short word repairs and chained repairs in one dictation.
+            ("The code is blue, sorry, green.", "The code is green."),
+            ("The code is blue, or rather green.", "The code is green."),
+            ("The passcode is alpha, I mean beta.", "The passcode is beta."),
+            (
+                "Call John, sorry, Sarah, and meet at 4pm, sorry, 5pm.",
+                "Call Sarah, and meet at 5 pm.",
+            ),
+            # Grammar that is safe to normalize without a model.
+            (
+                "I just wanted to know what are we going to do.",
+                "I just wanted to know what we are going to do.",
+            ),
+            (
+                "Do you know what are the risks?",
+                "Do you know what the risks are?",
+            ),
+            ("I asked where is the exit.", "I asked where the exit is."),
+            ("I asked where was the station.", "I asked where the station was."),
+            ("Do you know what time is it?", "Do you know what time it is?"),
+        ],
+    )
+    def test_simple_self_corrections(self, raw: str, expected: str) -> None:
+        assert fast_default_polish(raw) == expected
+
+    @pytest.mark.parametrize(
+        "raw",
+        [
+            "I am sorry, I missed the meeting.",
+            "She said 4 pm, sorry she was late.",
+            "Sorry for the late reply.",
+            "It is 4 pm, sorry, 5 pm was yesterday.",
+            "I like red, sorry, blue sounds fine too.",
+            "I like red, sorry, I prefer blue.",
+            "Use the staging server, sorry, production.",
+            "We ran for five miles, actually six.",
+            "I actually like green.",
+            "Where is the exit?",
+        ],
+    )
+    def test_ambiguous_or_unrelated_speech_is_preserved(self, raw: str) -> None:
+        result = fast_default_polish(raw)
+        assert result.rstrip(".!?") == raw.rstrip(".!?").removeprefix("Uh ").strip()
 
     def test_not_x_and_confirmation_forms_are_resolved(self) -> None:
         assert (
@@ -396,7 +511,24 @@ class TestCorrectionRuntime:
     def test_missing_model_returns_none(self) -> None:
         runtime = CorrectionRuntime()
         with patch.object(runtime, "resolve_model", return_value=None):
-            assert runtime.correct("hello") is None
+            assert runtime.correct("hello", mode_id="professional") is None
+
+    def test_default_mode_is_deterministic_and_never_wakes_a_model(self) -> None:
+        runtime = CorrectionRuntime()
+        with (
+            patch.object(runtime, "_ensure_apple_service") as apple,
+            patch.object(runtime, "resolve_model") as resolve,
+            patch.object(runtime, "_ensure_service") as fallback,
+            patch.object(runtime, "_start_background_warm") as warm,
+        ):
+            assert (
+                runtime.correct("Hey, let's meet at four PM, sorry, uh three PM, okay?")
+                == "Hey, let's meet at 3 pm, okay?"
+            )
+        apple.assert_not_called()
+        resolve.assert_not_called()
+        fallback.assert_not_called()
+        warm.assert_not_called()
 
     def test_catalog_directory_resolves_to_its_gguf_file(self, tmp_path: Path) -> None:
         model_dir = tmp_path / DEFAULT_CORRECTION_MODEL_ID
@@ -462,7 +594,7 @@ class TestCorrectionRuntime:
             max_tokens=64,
         )
 
-    def test_default_fallback_always_removes_fillers(self, tmp_path: Path) -> None:
+    def test_tone_mode_falls_back_to_fast_engine_after_apple_timeout(self, tmp_path: Path) -> None:
         settings = Settings()
         settings.corrections.provider = "apple"
         override_settings(settings)
@@ -475,7 +607,7 @@ class TestCorrectionRuntime:
         apple.correct.side_effect = TimeoutError("Apple Foundation Models timed out")
         fallback = MagicMock()
         fallback.is_ready = True
-        fallback.correct.side_effect = lambda text, **_: text
+        fallback.correct.return_value = "Let's meet tomorrow."
         with (
             patch.object(
                 runtime,
@@ -486,10 +618,10 @@ class TestCorrectionRuntime:
             patch.object(runtime, "resolve_model", return_value=info),
             patch.object(runtime, "_ensure_service", return_value=fallback),
         ):
-            result = runtime.correct("Hello. Um let's meet tomorrow.")
+            result = runtime.correct("Hello. Um let's meet tomorrow.", mode_id="professional")
 
-        assert result == "Hello. Let's meet tomorrow."
-        assert fallback.correct.call_args.args[0] == "Hello. Let's meet tomorrow."
+        assert result == "Let's meet tomorrow."
+        assert fallback.correct.call_args.args[0] == "Hello. Um let's meet tomorrow."
 
     def test_cooling_apple_selection_uses_ready_fast_fallback(self, tmp_path: Path) -> None:
         settings = Settings()
@@ -515,7 +647,9 @@ class TestCorrectionRuntime:
             patch.object(runtime, "resolve_model", return_value=info),
             patch.object(runtime, "_ensure_service", return_value=fallback),
         ):
-            result = runtime.correct("I haa think this is ahh corect", allow_load=True)
+            result = runtime.correct(
+                "I haa think this is ahh corect", mode_id="professional", allow_load=True
+            )
 
         assert result == "I think this is correct."
         apple.warm_up.assert_not_called()
@@ -704,6 +838,23 @@ class TestCorrectionRoutes:
                 routes.process_text(routes.CorrectionProcessRequest(text="hi", mode_id="default"))
             )
         assert exc2.value.status_code == 409
+
+    def test_default_process_works_without_downloading_an_llm(self) -> None:
+        from groundcontrol.api.routes import corrections as routes
+
+        runtime = CorrectionRuntime()
+        runtime._apple_status = types.SimpleNamespace(available=False)
+        set_correction_runtime(runtime)
+        override_settings(Settings())
+        with patch.object(runtime, "resolve_model", return_value=None):
+            response = asyncio.run(
+                routes.process_text(
+                    routes.CorrectionProcessRequest(
+                        text="Let's meet at 4 pm, no sorry 5 pm.", mode_id="default"
+                    )
+                )
+            )
+        assert response.text == "Let's meet at 5 pm."
 
     def test_reset_clears_runtime(self) -> None:
         runtime = CorrectionRuntime()
