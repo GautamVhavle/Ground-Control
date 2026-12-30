@@ -6,6 +6,21 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [1.3.1] - 2026-12-30
+
+### Fixed
+
+- **Continuous macOS dictation.** Every hold now opens a fresh stream without racing the device monitor, and stopped native streams are fully retired before PortAudio can be rescanned or reopened.
+- **Complete push-to-talk audio.** PortAudio probes, rescans, opens, and stops share one process-wide lock; a vanished default device is retried instead of surfacing as an intermittent `Error querying device -1`.
+- **Hotkey ordering.** Option release and the next press are consumed immediately while ordered start, stop, and cancel requests run on a dedicated serial worker.
+- **Audio diagnostics.** Capture logs now separate raw captured time, wall-clock hold time, and speech time after VAD, and PortAudio input overflow is visible at warning level.
+
+### Changed
+
+- macOS capture now defaults to the microphone's native 48 kHz rate (migrated from the old 16 kHz default). Speech processing still uses the model-native 16 kHz rate after a single anti-aliased resample. A 24 kHz test exposed CoreAudio stop stalls on resampled input, so it is intentionally not exposed as a preset.
+
+---
+
 ## [Unreleased]
 
 ### Added - Ground Control 1.2 public macOS release
@@ -279,7 +294,9 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [0.1.0] - 2026-07-04
 
-[Unreleased]: https://github.com/GautamVhavle/Ground-Control/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/GautamVhavle/Ground-Control/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.3.1
+[1.3.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.3.0
 [1.2.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.2.0
 [1.1.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.1.0
 [0.1.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v0.1.0
