@@ -489,8 +489,6 @@ class CorrectionRuntime:
                 service = self._ensure_apple_service()
                 if not service.is_ready:
                     self._start_background_warm()
-                    if allow_load:
-                        service.warm_up()
                 if service.is_ready:
                     result = service.correct(
                         source,

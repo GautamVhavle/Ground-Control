@@ -515,9 +515,10 @@ class TestCorrectionRuntime:
             patch.object(runtime, "resolve_model", return_value=info),
             patch.object(runtime, "_ensure_service", return_value=fallback),
         ):
-            result = runtime.correct("I haa think this is ahh corect", allow_load=False)
+            result = runtime.correct("I haa think this is ahh corect", allow_load=True)
 
         assert result == "I think this is correct."
+        apple.warm_up.assert_not_called()
         fallback.correct.assert_called_once()
 
     def test_status_state_reports_apple_fallback_and_ready(self) -> None:
