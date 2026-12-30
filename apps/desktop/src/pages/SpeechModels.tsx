@@ -20,7 +20,6 @@ import {
 } from "lucide-react";
 
 import type {
-  EngineInfoResponse,
   ModelInfoResponse,
   SpeechModelLoadedPayload,
   WebSocketMessage,
@@ -517,7 +516,7 @@ export function SpeechModels(): React.JSX.Element {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {engines.map((engine: EngineInfoResponse) => {
+            {engines.map((engine) => {
               const installed = engine.available && engineModelInstalled(engine.id);
               const state = !engine.available ? "unavailable" : installed ? "installed" : "supported";
               return (

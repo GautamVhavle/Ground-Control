@@ -116,7 +116,7 @@ def install_fast_packed_reader() -> bool:
     """Patch Fermion's container reader for the current worker process.
 
     Returns ``True`` when the Apple Silicon optimization is active. The patch is deliberately
-    process-local and version-compatible with ``fermion-research==0.2.12``; a missing internal
+    process-local and version-compatible with ``fermion-research==0.3.36``; a missing internal
     module simply leaves the upstream reader untouched.
     """
     if sys.platform != "darwin" or platform.machine().lower() not in ("arm64", "aarch64"):
@@ -132,17 +132,31 @@ def install_fast_packed_reader() -> bool:
     if getattr(load_parakeet, "_groundcontrol_fast_reader", False):
         return True
     original = load_parakeet.read_container
+    load_parakeet.read_container = _compatible_container_reader(original)
+    vars(load_parakeet)["_groundcontrol_fast_reader"] = True
+    return True
+
+
+def _compatible_container_reader(original: Any) -> Any:
+    """Adapt Fermion 0.3's packed reader signature without changing dense reads."""
 
     def compatible_reader(
-        path: str, *, with_raw: bool = False
+        path: str,
+        *,
+        with_raw: bool = False,
+        five_value_dense: bool = True,
+        threads: int | None = None,
     ) -> (
         tuple[dict[str, np.ndarray], list[dict[str, Any]], dict[str, dict[str, np.ndarray]]]
         | tuple[dict[str, np.ndarray], list[dict[str, Any]]]
     ):
-        if not with_raw:
-            return original(path, with_raw=False)
+        if not with_raw or five_value_dense:
+            return original(
+                path,
+                with_raw=with_raw,
+                five_value_dense=five_value_dense,
+                threads=threads,
+            )
         return read_container_packed(path)
 
-    load_parakeet.read_container = compatible_reader
-    vars(load_parakeet)["_groundcontrol_fast_reader"] = True
-    return True
+    return compatible_reader

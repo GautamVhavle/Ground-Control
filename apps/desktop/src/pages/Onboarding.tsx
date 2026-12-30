@@ -696,7 +696,7 @@ export function Onboarding() {
     settings ? settings.hotkeys.record_combination : (isMacOS() ? "alt" : "ctrl+space");
 
   const saveMicDevice = useMutation({
-    mutationFn: () => patchSettings({ audio: { device_id: selectedDevice ?? null } }, baseUrl),
+    mutationFn: () => patchSettings({ audio: { device_id: selectedDevice } }, baseUrl),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["settings", baseUrl] });
     },

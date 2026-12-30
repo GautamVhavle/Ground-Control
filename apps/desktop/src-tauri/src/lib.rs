@@ -304,11 +304,9 @@ fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
         // Left click opens the main window; the menu stays on right click on macOS too.
         .show_menu_on_left_click(false);
     #[cfg(target_os = "macos")]
-    let tray_builder = tray_builder
-        .icon(tauri::image::Image::from_bytes(include_bytes!(
-            "../icons/tray-template.png"
-        ))?)
-        .icon_as_template(true);
+    let tray_builder = tray_builder.icon_templated(tauri::image::Image::from_bytes(
+        include_bytes!("../icons/tray-template.png"),
+    )?);
     #[cfg(not(target_os = "macos"))]
     let tray_builder = tray_builder.icon(
         app.default_window_icon()

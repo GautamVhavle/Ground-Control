@@ -8,7 +8,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 VENV_DIR="$ROOT/.venv-phonon"
 PYTHON="$VENV_DIR/bin/python"
-FERMION_SPEC="fermion-research==0.2.12"
+FERMION_SPEC="fermion-research==0.3.36"
 
 if ! command -v uv >/dev/null 2>&1; then
   echo "uv not found. Install it from https://docs.astral.sh/uv/ and retry." >&2
@@ -20,7 +20,7 @@ if [[ ! -x "$PYTHON" ]]; then
 fi
 
 uv pip install --python "$PYTHON" \
-  torch "$FERMION_SPEC" numpy loguru psutil pytest pyinstaller \
+  torch "$FERMION_SPEC" numpy loguru psutil pytest pytest-asyncio pyinstaller \
   mlx mlx-audio mlx-lm soundfile scipy zstandard
 
 if ! "$PYTHON" -c "import importlib.metadata as m, json, sys; d = m.distribution('groundcontrol'); sys.exit(0 if json.loads(d.read_text('direct_url.json') or '{}').get('dir_info', {}).get('editable') else 1)" 2>/dev/null; then

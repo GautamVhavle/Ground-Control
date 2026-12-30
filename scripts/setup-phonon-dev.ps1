@@ -14,7 +14,7 @@ $RepoRoot = Split-Path -Parent $PSScriptRoot
 $VenvDir = Join-Path $RepoRoot '.venv-phonon'
 $Python = Join-Path $VenvDir 'Scripts\python.exe'
 $TorchIndex = 'https://download.pytorch.org/whl/cpu'
-$FermionSpec = 'fermion-research==0.2.12'
+$FermionSpec = 'fermion-research==0.3.36'
 
 function Resolve-Uv {
     $cmd = Get-Command uv -ErrorAction SilentlyContinue
@@ -39,7 +39,7 @@ if (-not (Test-Path $Python)) {
 # CPU torch first so the default PyPI resolver cannot substitute a CUDA wheel.
 Invoke-Checked $uv @('pip', 'install', '--python', $Python, '--index-url', $TorchIndex, 'torch')
 Invoke-Checked $uv @('pip', 'install', '--python', $Python, '--extra-index-url', $TorchIndex,
-    $FermionSpec, 'numpy', 'loguru', 'psutil', 'pytest')
+    $FermionSpec, 'numpy', 'loguru', 'psutil', 'pytest', 'pytest-asyncio')
 # uv rebuilds an editable install on every run, so install only when it is missing.
 $editableProbe = "import importlib.metadata as m, json, sys; d = m.distribution('groundcontrol'); sys.exit(0 if json.loads(d.read_text('direct_url.json') or '{}').get('dir_info', {}).get('editable') else 1)"
 & $Python -c $editableProbe 2>$null

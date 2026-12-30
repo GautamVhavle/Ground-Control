@@ -133,7 +133,7 @@ def build_worker_env(
     env[ENV_DEVICE] = device
     env[ENV_CPU_THREADS] = str(threads)
     if device == "mlx":
-        # Fermion 0.2.12's experimental tdt16 fast decoder raises a shape error with
+        # Fermion's experimental tdt16 fast decoder raises a shape error with
         # MLX 0.33. The stock graph decoder is already sub-second for short dictation.
         env[ENV_P2_FAST] = ""
     env[ENV_CACHE_DIR] = str(cache_dir)

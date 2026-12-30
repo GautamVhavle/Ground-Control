@@ -3,7 +3,7 @@
  */
 
 import { useQuery } from "@tanstack/react-query";
-import { m } from "framer-motion";
+import { m, type Variants } from "framer-motion";
 import {
   Shield,
   Cpu,
@@ -32,7 +32,7 @@ import { LOGO_SRC } from "@/lib/assets";
 import { useConnectionStore } from "@/stores/connection";
 import type { SystemInfoResponse } from "@/types/api";
 
-const CARD_VARIANTS = {
+const CARD_VARIANTS: Variants = {
   hidden: { opacity: 0, y: 12 },
   visible: (i: number) => ({
     opacity: 1,

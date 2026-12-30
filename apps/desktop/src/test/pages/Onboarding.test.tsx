@@ -25,10 +25,7 @@ const mockInvalidateQueries = vi.fn();
 const mockPostSpeechLoad = vi.fn();
 const mockDownloadModel = vi.fn();
 const mockFetchDownloads = vi.fn();
-const mockCancelDownload = vi.fn((...args: unknown[]): Promise<void> => {
-  void args;
-  return Promise.resolve();
-});
+const mockCancelDownload = vi.fn<(...args: unknown[]) => Promise<void>>(async () => {});
 const mockNotifyError = vi.fn();
 const mockNotifyInfo = vi.fn();
 
@@ -78,9 +75,11 @@ vi.mock("@/stores/notifications", () => ({
 }));
 
 let wsHandler: ((msg: WebSocketMessage) => void) | null = null;
+let wsSubscription: string | null = null;
 
 vi.mock("@/hooks/useWebSocketMessages", () => ({
-  useWebSocketMessages: (_type: string, handler: (msg: WebSocketMessage) => void) => {
+  useWebSocketMessages: (type: string, handler: (msg: WebSocketMessage) => void) => {
+    wsSubscription = type;
     wsHandler = handler;
   },
 }));
@@ -157,6 +156,8 @@ async function goToModelStep(): Promise<void> {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  wsHandler = null;
+  wsSubscription = null;
   mockUseQuery.mockReturnValue({ data: undefined, isLoading: false });
   mockUseMutation.mockReturnValue({
     mutate: vi.fn(),
@@ -480,6 +481,7 @@ describe("Onboarding - on-demand model download", () => {
       makeModel({ id: "whisper-base", name: "Base", is_installed: false, is_default: true }),
     ]);
     await goToModelStep();
+    expect(wsSubscription).toBe("*");
     wsHandler?.({ type: "download_complete", payload: { model_id: "whisper-base" } });
     expect(mockInvalidateQueries).toHaveBeenCalledWith({
       queryKey: ["models", "http://127.0.0.1:8741"],

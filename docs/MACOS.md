@@ -140,7 +140,7 @@ Notes:
   fails loudly if a pinned kernel's hash changes.
 - The Phonon worker defaults to Fermion's **MLX** engine on Apple Silicon. `setup-phonon-dev.sh`
   installs `mlx`, `mlx-audio`, `mlx-lm`, `soundfile`, `scipy` and `zstandard`; the worker launches
-  with `FERMION_DEVICE=mlx`. Fermion 0.2.12's experimental `tdt16` decoder is disabled with the
+  with `FERMION_DEVICE=mlx`. Fermion's experimental `tdt16` decoder is disabled with the
   pinned MLX 0.33 runtime because its stacked control tensors have mismatched shapes; the stock
   graph decoder is still about 0.2 s for a short warm dictation.
 - The worker's packed-container adapter decodes independent five-value records concurrently. This

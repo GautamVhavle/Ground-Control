@@ -45,9 +45,16 @@ if IS_APPLE_MLX:
         "fermion.inspect",
         "fermion.bench",
         "fermion.phonon_cli",
+        "fermion._neutrino2",
     )
     hiddenimports = [
         name for name in hiddenimports if not name.startswith(_fermion_torch_prefixes)
+    ]
+    # collect_all also returns package data. Fermion's unrelated Neutrino 2 LLM engine
+    # ships a 25 MB tokenizer and native Metal libraries that Phonon never loads.
+    datas = [entry for entry in datas if not str(entry[1]).startswith("fermion/_neutrino2/")]
+    binaries = [
+        entry for entry in binaries if not str(entry[1]).startswith("fermion/_neutrino2/")
     ]
 # worker_version() reads the groundcontrol distribution metadata.
 datas += copy_metadata("groundcontrol")
