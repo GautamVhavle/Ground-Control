@@ -21,6 +21,7 @@ const SKIPPED_DISPLAY_MS = 800;
 const AGENT_GUARD_MS = 45_000;
 const VOICE_AGENT_MODE_ID = "voice_agent";
 const DRAG_THRESHOLD = 4;
+const HOVER_POLL_MS = 80;
 
 interface OverlayIndicatorProps {
   /** Backend connection; the component starts it on mount and stops it on unmount. */
@@ -171,6 +172,35 @@ export function OverlayIndicator({ client }: OverlayIndicatorProps): React.JSX.E
       if (processingTimeoutRef.current) clearTimeout(processingTimeoutRef.current);
     };
   }, [client, handleMessage, resetInactivityTimer]);
+
+  // WKWebView does not reliably deliver pointer hover while this utility window is
+  // inactive. Ask the native window where the cursor is, at a low fixed rate, so hover
+  // color works above other applications without adding continuous animation work.
+  useEffect(() => {
+    const tracker = { disposed: false, sampling: false, inside: false };
+
+    async function sampleCursor(): Promise<void> {
+      if (tracker.disposed || tracker.sampling) return;
+      tracker.sampling = true;
+      try {
+        const next: unknown = await invoke("overlay_cursor_inside");
+        if (typeof next !== "boolean" || next === tracker.inside) return;
+        tracker.inside = next;
+        setHovered(next);
+      } catch {
+        // Native hit testing is best-effort; direct pointer handlers still work.
+      } finally {
+        tracker.sampling = false;
+      }
+    }
+
+    void sampleCursor();
+    const timer = window.setInterval(() => void sampleCursor(), HOVER_POLL_MS);
+    return () => {
+      tracker.disposed = true;
+      window.clearInterval(timer);
+    };
+  }, []);
 
   // Instant feedback from the native hold-key listener. The WebSocket status event
   // then confirms the real recording state once the microphone has opened.
@@ -374,17 +404,14 @@ export function OverlayIndicator({ client }: OverlayIndicatorProps): React.JSX.E
         className="overlay-voice-pill"
         data-state={visualState}
         title={stateTooltip(state, connected)}
-        style={{ opacity: state !== "idle" || userActive ? 1 : 0.4 }}
+        style={{ opacity: state !== "idle" || userActive || hovered ? 1 : 0.4 }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={() => {
           dragRef.current = null;
         }}
-        onMouseEnter={() => {
-          setHovered(true);
-          resetInactivityTimer();
-        }}
+        onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         onContextMenu={(event) => void handleContextMenu(event)}
       >

@@ -66,7 +66,7 @@ img {
   justify-content: center;
   overflow: hidden;
   background: transparent;
-  pointer-events: none;
+  pointer-events: auto;
 }
 
 .overlay-voice-pill {
@@ -90,7 +90,11 @@ img {
 }
 
 .overlay-voice-pill:hover {
-  transform: translateY(-1px);
+  opacity: 1 !important;
+}
+
+.overlay-voice-pill:hover .voice-bars {
+  color: #ffffff;
 }
 
 .overlay-voice-pill:active {

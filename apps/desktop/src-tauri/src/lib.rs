@@ -256,6 +256,61 @@ fn configure_overlay_application_policy() -> bool {
         .setActivationPolicy(NSApplicationActivationPolicy::Accessory)
 }
 
+fn point_inside_overlay(
+    cursor_x: f64,
+    cursor_y: f64,
+    origin_x: f64,
+    origin_y: f64,
+    width: f64,
+    height: f64,
+) -> bool {
+    cursor_x >= origin_x
+        && cursor_x < origin_x + width
+        && cursor_y >= origin_y
+        && cursor_y < origin_y + height
+}
+
+/// Hit-test the pointer against this window using native screen coordinates.
+///
+/// WKWebView can skip CSS and JavaScript hover updates while the floating window is not key.
+/// Sampling the native pointer gives the overlay the same feedback above other applications.
+#[tauri::command]
+fn overlay_cursor_inside(window: tauri::WebviewWindow) -> Result<bool, String> {
+    #[cfg(target_os = "macos")]
+    {
+        use objc2_app_kit::{NSEvent, NSWindow};
+
+        let pointer = window.ns_window().map_err(|e| e.to_string())?;
+        // SAFETY: Tauri returns the live NSWindow owned by this WebviewWindow.
+        let native: &NSWindow = unsafe { &*pointer.cast::<NSWindow>() };
+        let frame = native.frame();
+        let cursor = NSEvent::mouseLocation();
+        return Ok(point_inside_overlay(
+            cursor.x,
+            cursor.y,
+            frame.origin.x,
+            frame.origin.y,
+            frame.size.width,
+            frame.size.height,
+        ));
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    {
+        let cursor = window.cursor_position().map_err(|e| e.to_string())?;
+        let origin = window.outer_position().map_err(|e| e.to_string())?;
+        let size = window.outer_size().map_err(|e| e.to_string())?;
+        Ok(point_inside_overlay(
+            cursor.x,
+            cursor.y,
+            f64::from(origin.x),
+            f64::from(origin.y),
+            f64::from(size.width),
+            f64::from(size.height),
+        ))
+    }
+}
+
 #[tauri::command]
 fn sync_tray(
     controls: State<'_, TrayControls>,
@@ -1049,6 +1104,7 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             hotkeys::configure_hotkeys,
             reopen_overlay,
+            overlay_cursor_inside,
             show_main_window,
             open_overlay_menu,
             select_overlay_mode,
@@ -1160,5 +1216,14 @@ mod tests {
         assert!(behavior.contains(Behavior::FullScreenAuxiliary));
         assert!(behavior.contains(Behavior::Stationary));
         assert!(behavior.contains(Behavior::IgnoresCycle));
+    }
+
+    #[test]
+    fn overlay_hit_test_uses_half_open_bounds() {
+        assert!(point_inside_overlay(40.0, 40.0, 40.0, 40.0, 60.0, 44.0));
+        assert!(point_inside_overlay(99.5, 83.5, 40.0, 40.0, 60.0, 44.0));
+        assert!(!point_inside_overlay(100.0, 62.0, 40.0, 40.0, 60.0, 44.0));
+        assert!(!point_inside_overlay(70.0, 84.0, 40.0, 40.0, 60.0, 44.0));
+        assert!(!point_inside_overlay(39.5, 62.0, 40.0, 40.0, 60.0, 44.0));
     }
 }
