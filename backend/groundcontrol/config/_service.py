@@ -208,6 +208,12 @@ def load_settings_from_db(db_path: Path, base: Settings | None = None) -> Settin
     if sys.platform == "darwin" and result.corrections.provider == "auto":
         result.corrections = result.corrections.model_copy(update={"provider": "apple"})
 
+    # The original 16 kHz Mac default forced CoreAudio to convert the built-in
+    # 48 kHz microphone before capture. Use the device's native rate directly so
+    # CoreAudio does not stall while stopping a resampled stream.
+    if sys.platform == "darwin" and result.audio.sample_rate == 16000:
+        result.audio = result.audio.model_copy(update={"sample_rate": 48000})
+
     return result
 
 

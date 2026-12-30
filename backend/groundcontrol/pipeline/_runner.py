@@ -178,6 +178,13 @@ class DefaultTranscriptionPipeline:
             if len(audio_data) > 0
             else 0.0
         )
+        logger.info(
+            "Audio capture input",
+            captured_seconds=round(audio_buffer.duration_seconds, 3),
+            capture_rate=audio_buffer.sample_rate,
+            pipeline_rate=sample_rate,
+            rms=round(audio_rms, 5),
+        )
         if len(audio_data) == 0 or audio_rms < _MIN_AUDIO_RMS:
             # A silent hold-to-talk clip has no speech to locate. Avoid loading or
             # invoking Silero for an answer RMS already knows.
@@ -282,6 +289,8 @@ class DefaultTranscriptionPipeline:
             rtf=round(rtf, 3),
             words=word_count,
             language=result.language,
+            captured_seconds=round(audio_buffer.duration_seconds, 3),
+            speech_seconds=round(speech_seconds, 3),
         )
 
         raw_text = result.text

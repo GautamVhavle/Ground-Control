@@ -612,9 +612,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/package.json": {
-    "mtime": 1798597484.4107378,
-    "seen": 1798597910.629417,
-    "ast_hash": "b53995eac48b13fb85b7804a68c75b8f",
+    "mtime": 1798633749.3327782,
+    "seen": 1798636750.807771,
+    "ast_hash": "8d77faa25ecbd1ec7ccfd78411847a60",
     "semantic_hash": ""
   },
   "apps/desktop/playwright.config.ts": {
@@ -624,9 +624,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src-tauri/Cargo.toml": {
-    "mtime": 1798604199.0282698,
-    "seen": 1798605932.915055,
-    "ast_hash": "2210679fc831e4cfe5ab8f5f77493372",
+    "mtime": 1798633749.333968,
+    "seen": 1798636750.8077729,
+    "ast_hash": "55863bfdf73032acf27d820ccf732b7b",
     "semantic_hash": ""
   },
   "apps/desktop/src-tauri/build.rs": {
@@ -642,9 +642,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src-tauri/src/hotkeys.rs": {
-    "mtime": 1798597484.4124825,
-    "seen": 1798597910.629421,
-    "ast_hash": "79b3f878a6f4abdbc178a26c73279ea3",
+    "mtime": 1798633690.312617,
+    "seen": 1798636750.807775,
+    "ast_hash": "7377f44970329871f8659d0a6261e178",
     "semantic_hash": ""
   },
   "apps/desktop/src-tauri/src/lib.rs": {
@@ -678,9 +678,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src-tauri/tauri.conf.json": {
-    "mtime": 1798597484.417703,
-    "seen": 1798597910.629429,
-    "ast_hash": "c4f8e3b452ccc4e7a76b446e63a1b687",
+    "mtime": 1798633749.3331335,
+    "seen": 1798636750.807783,
+    "ast_hash": "a998b21e81f1d240054382ab19d33ad9",
     "semantic_hash": ""
   },
   "apps/desktop/src-tauri/tauri.macos.conf.json": {
@@ -1116,8 +1116,8 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/pages/Audio.tsx": {
-    "mtime": 1798597484.426551,
-    "seen": 1798597910.629496,
+    "mtime": 1798635981.3650491,
+    "seen": 1798636750.807852,
     "ast_hash": "7527497cfc414066eec41b633643f065",
     "semantic_hash": ""
   },
@@ -1644,9 +1644,9 @@
     "semantic_hash": ""
   },
   "backend/pyproject.toml": {
-    "mtime": 1798609203.2547097,
-    "seen": 1798609219.211082,
-    "ast_hash": "5bbfe856511f93d4a1b8b6a8535a3a3e",
+    "mtime": 1798633749.337495,
+    "seen": 1798636750.808053,
+    "ast_hash": "f6d46040a7083ab04639120b53ffe372",
     "semantic_hash": ""
   },
   "backend/tests/__init__.py": {
@@ -1752,9 +1752,9 @@
     "semantic_hash": ""
   },
   "backend/tests/unit/test_audio_capture.py": {
-    "mtime": 1798604139.279778,
-    "seen": 1798605932.915358,
-    "ast_hash": "8c7735a92ff5ce2bf1c327a67498dcd8",
+    "mtime": 1798635993.930625,
+    "seen": 1798636750.808068,
+    "ast_hash": "4c96f12413cbb1e5386c2d4c44937125",
     "semantic_hash": ""
   },
   "backend/tests/unit/test_audio_devices.py": {
@@ -2016,9 +2016,9 @@
     "semantic_hash": ""
   },
   "backend/tests/unit/test_settings.py": {
-    "mtime": 1798562281.8775356,
-    "seen": 1798568876.042639,
-    "ast_hash": "3a77b1984f60902c02387ff4c9fbf602",
+    "mtime": 1798635981.3657568,
+    "seen": 1798636750.808109,
+    "ast_hash": "327ba27953c0abfa8919f4905fb6f56c",
     "semantic_hash": ""
   },
   "backend/tests/unit/test_settings_repository.py": {
@@ -2028,9 +2028,9 @@
     "semantic_hash": ""
   },
   "backend/tests/unit/test_settings_service.py": {
-    "mtime": 1798562281.8619893,
-    "seen": 1798568876.042641,
-    "ast_hash": "8f99c4b39ab273710b6567b73466a157",
+    "mtime": 1798635981.366915,
+    "seen": 1798636750.80811,
+    "ast_hash": "900effa403c8191e9966bca6b238144f",
     "semantic_hash": ""
   },
   "backend/tests/unit/test_speech.py": {
@@ -2622,9 +2622,9 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1798597484.5078104,
-    "seen": 1798597910.629837,
-    "ast_hash": "1c41de5eae77b4208a14faabfcac6bca",
+    "mtime": 1798633749.3319743,
+    "seen": 1798636750.808192,
+    "ast_hash": "7aa7d81b59da793227fba8923b4606f5",
     "semantic_hash": ""
   },
   "pnpm-workspace.yaml": {
@@ -3870,9 +3870,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1798597484.4083364,
-    "seen": 1798597910.6300428,
-    "ast_hash": "191b756f4085f4d5e91da5cfa6df3817",
+    "mtime": 1798635981.3674572,
+    "seen": 1798636750.808394,
+    "ast_hash": "466c707f765cbed95da3bc7ae4b0ac1f",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
@@ -4404,9 +4404,9 @@
     "semantic_hash": ""
   },
   "backend/groundcontrol/__init__.py": {
-    "mtime": 1798597484.4463274,
-    "seen": 1798597910.629579,
-    "ast_hash": "0dd4482cd7908ec35823846e126ca0f1",
+    "mtime": 1798633749.3380427,
+    "seen": 1798636750.807936,
+    "ast_hash": "4aefec6edbd06e9be59e395bab8648b9",
     "semantic_hash": ""
   },
   "backend/groundcontrol/__main__.py": {
@@ -4524,21 +4524,21 @@
     "semantic_hash": ""
   },
   "backend/groundcontrol/audio/__init__.py": {
-    "mtime": 1798562281.9177902,
-    "seen": 1798568876.0425,
-    "ast_hash": "4a065d772f26896c4cd6c940a4161927",
+    "mtime": 1798634570.9712322,
+    "seen": 1798636750.807952,
+    "ast_hash": "e4393649201fa5851c4a43c06ccf37ff",
     "semantic_hash": ""
   },
   "backend/groundcontrol/audio/_capture.py": {
-    "mtime": 1798597484.4524133,
-    "seen": 1798597910.629596,
-    "ast_hash": "63955a92a44307f61fba22eb9fc40c1f",
+    "mtime": 1798636049.8049245,
+    "seen": 1798636750.807953,
+    "ast_hash": "b378ef2e5b87025f6501ca8ae538d892",
     "semantic_hash": ""
   },
   "backend/groundcontrol/audio/_devices.py": {
-    "mtime": 1798562281.919581,
-    "seen": 1798568876.0425012,
-    "ast_hash": "9365c0d5d2b3a8efa0af42f5c05121f2",
+    "mtime": 1798632571.3743076,
+    "seen": 1798636750.807953,
+    "ast_hash": "c4fec74e1b67141977cded41ce6f4c1e",
     "semantic_hash": ""
   },
   "backend/groundcontrol/audio/_resample.py": {
@@ -4566,15 +4566,15 @@
     "semantic_hash": ""
   },
   "backend/groundcontrol/config/_service.py": {
-    "mtime": 1798597484.4543314,
-    "seen": 1798597910.629601,
-    "ast_hash": "dbf4a7ff1ec49a5f8861d118b441be92",
+    "mtime": 1798635981.364467,
+    "seen": 1798636750.8079581,
+    "ast_hash": "11e3cde5101e0ec39e6cc2a3461a1c59",
     "semantic_hash": ""
   },
   "backend/groundcontrol/config/settings.py": {
-    "mtime": 1798597484.4548132,
-    "seen": 1798597910.629602,
-    "ast_hash": "bb114c08f8d67ca96a731ed644203e48",
+    "mtime": 1798635981.363888,
+    "seen": 1798636750.8079581,
+    "ast_hash": "954e99113b07278277b9211f2b4b4da2",
     "semantic_hash": ""
   },
   "backend/groundcontrol/context/__init__.py": {
@@ -4872,9 +4872,9 @@
     "semantic_hash": ""
   },
   "backend/groundcontrol/pipeline/_runner.py": {
-    "mtime": 1798597484.4585047,
-    "seen": 1798597910.629644,
-    "ast_hash": "cd2074d7dddd7882fcc2a5626a363d91",
+    "mtime": 1798633156.8425362,
+    "seen": 1798636750.808001,
+    "ast_hash": "d76e66250199397e4464761f7f8b9f0d",
     "semantic_hash": ""
   },
   "backend/groundcontrol/pipeline/_session.py": {
@@ -4902,9 +4902,9 @@
     "semantic_hash": ""
   },
   "backend/groundcontrol/recording/_controller.py": {
-    "mtime": 1798570225.5345275,
-    "seen": 1798571762.691587,
-    "ast_hash": "c1cbcf23351e2213bb2ff2f9c6f90f1e",
+    "mtime": 1798633827.736319,
+    "seen": 1798636750.808005,
+    "ast_hash": "023b093a5d79d8eaa6c1798a5f9a89dc",
     "semantic_hash": ""
   },
   "backend/groundcontrol/recording/_types.py": {
@@ -5508,8 +5508,8 @@
     "semantic_hash": ""
   },
   ".github/workflows/release.yml": {
-    "mtime": 1798614361.713549,
-    "seen": 1798614507.0844018,
+    "mtime": 1798614723.0970345,
+    "seen": 1798636750.807759,
     "ast_hash": "a7d8514d9087dc508bed0f2492053ed8",
     "semantic_hash": ""
   },
@@ -5652,14 +5652,14 @@
     "semantic_hash": ""
   },
   "scripts/macos/release-update.sh": {
-    "mtime": 1798614361.7123258,
-    "seen": 1798614507.084907,
+    "mtime": 1798614723.1534789,
+    "seen": 1798636750.808212,
     "ast_hash": "eaec5b14031b4d775d178364b2b8e169",
     "semantic_hash": ""
   },
   "apps/desktop/src-tauri/apple-polish/README.md": {
-    "mtime": 1798597484.4120743,
-    "seen": 1798597910.63005,
+    "mtime": 1798617347.588101,
+    "seen": 1798636750.8084009,
     "ast_hash": "4a76a5e28ffab40e07caa6cfc9395b9a",
     "semantic_hash": ""
   },

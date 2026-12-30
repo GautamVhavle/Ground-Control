@@ -64,7 +64,7 @@ def test_llm_settings_defaults() -> None:
 def test_audio_settings_defaults() -> None:
     s = AudioSettings()
     assert s.device_id is None
-    assert s.sample_rate == 16000
+    assert s.sample_rate == 48000
     assert s.gain == 1.0
     assert s.noise_suppression is False
 

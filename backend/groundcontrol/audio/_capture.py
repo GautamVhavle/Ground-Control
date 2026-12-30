@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Final
 import numpy as np
 from loguru import logger
 
+from groundcontrol.audio._devices import PORTAUDIO_LOCK
 from groundcontrol.audio._types import AudioBuffer, AudioDevice, AudioError
 
 if TYPE_CHECKING:
@@ -26,7 +27,15 @@ if TYPE_CHECKING:
 _STATUS_LOG_INTERVAL_S: Final[float] = 1.0
 # PortAudio close occasionally wedges on macOS. The captured PCM is already in our
 # buffer, so do not hold the release-to-paste path hostage to a native close call.
-_STREAM_CLOSE_TIMEOUT_S: Final[float] = 0.25
+_STREAM_CLOSE_TIMEOUT_S: Final[float] = 0.75
+_PORTAUDIO_RETRY_DELAY_S: Final[float] = 0.15
+_PORTAUDIO_RETRY_SLOW_DELAY_S: Final[float] = 0.5
+_PORTAUDIO_RETRYABLE: Final[tuple[str, ...]] = (
+    "-9999",  # Unanticipated host error
+    "-9992",  # Device reported unavailable by the OS
+    "Error querying device -1",  # macOS: default input vanished during a device rescan
+    "device unavailable",
+)
 
 
 def _require_sounddevice() -> object:
@@ -57,6 +66,9 @@ class SounddeviceCaptureEngine:
         self._status_last_logged: float | None = None
         self._status_suppressed: int = 0
         self._stream: object | None = None
+        self._active: bool = False
+        self._native_ops: int = 0
+        self._stream_lock = threading.RLock()
         self._device_id: str | None = None
         self._sample_rate: int = 16000
         self._gain: float = 1.0
@@ -95,19 +107,6 @@ class SounddeviceCaptureEngine:
             :class:`AudioError`: If sounddevice is not installed or if the
                 stream cannot be opened.
         """
-        sd = _require_sounddevice()
-        self._status_last_logged = None
-        self._status_suppressed = 0
-        if self.is_recording():
-            logger.warning("start() called while already recording - ignoring")
-            return
-
-        self._device_id = device_id
-        self._sample_rate = sample_rate
-        self._gain = gain
-        with self._lock:
-            self._buffer.clear()
-
         device_index: int | None = None
         if device_id is not None:
             try:
@@ -115,51 +114,69 @@ class SounddeviceCaptureEngine:
             except ValueError as exc:
                 raise AudioError(f"Invalid device_id: {device_id!r}") from exc
 
-        # PortAudio transient errors occur on Windows when a Bluetooth device is
-        # mid-profile-switch (A2DP ↔ HFP) or temporarily unavailable:
-        #   -9999  Unanticipated host error (WdmSyncIoctl)
-        #   -9992  Insufficient memory (device reported unavailable by OS)
-        # The device typically recovers within ~2 s.  Retry with backoff.
-        _PA_TRANSIENT = {-9999, -9992}  # noqa: N806
-        _retries = 3
-        _delay = 0.5  # seconds between attempts
-        last_exc: Exception | None = None
+        sd = _require_sounddevice()
+        with self._stream_lock:
+            if self._active and self._stream is not None:
+                logger.warning("start() called while already recording - ignoring")
+                return
 
-        for attempt in range(_retries):
-            try:
-                self._stream = sd.InputStream(  # type: ignore[attr-defined]
-                    device=device_index,
-                    samplerate=sample_rate,
-                    channels=1,
-                    dtype="float32",
-                    callback=self._audio_callback,
-                )
-                self._stream.start()  # type: ignore[union-attr]
-                logger.info(
-                    "Audio capture started",
-                    device_id=device_id,
-                    sample_rate=sample_rate,
-                    gain=gain,
-                )
-                return  # success
-            except Exception as exc:
+            self._status_last_logged = None
+            self._status_suppressed = 0
+            self._device_id = device_id
+            self._sample_rate = sample_rate
+            self._gain = gain
+            with self._lock:
+                self._buffer.clear()
+
+            with PORTAUDIO_LOCK:
+                last_exc: Exception | None = None
+                delay = _PORTAUDIO_RETRY_DELAY_S
+                for attempt in range(3):
+                    candidate: object | None = None
+                    try:
+                        candidate = sd.InputStream(  # type: ignore[attr-defined]
+                            device=device_index,
+                            samplerate=sample_rate,
+                            channels=1,
+                            dtype="float32",
+                            callback=self._audio_callback,
+                        )
+                        candidate.start()  # type: ignore[union-attr]
+                        self._stream = candidate
+                        self._active = True
+                        logger.info(
+                            "Audio capture started",
+                            device_id=device_id,
+                            sample_rate=sample_rate,
+                            gain=gain,
+                        )
+                        return
+                    except Exception as exc:
+                        if candidate is not None:
+                            self._close_native_stream(candidate)
+                        last_exc = exc
+                        exc_str = str(exc)
+                        retryable = any(marker in exc_str for marker in _PORTAUDIO_RETRYABLE)
+                        if retryable and attempt < 2:
+                            retry_delay = (
+                                _PORTAUDIO_RETRY_SLOW_DELAY_S
+                                if "-9999" in exc_str or "-9992" in exc_str
+                                else delay
+                            )
+                            logger.warning(
+                                "PortAudio transient error - retrying",
+                                attempt=attempt + 1,
+                                delay_s=retry_delay,
+                                error=exc_str,
+                            )
+                            time.sleep(retry_delay)
+                            delay *= 2
+                        else:
+                            break
+
+                self._active = False
                 self._stream = None
-                last_exc = exc
-                exc_str = str(exc)
-                is_transient = any(str(code) in exc_str for code in _PA_TRANSIENT)
-                if is_transient and attempt < _retries - 1:
-                    logger.warning(
-                        "PortAudio transient error - retrying",
-                        attempt=attempt + 1,
-                        delay_s=_delay,
-                        error=exc_str,
-                    )
-                    time.sleep(_delay)
-                    _delay *= 2  # exponential backoff: 0.5 → 1.0 → 2.0 s
-                else:
-                    break
-
-        raise AudioError(f"Failed to open audio stream: {last_exc}") from last_exc
+                raise AudioError(f"Failed to open audio stream: {last_exc}") from last_exc
 
     def stop(self) -> None:
         """Stop recording and close the PortAudio stream without blocking the caller.
@@ -169,47 +186,57 @@ class SounddeviceCaptureEngine:
         the abort escape hatch asynchronous too. The controller can then publish the
         stopped state and transcribe the buffer that was already captured.
         """
-        stream = self._stream
-        if stream is None:
-            return
-        self._stream = None
+        with self._stream_lock:
+            stream = self._stream
+            if stream is None or not self._active:
+                return
+            self._active = False
+            self._stream = None
+            self._native_ops += 1
         stopped = threading.Event()
 
-        def _stop_and_close() -> None:
+        def _stop_stream() -> None:
             try:
                 stream.stop()  # type: ignore[union-attr]
-                stream.close()  # type: ignore[union-attr]
             except Exception as exc:
-                logger.error("Error closing audio stream", error=str(exc))
+                logger.error("Error stopping audio stream", error=str(exc))
             finally:
+                with self._stream_lock:
+                    self._native_ops = max(0, self._native_ops - 1)
                 stopped.set()
 
-        worker = threading.Thread(target=_stop_and_close, name="audio-capture-stop", daemon=True)
+        worker = threading.Thread(target=_stop_stream, name="audio-capture-stop", daemon=True)
         worker.start()
         if not stopped.wait(timeout=_STREAM_CLOSE_TIMEOUT_S):
             logger.warning("Audio stream stop timed out; aborting capture stream")
             abort = getattr(stream, "abort", None)
             if callable(abort):
 
-                def _abort() -> None:
+                def _abort_and_close() -> None:
                     try:
                         abort()
+                        self._close_native_stream(stream)
                     except Exception:
                         logger.exception("Error aborting audio stream")
 
                 threading.Thread(
-                    target=_abort,
+                    target=_abort_and_close,
                     name="audio-capture-abort",
                     daemon=True,
                 ).start()
-            # Never wait indefinitely for abort either. Both native calls have daemon
-            # workers, while the logical capture state is already stopped.
             stopped.wait(timeout=0.05)
+        else:
+            self._close_native_stream(stream)
         logger.info("Audio capture stopped")
 
     def is_recording(self) -> bool:
         """Return ``True`` while a recording stream is open and active."""
-        return self._stream is not None
+        return self._active and self._stream is not None
+
+    def has_open_stream(self) -> bool:
+        """Return ``True`` while a native stream is active or being closed."""
+        with self._stream_lock:
+            return self._stream is not None or self._native_ops > 0
 
     def drain(self) -> AudioBuffer:
         """Consume all accumulated audio and return it as an :class:`AudioBuffer`.
@@ -232,7 +259,10 @@ class SounddeviceCaptureEngine:
         Args:
             available_devices: Current list of available input devices.
         """
-        if not self.is_recording() or self._device_id is None:
+        if not self.is_recording():
+            return
+
+        if self._device_id is None:
             return
 
         available_ids = {d.id for d in available_devices}
@@ -246,6 +276,11 @@ class SounddeviceCaptureEngine:
                 self.start(device_id=None, sample_rate=self._sample_rate, gain=self._gain)
             except AudioError:
                 logger.exception("Failed to restart capture on default device after device removal")
+
+    def close(self) -> None:
+        """Stop capture when still active."""
+        if self.is_recording():
+            self.stop()
 
     def register_chunk_callback(
         self,
@@ -267,6 +302,17 @@ class SounddeviceCaptureEngine:
     # ------------------------------------------------------------------
     # Internal
     # ------------------------------------------------------------------
+
+    def _close_native_stream(self, stream: object) -> None:
+        with self._stream_lock:
+            self._native_ops += 1
+        try:
+            stream.close()  # type: ignore[union-attr]
+        except Exception as exc:
+            logger.debug("Error closing audio stream", error=str(exc))
+        finally:
+            with self._stream_lock:
+                self._native_ops = max(0, self._native_ops - 1)
 
     def _audio_callback(
         self,
@@ -304,10 +350,19 @@ class SounddeviceCaptureEngine:
         if last is not None and now - last < _STATUS_LOG_INTERVAL_S:
             self._status_suppressed += 1
             return
-        logger.debug(
-            "sounddevice status",
-            status=str(status),
-            suppressed=self._status_suppressed,
-        )
+        message = str(status)
+        if "overflow" in message.lower():
+            logger.warning(
+                "sounddevice status",
+                status=message,
+                suppressed=self._status_suppressed,
+                dropped=True,
+            )
+        else:
+            logger.debug(
+                "sounddevice status",
+                status=message,
+                suppressed=self._status_suppressed,
+            )
         self._status_last_logged = now
         self._status_suppressed = 0
