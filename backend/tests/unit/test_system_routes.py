@@ -195,3 +195,15 @@ async def test_simulate_publish_emits_native_deferred_paste_event(monkeypatch) -
     assert response["text"] == report.text
     assert len(captured) == 1
     assert captured[0].payload["paste_deferred"] is True
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_clipboard_restore_route_acknowledges_native_paste(monkeypatch) -> None:
+    with patch(
+        "groundcontrol.system.clipboard.restore_deferred_clipboard", return_value=True
+    ) as restore:
+        response = await system.restore_clipboard_after_paste()
+
+    assert response.restored is True
+    restore.assert_called_once_with()

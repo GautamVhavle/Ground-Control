@@ -107,6 +107,12 @@ class SimulationRequest(BaseModel):
     publish: bool = False
 
 
+class ClipboardRestoreResponse(BaseModel):
+    """Result of acknowledging a deferred native paste."""
+
+    restored: bool
+
+
 def _get_process_stats() -> ProcessStatsResponse:
     """Collect memory and CPU usage for the current backend process.
 
@@ -267,6 +273,21 @@ def get_system_permissions() -> PermissionsResponse:
         screen_recording=screen_recording_allowed(),
         microphone=None,
     )
+
+
+@router.post(
+    "/clipboard/restore",
+    response_model=ClipboardRestoreResponse,
+    summary="Restore the clipboard after a deferred native paste",
+)
+async def restore_clipboard_after_paste() -> ClipboardRestoreResponse:
+    """Restore the pending snapshot after the Tauri shell posts Command+V."""
+    import asyncio
+
+    from groundcontrol.system.clipboard import restore_deferred_clipboard
+
+    restored = await asyncio.to_thread(restore_deferred_clipboard)
+    return ClipboardRestoreResponse(restored=restored)
 
 
 @router.get(

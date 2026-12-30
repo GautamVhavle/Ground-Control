@@ -12,6 +12,7 @@ from __future__ import annotations
 import ctypes
 import ctypes.wintypes
 import sys
+import threading
 import time
 from typing import Any
 
@@ -341,6 +342,63 @@ def restore_clipboard(snapshot: object | None, *, expected_text: str | None = No
             logger.debug("Windows clipboard restore failed", error=str(exc))
             return False
     return False
+
+
+# ---------------------------------------------------------------------------
+# Deferred macOS restore
+# ---------------------------------------------------------------------------
+
+_DEFERRED_RESTORE_LOCK = threading.Lock()
+_deferred_restore: tuple[int, object, str] | None = None
+_deferred_restore_sequence = 0
+_DEFERRED_RESTORE_FALLBACK_S = 3.0
+
+
+def defer_clipboard_restore(
+    snapshot: object,
+    expected_text: str,
+    *,
+    fallback_seconds: float = _DEFERRED_RESTORE_FALLBACK_S,
+) -> int:
+    """Restore a clipboard snapshot after native paste acknowledges it.
+
+    The Tauri app calls ``POST /api/clipboard/restore`` immediately after posting
+    Command+V. The delayed fallback handles a closed app or a lost acknowledgement.
+    """
+    global _deferred_restore, _deferred_restore_sequence
+    with _DEFERRED_RESTORE_LOCK:
+        _deferred_restore_sequence += 1
+        sequence = _deferred_restore_sequence
+        _deferred_restore = (sequence, snapshot, expected_text)
+
+    def fallback() -> None:
+        time.sleep(max(0.0, fallback_seconds))
+        restore_deferred_clipboard(sequence=sequence)
+
+    threading.Thread(
+        target=fallback,
+        name="clipboard-restore-fallback",
+        daemon=True,
+    ).start()
+    return sequence
+
+
+def restore_deferred_clipboard(*, sequence: int | None = None) -> bool:
+    """Claim and restore the pending deferred snapshot exactly once."""
+    global _deferred_restore
+    with _DEFERRED_RESTORE_LOCK:
+        pending = _deferred_restore
+        if pending is None:
+            return False
+        stored_sequence, snapshot, expected_text = pending
+        if sequence is not None and sequence != stored_sequence:
+            return False
+        _deferred_restore = None
+    try:
+        return restore_clipboard(snapshot, expected_text=expected_text)
+    except Exception as exc:
+        logger.debug("Deferred clipboard restore failed", error=str(exc))
+        return False
 
 
 def clipboard_sequence_number() -> int:

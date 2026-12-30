@@ -406,6 +406,36 @@ class TestPipelineClipboardStage:
         assert result.paste_deferred is True
         paste_mock.assert_not_called()
 
+    def test_deferred_paste_waits_for_native_restore_acknowledgement(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import sys as _sys
+        import unittest.mock as _mock
+
+        from groundcontrol.pipeline._runner import DefaultTranscriptionPipeline
+
+        monkeypatch.setattr(_sys, "platform", "darwin")
+        monkeypatch.setenv("GROUNDCONTROL_NATIVE_PASTE", "1")
+        snapshot = ("pasteboard", [{"public.utf8-plain-text": b"old"}])
+        pipeline = DefaultTranscriptionPipeline(
+            vad=_make_vad(),
+            speech_engine=_make_speech_engine(text="hello"),
+            restore_clipboard=True,
+        )
+        with (
+            _mock.patch("groundcontrol.system.clipboard.snapshot_clipboard", return_value=snapshot),
+            _mock.patch("groundcontrol.system.clipboard.copy_text"),
+            _mock.patch("groundcontrol.system.clipboard.paste_text") as paste_mock,
+            _mock.patch("groundcontrol.system.clipboard.defer_clipboard_restore") as deferred,
+            _mock.patch("groundcontrol.pipeline._runner.threading.Timer") as timer,
+        ):
+            result = pipeline.run(_make_audio_buffer(), auto_paste=True)  # type: ignore[union-attr]
+
+        assert result is not None and result.paste_deferred is True
+        paste_mock.assert_not_called()
+        timer.assert_not_called()
+        deferred.assert_called_once_with(snapshot, "hello")
+
     def test_auto_paste_restores_previous_clipboard_when_enabled(self) -> None:
         from unittest.mock import MagicMock, patch
 

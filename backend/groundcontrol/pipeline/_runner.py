@@ -464,9 +464,15 @@ class DefaultTranscriptionPipeline:
             elif auto_paste and not suppress_paste:
                 paste_text(delay_seconds=self._paste_delay_ms / 1000)
                 pasted = True
-            if snapshot is not None and (pasted or deferred_paste):
+            if snapshot is not None and deferred_paste:
+                # Wait for the Tauri shell to acknowledge Command+V. The deferred
+                # registry also has a fallback timer if the app disappears.
+                from groundcontrol.system.clipboard import defer_clipboard_restore
+
+                defer_clipboard_restore(snapshot, final_text)
+            elif snapshot is not None and pasted:
                 timer = threading.Timer(
-                    0.32 if deferred_paste else 0.18,
+                    0.18,
                     _restore_clipboard_snapshot,
                     args=(snapshot, final_text),
                 )
