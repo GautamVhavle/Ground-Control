@@ -448,6 +448,7 @@ class DefaultTranscriptionPipeline:
                 copy_text,
                 paste_text,
                 snapshot_clipboard,
+                with_trailing_paste_space,
             )
 
             snapshot: object | None = None
@@ -457,7 +458,12 @@ class DefaultTranscriptionPipeline:
                 except Exception as exc:
                     logger.debug("Clipboard snapshot failed", error=str(exc))
 
-            copy_text(final_text)
+            clipboard_text = (
+                with_trailing_paste_space(final_text)
+                if auto_paste and not suppress_paste
+                else final_text
+            )
+            copy_text(clipboard_text)
             copied = True
 
             native_shell_paste = (
@@ -478,12 +484,12 @@ class DefaultTranscriptionPipeline:
                 # registry also has a fallback timer if the app disappears.
                 from groundcontrol.system.clipboard import defer_clipboard_restore
 
-                defer_clipboard_restore(snapshot, final_text)
+                defer_clipboard_restore(snapshot, clipboard_text)
             elif snapshot is not None and pasted:
                 timer = threading.Timer(
                     0.18,
                     _restore_clipboard_snapshot,
-                    args=(snapshot, final_text),
+                    args=(snapshot, clipboard_text),
                 )
                 timer.daemon = True
                 timer.start()

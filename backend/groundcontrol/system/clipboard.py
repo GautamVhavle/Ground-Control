@@ -313,6 +313,12 @@ def snapshot_clipboard() -> object | None:
     return None
 
 
+def with_trailing_paste_space(text: str) -> str:
+    """Return text with exactly one trailing ASCII space for auto-paste flows."""
+    stripped = text.rstrip()
+    return f"{stripped} " if stripped else ""
+
+
 def restore_clipboard(snapshot: object | None, *, expected_text: str | None = None) -> bool:
     """Restore a snapshot from snapshot_clipboard if the transcript is still there."""
     if snapshot is None:

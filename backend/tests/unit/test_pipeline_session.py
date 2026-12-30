@@ -323,6 +323,8 @@ def test_streaming_callback_publishes_progress_and_pastes(auto_paste: bool) -> N
             ("transcription_progress", {"segment": "two", "accumulated": "one two"}),
         ]
         assert copy_text.call_count == (2 if auto_paste else 0)
+        if auto_paste:
+            assert [c.args for c in copy_text.call_args_list] == [("one ",), ("two ",)]
         assert paste_text.call_args_list == ([call(delay_seconds=0.2)] * 2 if auto_paste else [])
     finally:
         session.shutdown()
