@@ -624,9 +624,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src-tauri/Cargo.toml": {
-    "mtime": 1798597484.4117188,
-    "seen": 1798597910.629419,
-    "ast_hash": "e11405665f39e48016649fd9b561f201",
+    "mtime": 1798600640.7008195,
+    "seen": 1798600789.1819189,
+    "ast_hash": "5d6b5a440c2e5b5a58e4111840550775",
     "semantic_hash": ""
   },
   "apps/desktop/src-tauri/build.rs": {
@@ -648,9 +648,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src-tauri/src/lib.rs": {
-    "mtime": 1798597484.4127824,
-    "seen": 1798597910.6294222,
-    "ast_hash": "d90e14b6d0b324a36e4e50a534b3d618",
+    "mtime": 1798600684.8533938,
+    "seen": 1798600789.181922,
+    "ast_hash": "532ccde63a1addb6420b944250b61bc8",
     "semantic_hash": ""
   },
   "apps/desktop/src-tauri/src/main.rs": {
@@ -1860,8 +1860,8 @@
     "semantic_hash": ""
   },
   "backend/tests/unit/test_hotkeys.py": {
-    "mtime": 1798598327.9670608,
-    "seen": 1798598348.489686,
+    "mtime": 1798598999.1872568,
+    "seen": 1798600789.182351,
     "ast_hash": "b98f807b7888abf6a8dc2ca6faa02cdc",
     "semantic_hash": ""
   },
@@ -2676,8 +2676,8 @@
     "semantic_hash": ""
   },
   "scripts/macos/build-app.sh": {
-    "mtime": 1798597484.5105436,
-    "seen": 1798597910.629847,
+    "mtime": 1798600622.7350075,
+    "seen": 1798600789.1824908,
     "ast_hash": "4969c7db9dba098aed7cf78ab9e96e57",
     "semantic_hash": ""
   },
@@ -2688,8 +2688,8 @@
     "semantic_hash": ""
   },
   "scripts/macos/build-workers.sh": {
-    "mtime": 1798597887.1296494,
-    "seen": 1798597910.6298501,
+    "mtime": 1798598999.2170315,
+    "seen": 1798600789.1824949,
     "ast_hash": "f3917d63cfc9da203c32fda9874db56c",
     "semantic_hash": ""
   },
@@ -5508,8 +5508,8 @@
     "semantic_hash": ""
   },
   ".github/workflows/release.yml": {
-    "mtime": 1798597873.4185553,
-    "seen": 1798597910.629406,
+    "mtime": 1798598999.1866624,
+    "seen": 1798600789.1819038,
     "ast_hash": "efd587a8851b9675175a8413de0272b6",
     "semantic_hash": ""
   },
