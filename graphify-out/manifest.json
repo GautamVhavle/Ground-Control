@@ -625,7 +625,7 @@
   },
   "apps/desktop/src-tauri/Cargo.toml": {
     "mtime": 1798604199.0282698,
-    "seen": 1798604667.896309,
+    "seen": 1798605932.915055,
     "ast_hash": "2210679fc831e4cfe5ab8f5f77493372",
     "semantic_hash": ""
   },
@@ -648,9 +648,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src-tauri/src/lib.rs": {
-    "mtime": 1798604139.279375,
-    "seen": 1798604667.896317,
-    "ast_hash": "532ccde63a1addb6420b944250b61bc8",
+    "mtime": 1798606646.0875454,
+    "seen": 1798606662.532135,
+    "ast_hash": "6b574aae3d8b5b0b0f06be44200c2622",
     "semantic_hash": ""
   },
   "apps/desktop/src-tauri/src/main.rs": {
@@ -810,9 +810,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/components/overlay/OverlayIndicator.tsx": {
-    "mtime": 1798597484.4212708,
-    "seen": 1798597910.62945,
-    "ast_hash": "e96e61e900f40ce42e148aa63f069254",
+    "mtime": 1798606646.0885313,
+    "seen": 1798606662.532164,
+    "ast_hash": "b416c3803140ac3265deffd73aac8ab5",
     "semantic_hash": ""
   },
   "apps/desktop/src/components/settings/MacPermissionsCard.tsx": {
@@ -1290,9 +1290,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/test/components/OverlayIndicator.test.tsx": {
-    "mtime": 1798566623.3084788,
-    "seen": 1798568876.042429,
-    "ast_hash": "64a8d680dfd17fd5663232a4c7ad01b8",
+    "mtime": 1798606646.0899942,
+    "seen": 1798606662.532236,
+    "ast_hash": "2c19544d757964ab2fea249a295cec3c",
     "semantic_hash": ""
   },
   "apps/desktop/src/test/components/PageErrorBoundary.test.tsx": {
@@ -1644,8 +1644,8 @@
     "semantic_hash": ""
   },
   "backend/pyproject.toml": {
-    "mtime": 1798604484.7841182,
-    "seen": 1798604667.8966029,
+    "mtime": 1798606645.4631948,
+    "seen": 1798606662.5324109,
     "ast_hash": "5bbfe856511f93d4a1b8b6a8535a3a3e",
     "semantic_hash": ""
   },
@@ -1753,7 +1753,7 @@
   },
   "backend/tests/unit/test_audio_capture.py": {
     "mtime": 1798604139.279778,
-    "seen": 1798604667.896618,
+    "seen": 1798605932.915358,
     "ast_hash": "8c7735a92ff5ce2bf1c327a67498dcd8",
     "semantic_hash": ""
   },
@@ -2677,7 +2677,7 @@
   },
   "scripts/macos/build-app.sh": {
     "mtime": 1798604139.3693976,
-    "seen": 1798604667.89676,
+    "seen": 1798605932.9154959,
     "ast_hash": "1a93f34d4cf86f5ef618f6e1b6a137ff",
     "semantic_hash": ""
   },
@@ -4212,15 +4212,15 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/components/voice/VoiceBars.tsx": {
-    "mtime": 1798500405.2654855,
-    "seen": 1798502735.913156,
-    "ast_hash": "cdad1e8db1f1eea8bf4cb6a169e08185",
+    "mtime": 1798606646.08878,
+    "seen": 1798606662.532187,
+    "ast_hash": "60ab7f238796b97a8bb0ac0d45913444",
     "semantic_hash": ""
   },
   "apps/desktop/src/styles/voice-bars.css": {
-    "mtime": 1798597484.4343057,
-    "seen": 1798597910.629517,
-    "ast_hash": "c8baa29b0e455f824e0368e594c401e4",
+    "mtime": 1798606646.0889997,
+    "seen": 1798606662.532233,
+    "ast_hash": "3730926a6cfef9a0dc4b3d88a21e0e1a",
     "semantic_hash": ""
   },
   "backend/tests/unit/test_local_corrections.py": {
@@ -5490,8 +5490,8 @@
     "semantic_hash": ""
   },
   ".github/dependabot.yml": {
-    "mtime": 1798604484.785354,
-    "seen": 1798604667.896223,
+    "mtime": 1798606645.4593356,
+    "seen": 1798606662.532046,
     "ast_hash": "3266a09d357feb6038e6f8e50b82b6c2",
     "semantic_hash": ""
   },

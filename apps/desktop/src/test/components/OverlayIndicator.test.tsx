@@ -161,6 +161,20 @@ describe("OverlayIndicator", () => {
     expect(container.querySelector('[title="Ground Control - Ready"]')).not.toBeNull();
   });
 
+  it("wakes the idle bars on pointer hover and settles them on leave", () => {
+    const { container } = renderIndicator();
+    const pill = container.querySelector(".overlay-voice-pill");
+    if (!pill) throw new Error("Overlay pill not found");
+    expect(pill.getAttribute("data-state")).toBe("idle");
+
+    fireEvent.mouseEnter(pill);
+    expect(pill.getAttribute("data-state")).toBe("hover");
+    expect(container.querySelector('[data-voice-bars="hover"]')).not.toBeNull();
+
+    fireEvent.mouseLeave(pill);
+    expect(pill.getAttribute("data-state")).toBe("idle");
+  });
+
   it("moves the window when dragged past the threshold", async () => {
     mockCursorPosition
       .mockResolvedValueOnce({ x: 500, y: 500 })
