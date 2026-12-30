@@ -20,6 +20,7 @@ import {
 
 import { mergeWithBuiltinModes } from "@/constants/builtin-modes";
 import { DEFAULT_PROVIDER_PRESET, PROVIDER_PRESETS, type ProviderPreset, providerPresetFor } from "@/constants/providerPresets";
+import { llmStatusRefetchInterval } from "@/lib/llmStatus";
 import {
   fetchLLMModes,
   fetchLLMStatus,
@@ -116,7 +117,7 @@ export function LLMs(): React.JSX.Element {
   const { data: llmStatus, isLoading: statusLoading } = useQuery({
     queryKey: ["llm-status", backendUrl],
     queryFn: () => fetchLLMStatus(backendUrl),
-    refetchInterval: 15000,
+    refetchInterval: (query) => llmStatusRefetchInterval(query.state.data),
   });
   const { data: modesData, isLoading: modesLoading } = useQuery({
     queryKey: ["llm-modes", backendUrl],

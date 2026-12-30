@@ -37,6 +37,10 @@ export function useVoicePreview(): VoicePreviewControls {
   const mutation = useMutation({
     mutationFn: ({ voice, speed }: PreviewVariables) => previewVoice(voice, speed, backendUrl),
     onError: (error) => {
+      if (error instanceof HttpError && error.status === 412) {
+        notify.error("Voice model not installed", error.message);
+        return;
+      }
       if (error instanceof HttpError && error.status === 409) {
         notify.error(
           "Voice is still loading",

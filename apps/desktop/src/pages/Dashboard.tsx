@@ -10,14 +10,15 @@ import { PageShell } from "@/components/layout/PageShell";
 import { LocalLlmConfirmDialog } from "@/components/llm/LocalLlmConfirmDialog";
 import { isLocalBackendProvider } from "@/constants/providerPresets";
 import { hotkeyLabels } from "@/lib/platform";
+import { llmStatusRefetchInterval } from "@/lib/llmStatus";
 import { useMacPermissions } from "@/hooks/useMacPermissions";
 import { toPlainSpeechText } from "@/components/voice-agent/agentFormat";
-import { VoicePlaybackWidget } from "@/components/voice-agent/VoicePlaybackWidget";
 import { ASK_AI_MODE_ID, mergeWithBuiltinModes } from "@/constants/builtin-modes";
 import {
   fetchSettings,
   fetchHistory,
   fetchLLMModes,
+  fetchLLMStatus,
   fetchCorrectionStatus,
   setActiveLLMMode,
 } from "@/services/http";
@@ -193,6 +194,14 @@ export function Dashboard() {
     enabled: status === "connected",
   });
 
+  const { data: llmStatus } = useQuery({
+    queryKey: ["llm-status", backendUrl],
+    queryFn: () => fetchLLMStatus(backendUrl),
+    enabled: status === "connected",
+    refetchInterval: (query) => llmStatusRefetchInterval(query.state.data),
+    refetchIntervalInBackground: true,
+  });
+
   const { data: correctionStatus } = useQuery({
     queryKey: ["correction-status", backendUrl],
     queryFn: () => fetchCorrectionStatus(backendUrl),
@@ -219,6 +228,7 @@ export function Dashboard() {
   // ── derived ───────────────────────────────────────────────────────────────
   const allModes = mergeWithBuiltinModes(modesData?.modes, modesData?.active_mode_id);
   const llmEnabled = settings?.llm.enabled ?? false;
+  const separateVoiceShortcut = Boolean(settings?.hotkeys.voice_agent_combination);
   const correctionsEnabled =
     settings?.corrections.enabled ?? correctionStatus?.enabled ?? true;
   const activeModeId = modesData?.active_mode_id ?? "default";
@@ -226,7 +236,12 @@ export function Dashboard() {
   const polishInstalled = correctionStatus?.installed === true;
   const polishState =
     correctionStatus?.state ?? (correctionStatus?.ready ? "ready" : "warming");
-  const polishEngine = correctionStatus?.provider === "apple" ? "Apple" : "Qwen";
+  const polishEngine =
+    correctionStatus?.provider === "apple"
+      ? "Apple"
+      : correctionStatus?.provider === "cloud"
+        ? "Cloud"
+        : "Qwen";
   const polishReady = polishActive && polishState === "ready";
   const polishFallback = polishActive && polishState === "fallback";
   const polishDetail = polishFallback
@@ -323,7 +338,6 @@ export function Dashboard() {
           {systemDegraded && <span className="text-xs text-red-400">System degraded</span>}
           </span>
         }
-        actions={connected ? <VoicePlaybackWidget modeActive={activeModeId === VOICE_AGENT_MODE_ID} /> : undefined}
       />
 
       <section className="dashboard-surface overflow-hidden rounded-[22px]">
@@ -411,18 +425,34 @@ export function Dashboard() {
                   Manage speech models →
                 </button>
               ) : hotkey ? (
-                <>
-                  Hold{" "}
-                  {hotkeyLabels(hotkey).map((key) => (
-                    <kbd
-                      key={key}
-                      className="rounded-md border border-white/10 bg-white/[0.045] px-1.5 py-0.5 font-sans text-[11px] font-medium text-zinc-200"
-                    >
-                      {key}
-                    </kbd>
-                  ))}{" "}
-                  {isAiMode ? "to ask" : "to speak"}
-                </>
+                separateVoiceShortcut ? (
+                  <>
+                    <kbd className="rounded-md border border-white/10 bg-white/[0.045] px-1.5 py-0.5 font-sans text-[11px] font-medium text-zinc-200">
+                      Option
+                    </kbd>{" "}
+                    to dictate.{" "}
+                    <kbd className="rounded-md border border-white/10 bg-white/[0.045] px-1.5 py-0.5 font-sans text-[11px] font-medium text-zinc-200">
+                      Option
+                    </kbd>{" "}+{" "}
+                    <kbd className="rounded-md border border-white/10 bg-white/[0.045] px-1.5 py-0.5 font-sans text-[11px] font-medium text-zinc-200">
+                      Space
+                    </kbd>{" "}
+                    for Voice Agent
+                  </>
+                ) : (
+                  <>
+                    Hold{" "}
+                    {hotkeyLabels(hotkey).map((key) => (
+                      <kbd
+                        key={key}
+                        className="rounded-md border border-white/10 bg-white/[0.045] px-1.5 py-0.5 font-sans text-[11px] font-medium text-zinc-200"
+                      >
+                        {key}
+                      </kbd>
+                    ))}{" "}
+                    {isAiMode ? "to ask" : "to speak"}
+                  </>
+                )
               ) : (
                 "Click the bars to record"
               )}
@@ -528,10 +558,27 @@ export function Dashboard() {
           </button>
           <button
             type="button"
-            onClick={() => navigate(polishInstalled ? "modes" : "speech-models")}
+            onClick={() => navigate(isAiMode ? "llms" : polishInstalled ? "modes" : "speech-models")}
             className="rounded-md px-2 py-1 transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            {polishInstalled ? (
+            {isAiMode ? (
+              <>
+                {activeModeId === VOICE_AGENT_MODE_ID ? "Voice Agent" : "Ask AI"}{" "}
+                <span className={llmEnabled ? "text-[#0A84FF]" : undefined}>
+                  {llmEnabled ? "LLM on" : "LLM off"}
+                </span>
+                {llmEnabled && (
+                  <span className="ml-1.5 font-medium text-zinc-100">
+                    ·{" "}
+                    {!llmStatus
+                      ? "Checking provider…"
+                      : llmStatus.is_available
+                        ? `${llmStatus.model_name ?? llmStatus.display_name} ready`
+                        : `${llmStatus.display_name} unavailable`}
+                  </span>
+                )}
+              </>
+            ) : polishInstalled ? (
               <>
                 Polish{" "}
                 <span className={polishActive ? "text-[#0A84FF]" : undefined}>

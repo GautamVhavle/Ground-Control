@@ -119,6 +119,7 @@ describe("Sidebar", () => {
   it("renders only the focused primary navigation links", () => {
     render(<Sidebar />);
     expect(screen.getByRole("button", { name: /dashboard/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Voice Agent" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /models/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /transformations/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /history/i })).toBeInTheDocument();

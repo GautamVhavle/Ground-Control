@@ -23,6 +23,10 @@ vi.mock("@/services/http", async (importOriginal) => {
     fetchAudioOutputDevices: vi.fn(),
     setActiveLLMMode: vi.fn(),
     resetConversation: vi.fn(),
+    fetchConversation: vi.fn(),
+    askAgent: vi.fn(),
+    stopAgent: vi.fn(),
+    replayAgent: vi.fn(),
     previewVoice: vi.fn(),
     startVoiceEngine: vi.fn(),
   };
@@ -39,6 +43,11 @@ const fetchAgentStatus = vi.mocked(http.fetchAgentStatus);
 const fetchVoices = vi.mocked(http.fetchVoices);
 const fetchAudioOutputDevices = vi.mocked(http.fetchAudioOutputDevices);
 const setActiveLLMMode = vi.mocked(http.setActiveLLMMode);
+const fetchConversation = vi.mocked(http.fetchConversation);
+const askAgent = vi.mocked(http.askAgent);
+const stopAgent = vi.mocked(http.stopAgent);
+const replayAgent = vi.mocked(http.replayAgent);
+const resetConversation = vi.mocked(http.resetConversation);
 
 function modesResponse(active: string): LLMModesListResponse {
   return {
@@ -49,9 +58,9 @@ function modesResponse(active: string): LLMModesListResponse {
 
 function llmStatus(enabled: boolean): LLMProviderStatusResponse {
   return {
-    provider_id: "ollama",
-    display_name: "Ollama",
-    is_local: true,
+    provider_id: "opencode_go",
+    display_name: "OpenCode Go",
+    is_local: false,
     model_id: null,
     model_name: null,
     is_available: enabled,
@@ -84,6 +93,11 @@ beforeEach(() => {
   fetchVoices.mockResolvedValue(VOICES_FIXTURE);
   fetchAudioOutputDevices.mockResolvedValue({ devices: [], default_device_id: null });
   setActiveLLMMode.mockResolvedValue(modesResponse("voice_agent"));
+  fetchConversation.mockResolvedValue({ conversation_id: "conv-1", turns: [], max_turns: 5 });
+  askAgent.mockResolvedValue({ turn_id: "turn-1" });
+  stopAgent.mockResolvedValue({ ok: true });
+  replayAgent.mockResolvedValue({ ok: true });
+  resetConversation.mockResolvedValue(undefined);
 });
 
 describe("Voice Agent page", () => {
@@ -95,20 +109,30 @@ describe("Voice Agent page", () => {
 
   it("activates the voice agent", async () => {
     renderWithProviders(<VoiceAgent />);
-    fireEvent.click(await screen.findByRole("button", { name: "Activate" }));
+    const activate = await screen.findByRole("button", { name: "Activate" });
+    await waitFor(() => expect(activate).toBeEnabled());
+    fireEvent.click(activate);
     await waitFor(() =>
       expect(setActiveLLMMode).toHaveBeenCalledWith("voice_agent", "http://backend.test"),
     );
   });
 
-  it("shows active state and a button back to default dictation", async () => {
+  it("shows active state and lets the user turn Voice Agent off", async () => {
     fetchLLMModes.mockResolvedValue(modesResponse("voice_agent"));
     setActiveLLMMode.mockResolvedValue(modesResponse("default"));
     renderWithProviders(<VoiceAgent />);
     expect(await screen.findByText("Active")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Default dictation" }));
+    fireEvent.click(screen.getByRole("button", { name: "Turn off" }));
     await waitFor(() =>
       expect(setActiveLLMMode).toHaveBeenCalledWith("default", "http://backend.test"),
     );
+  });
+
+  it("shows the persistent conversation workspace beside the controls", async () => {
+    renderWithProviders(<VoiceAgent />);
+    expect(
+      await screen.findByRole("region", { name: "Voice Agent conversation" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled();
   });
 });

@@ -158,7 +158,7 @@ export interface LLMSettings {
 /** On-device Local Polish settings (`corrections` section). */
 export interface CorrectionSettings {
   enabled: boolean;
-  provider?: "auto" | "mlx" | "gguf" | "apple";
+  provider?: "auto" | "mlx" | "gguf" | "apple" | "cloud";
   model_id: string | null;
   temperature: number;
   max_tokens: number;
@@ -204,6 +204,7 @@ export interface AdvancedSettings {
 export interface HotkeySettings {
   record_combination: string | null;
   cancel_combination: string | null;
+  voice_agent_combination?: string | null;
 }
 
 /** In-app update check settings (`updates` section). */
@@ -496,7 +497,7 @@ export interface CorrectionStatusResponse {
   installed: boolean;
   ready: boolean;
   fallback_ready?: boolean;
-  state?: "ready" | "warming" | "fallback" | "unavailable" | "disabled";
+  state?: "ready" | "warming" | "fallback" | "standby" | "unavailable" | "disabled";
   size_bytes: number;
 }
 

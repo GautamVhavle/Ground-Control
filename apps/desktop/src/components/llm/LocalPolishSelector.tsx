@@ -1,7 +1,7 @@
 /** Local LLM engines used for private polish, moved into AI Providers. */
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle, Download, Sparkles, Trash2 } from "lucide-react";
+import { CheckCircle, Cloud, Download, Sparkles, Trash2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,12 +9,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
 import { summarizeModelDownloads } from "@/lib/modelDownloads";
+import { llmStatusRefetchInterval } from "@/lib/llmStatus";
 import {
   deleteModel,
   downloadModel,
   fetchAppleFoundationStatus,
   fetchCorrectionStatus,
   fetchDownloads,
+  fetchLLMStatus,
   fetchModels,
   patchSettings,
 } from "@/services/http";
@@ -53,6 +55,12 @@ export function LocalPolishSelector({ backendUrl }: LocalPolishSelectorProps): R
     queryFn: () => fetchDownloads(backendUrl),
     refetchInterval: 1_200,
   });
+  const { data: llmStatus } = useQuery({
+    queryKey: ["llm-status", backendUrl],
+    queryFn: () => fetchLLMStatus(backendUrl),
+    refetchInterval: (query) => llmStatusRefetchInterval(query.state.data),
+    refetchIntervalInBackground: true,
+  });
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ["models", backendUrl] });
@@ -62,7 +70,7 @@ export function LocalPolishSelector({ backendUrl }: LocalPolishSelectorProps): R
   };
 
   const chooseMutation = useMutation({
-    mutationFn: (selection: { provider: "apple" | "mlx"; modelId?: string }) =>
+    mutationFn: (selection: { provider: "apple" | "mlx" | "cloud"; modelId?: string }) =>
       patchSettings(
         {
           corrections: {
@@ -74,12 +82,22 @@ export function LocalPolishSelector({ backendUrl }: LocalPolishSelectorProps): R
       ),
     onSuccess: (_data, selection) => {
       invalidate();
-      notify.success(
-        selection.provider === "apple" ? "Apple Foundation Models selected" : "Local polish model selected",
-        selection.provider === "apple"
-          ? "Ground Control is warming it on this Mac. Qwen stays ready as fallback."
-          : "Ground Control will use this engine for the next rewrite",
-      );
+      if (selection.provider === "apple") {
+        notify.success(
+          "Apple Foundation Models selected",
+          "Ground Control is warming it on this Mac.",
+        );
+      } else if (selection.provider === "cloud") {
+        notify.success(
+          "Cloud LLM selected for polish",
+          "Requests will use your configured AI Provider.",
+        );
+      } else {
+        notify.success(
+          "Local polish model selected",
+          "Ground Control will use this engine for the next rewrite",
+        );
+      }
     },
     onError: (error: Error) => notify.error("Could not select the polish engine", error.message),
   });
@@ -98,19 +116,59 @@ export function LocalPolishSelector({ backendUrl }: LocalPolishSelectorProps): R
 
   const correctionModels = models.filter((model) => model.engine === "correction");
   const appleInUse = status?.provider === "apple" && status.model_id === APPLE_ID;
+  const cloudInUse = status?.provider === "cloud";
+  const cloudReady = Boolean(
+    llmStatus?.llm_enabled && llmStatus.is_available && !llmStatus.is_local,
+  );
+  const cloudBadge = !llmStatus
+    ? "Checking provider"
+    : !llmStatus.llm_enabled
+      ? "Provider off"
+      : llmStatus.is_local
+        ? "Local provider"
+        : llmStatus.is_available
+          ? "Provider ready"
+          : "Provider not ready";
   const appleState = status?.state ?? (status?.ready ? "ready" : "warming");
 
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">Local Polish engines</CardTitle>
+        <CardTitle className="text-base">Polish engines</CardTitle>
         <p className="text-xs leading-5 text-muted-foreground">
-          Default cleanup and every tone transformation run on the selected on-device LLM. Qwen 1.5B is
-          recommended for reliable spoken corrections. Apple Foundation Models needs no download on eligible
-          Macs.
+          Default cleanup and tone transformations can run on this Mac or through your configured AI
+          Provider. Local models stay private and fast. Cloud models can produce stronger rewrites, with
+          network latency and provider costs.
         </p>
       </CardHeader>
       <CardContent className="divide-y divide-border px-4 py-0">
+        <div className="flex items-start gap-3 py-3.5">
+          <span className="settings-icon mt-0.5" data-tone={cloudInUse ? "accent" : undefined} aria-hidden>
+            <Cloud className="h-4 w-4" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm font-medium text-foreground">Cloud LLM</p>
+              <Badge variant={cloudReady ? "success" : "secondary"}>
+                {cloudBadge}
+              </Badge>
+              {cloudInUse && <Badge variant="default">In use</Badge>}
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Uses the AI Provider configured below for transcript cleanup and transformations.
+              Stronger on complex edits, with network latency and provider costs.
+            </p>
+          </div>
+          <Button
+            size="sm"
+            variant={cloudInUse ? "outline" : "default"}
+            disabled={cloudInUse || chooseMutation.isPending || !cloudReady}
+            onClick={() => chooseMutation.mutate({ provider: "cloud" })}
+          >
+            {cloudInUse ? "In use" : "Use cloud LLM"}
+          </Button>
+        </div>
+
         <div className="flex items-start gap-3 py-3.5">
           <span className="settings-icon mt-0.5" data-tone={appleInUse ? "accent" : undefined} aria-hidden>
             <Sparkles className="h-4 w-4" />
@@ -130,6 +188,9 @@ export function LocalPolishSelector({ backendUrl }: LocalPolishSelectorProps): R
               {appleInUse && appleState === "warming" && (
                 <Badge variant="outline">Warming up</Badge>
               )}
+              {appleInUse && appleState === "standby" && (
+                <Badge variant="outline">Ready for dictation</Badge>
+              )}
               {appleInUse && appleState === "fallback" && (
                 <Badge variant="secondary">Qwen fallback active</Badge>
               )}
@@ -141,6 +202,8 @@ export function LocalPolishSelector({ backendUrl }: LocalPolishSelectorProps): R
                     ? "Loaded and ready on this Mac. Apple Foundation Models will polish your next dictation locally."
                     : appleState === "fallback"
                       ? "Apple was too slow to stay on the fast path. Qwen is handling polish while Apple retries automatically."
+                      : appleState === "standby"
+                        ? "Selected for dictation. It loads automatically when you return to dictation."
                       : "Warming on this Mac. Qwen fallback handles dictation while Apple gets ready."
                   : "Uses Apple Intelligence through the official Foundation Models framework. No API key and no model download."
                 : "Update to macOS 26 on an Apple Intelligence capable Mac, then enable Apple Intelligence in Settings."}
@@ -159,7 +222,11 @@ export function LocalPolishSelector({ backendUrl }: LocalPolishSelectorProps): R
         </div>
 
         {correctionModels.map((model) => {
-          const inUse = status?.provider !== "apple" && status?.installed === true && status.model_id === model.id;
+          const inUse =
+            status?.provider !== "apple" &&
+            status?.provider !== "cloud" &&
+            status?.installed === true &&
+            status.model_id === model.id;
           const summary = summarizeModelDownloads(downloads, model.id, model.size_bytes);
           const downloading = summary.active || (downloadMutation.isPending && downloadMutation.variables === model.id);
           return (
@@ -173,8 +240,12 @@ export function LocalPolishSelector({ backendUrl }: LocalPolishSelectorProps): R
                   {model.is_default && <Badge variant="secondary">Recommended</Badge>}
                   {inUse && <Badge variant="default">In use</Badge>}
                   {inUse && (
-                    <Badge variant={status.ready ? "success" : "outline"}>
-                      {status.ready ? "Loaded and ready" : "Warming up"}
+                <Badge variant={status.ready ? "success" : "outline"}>
+                  {status.ready
+                    ? "Loaded and ready"
+                    : status.state === "standby"
+                      ? "Ready for dictation"
+                      : "Warming up"}
                     </Badge>
                   )}
                   {!model.is_installed && <Badge variant="outline">Not downloaded</Badge>}

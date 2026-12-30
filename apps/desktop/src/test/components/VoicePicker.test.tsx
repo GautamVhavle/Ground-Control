@@ -84,6 +84,18 @@ describe("VoicePicker", () => {
     expect(radio(/Heart/)).toHaveAttribute("tabindex", "-1");
   });
 
+  it("clips the preview hover state inside the selected voice row", () => {
+    renderPicker();
+    const row = radio(/Heart/).parentElement;
+    expect(row).toHaveClass("overflow-hidden", "rounded-lg", "pr-1");
+    expect(screen.getByRole("button", { name: "Preview Heart" })).toHaveClass(
+      "h-10",
+      "w-10",
+      "rounded-lg",
+      "hover:bg-white/[0.07]",
+    );
+  });
+
   it("uses the first visible voice as tab stop when the value is not listed", () => {
     renderPicker({ value: "zz_unknown" });
     expect(radio(/Heart/)).toHaveAttribute("tabindex", "0");

@@ -39,6 +39,7 @@ export function shortcutErrorMessage(payload: unknown): string {
 export function useDesktopEvents(settings: SettingsResponse | undefined) {
   const llmEnabled = settings?.llm.enabled;
   const record = settings?.hotkeys.record_combination;
+  const voiceAgent = settings?.hotkeys.voice_agent_combination ?? null;
   const cancel = settings?.hotkeys.cancel_combination;
   const backendUrl = useConnectionStore((s) => s.backendUrl);
   const connected = useConnectionStore((s) => s.status === "connected");
@@ -48,10 +49,10 @@ export function useDesktopEvents(settings: SettingsResponse | undefined) {
 
   useEffect(() => {
     if (!isTauri() || !isMacOS() || record === undefined) return;
-    void invoke("configure_hotkeys", { record, cancel }).catch((err: unknown) => {
+    void invoke("configure_hotkeys", { record, cancel, voiceAgent }).catch((err: unknown) => {
       notify.error("Could not register the shortcut", String(err));
     });
-  }, [record, cancel]);
+  }, [record, cancel, voiceAgent]);
 
   const handleEvent = useCallback(({ type, payload }: WebSocketMessage) => {
     if (type === "status_update") {

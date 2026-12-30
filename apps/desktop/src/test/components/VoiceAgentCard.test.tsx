@@ -53,10 +53,13 @@ function renderCard(overrides: Partial<VoiceAgentCardProps> = {}): VoiceAgentCar
     isActive: false,
     llmEnabled: true,
     activating: false,
+    deactivating: false,
     hotkeyLabel: "Ctrl+Space",
     onActivate: vi.fn(),
+    onDeactivate: vi.fn(),
     onOpenSettings: vi.fn(),
     onEnableLlm: vi.fn(),
+    onManageVoiceModel: vi.fn(),
     ...overrides,
   };
   renderWithProviders(<VoiceAgentCard {...props} />);
@@ -96,10 +99,13 @@ describe("VoiceAgentCard", () => {
         isActive={false}
         llmEnabled={false}
         activating={false}
+        deactivating={false}
         hotkeyLabel="Ctrl+Space"
         onActivate={vi.fn()}
+        onDeactivate={vi.fn()}
         onOpenSettings={vi.fn()}
         onEnableLlm={vi.fn()}
+        onManageVoiceModel={vi.fn()}
       />,
     );
     const text = container.textContent;
@@ -171,6 +177,25 @@ describe("VoiceAgentCard", () => {
     expect(screen.queryByText(/2\/5/)).not.toBeInTheDocument();
   });
 
+  it("blocks activation and preview when Kokoro is unavailable", async () => {
+    useVoiceAgentStore.setState({ engineState: "unavailable" });
+    const props = renderCard();
+    expect(screen.getByRole("button", { name: "Activate" })).toBeDisabled();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Preview voice" })).toBeDisabled(),
+    );
+    expect(
+      screen.getByText("Download Kokoro-82M in Models to enable spoken answers."),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Open Models" }));
+    expect(props.onManageVoiceModel).toHaveBeenCalledTimes(1);
+  });
+
+  it("blocks activation when the LLM is disabled", () => {
+    renderCard({ llmEnabled: false });
+    expect(screen.getByRole("button", { name: "Activate" })).toBeDisabled();
+  });
+
   it("calls onActivate when Activate is clicked", () => {
     const props = renderCard();
     fireEvent.click(screen.getByRole("button", { name: "Activate" }));
@@ -186,15 +211,22 @@ describe("VoiceAgentCard", () => {
     expect(props.onActivate).not.toHaveBeenCalled();
   });
 
-  it("shows a single full-width status pill instead of the button when active", () => {
-    renderCard({ isActive: true });
+  it("shows the active status and an explicit turn off button", () => {
+    const props = renderCard({ isActive: true });
     expect(screen.getByRole("status")).toHaveTextContent("Active");
     expect(screen.queryByRole("button", { name: "Activate" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Turn off" }));
+    expect(props.onDeactivate).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a spinner while Voice Agent is turning off", () => {
+    renderCard({ isActive: true, deactivating: true });
+    expect(screen.getByRole("button", { name: "Turn off" })).toBeDisabled();
   });
 
   it("keeps every control the same compact height (h-10)", () => {
     renderCard();
-    for (const name of ["Activate", "Settings", "Preview voice", "New conversation"]) {
+    for (const name of ["Activate", "Settings", "Preview voice"]) {
       expect(screen.getByRole("button", { name })).toHaveClass("h-10");
     }
   });
@@ -240,6 +272,23 @@ describe("VoiceAgentCard", () => {
     expect(startVoiceEngine).toHaveBeenCalledWith("http://127.0.0.1:8741");
   });
 
+  it("reports a missing Kokoro model without retrying startup", async () => {
+    previewVoice.mockRejectedValue(
+      new HttpError(412, "Precondition Failed", "Kokoro-82M is not installed"),
+    );
+    renderCard();
+    const button = screen.getByRole("button", { name: "Preview voice" });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    await waitFor(() =>
+      expect(notifyMock.error).toHaveBeenCalledWith(
+        "Voice model not installed",
+        "Kokoro-82M is not installed",
+      ),
+    );
+    expect(startVoiceEngine).not.toHaveBeenCalled();
+  });
+
   it("reports when the voice engine cannot be started after a 409", async () => {
     previewVoice.mockRejectedValue(new HttpError(409, "Conflict", "loading"));
     startVoiceEngine.mockRejectedValue(new Error("engine broke"));
@@ -277,25 +326,9 @@ describe("VoiceAgentCard", () => {
     expect(screen.getByRole("button", { name: "Preview voice" })).toBeDisabled();
   });
 
-  it("starts a new conversation", async () => {
+  it("keeps conversation reset inside the conversation workspace", () => {
     renderCard();
-    fireEvent.click(screen.getByRole("button", { name: "New conversation" }));
-    await waitFor(() =>
-      expect(notifyMock.success).toHaveBeenCalledWith("New conversation started", expect.any(String)),
-    );
-    expect(resetConversation).toHaveBeenCalledWith("http://127.0.0.1:8741");
-  });
-
-  it("reports a failed conversation reset", async () => {
-    resetConversation.mockRejectedValue("nope");
-    renderCard();
-    fireEvent.click(screen.getByRole("button", { name: "New conversation" }));
-    await waitFor(() =>
-      expect(notifyMock.error).toHaveBeenCalledWith(
-        "Couldn't start a new conversation",
-        "Something unexpected happened.",
-      ),
-    );
+    expect(screen.queryByRole("button", { name: "New conversation" })).not.toBeInTheDocument();
   });
 
   it("shows the LLM callout and chip when the LLM is off", () => {
@@ -319,10 +352,13 @@ describe("VoiceAgentCard", () => {
         isActive
         llmEnabled
         activating={false}
+        deactivating={false}
         hotkeyLabel="F9"
         onActivate={vi.fn()}
+        onDeactivate={vi.fn()}
         onOpenSettings={vi.fn()}
         onEnableLlm={vi.fn()}
+        onManageVoiceModel={vi.fn()}
       />,
     );
     expect(container.querySelector("[data-phase]")).toHaveAttribute("data-phase", "speaking");
@@ -335,10 +371,13 @@ describe("VoiceAgentCard", () => {
         isActive={false}
         llmEnabled
         activating={false}
+        deactivating={false}
         hotkeyLabel="F9"
         onActivate={vi.fn()}
+        onDeactivate={vi.fn()}
         onOpenSettings={vi.fn()}
         onEnableLlm={vi.fn()}
+        onManageVoiceModel={vi.fn()}
       />,
     );
     expect(screen.getByRole("heading", { name: "Ground Control Voice Agent" })).toBeInTheDocument();

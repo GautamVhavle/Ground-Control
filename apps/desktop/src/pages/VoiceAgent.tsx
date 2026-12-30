@@ -1,22 +1,28 @@
 /** Voice Agent - dedicated spoken assistant page, separate from dictation modes. */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
 
 import { VoiceAgentCard } from "@/components/voice-agent/VoiceAgentCard";
+import { VoiceAgentConversation } from "@/components/voice-agent/VoiceAgentConversation";
 import { VoiceAgentSettingsDialog } from "@/components/voice-agent/VoiceAgentSettingsDialog";
 import { LocalLlmConfirmDialog } from "@/components/llm/LocalLlmConfirmDialog";
-import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PageShell } from "@/components/layout/PageShell";
-import { fetchLLMModes, fetchLLMStatus, fetchSettings, setActiveLLMMode } from "@/services/http";
+import {
+  fetchAgentStatus,
+  fetchLLMModes,
+  fetchLLMStatus,
+  fetchSettings,
+  setActiveLLMMode,
+} from "@/services/http";
 import { useConnectionStore } from "@/stores/connection";
 import { useNavigationStore } from "@/stores/navigation";
 import { notify } from "@/stores/notifications";
-import { VOICE_AGENT_MODE_ID } from "@/stores/voiceAgent";
-import { isMacOS } from "@/lib/platform";
+import { VOICE_AGENT_MODE_ID, useVoiceAgentStore } from "@/stores/voiceAgent";
+import { formatHotkeyLabel, isMacOS } from "@/lib/platform";
 import { isLocalBackendProvider } from "@/constants/providerPresets";
+import { llmStatusRefetchInterval } from "@/lib/llmStatus";
 
 /** Dedicated Voice Agent page. */
 export function VoiceAgent(): React.JSX.Element {
@@ -25,6 +31,7 @@ export function VoiceAgent(): React.JSX.Element {
   const queryClient = useQueryClient();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmLocalOpen, setConfirmLocalOpen] = useState(false);
+  const applyAgentStatus = useVoiceAgentStore((s) => s.applyStatus);
 
   const { data: modesData } = useQuery({
     queryKey: ["llm-modes", backendUrl],
@@ -33,17 +40,30 @@ export function VoiceAgent(): React.JSX.Element {
   const { data: llmStatus } = useQuery({
     queryKey: ["llm-status", backendUrl],
     queryFn: () => fetchLLMStatus(backendUrl),
+    refetchInterval: (query) => llmStatusRefetchInterval(query.state.data),
+    refetchIntervalInBackground: true,
   });
   const { data: settings } = useQuery({
     queryKey: ["settings", backendUrl],
     queryFn: () => fetchSettings(backendUrl),
   });
+  const { data: agentStatus } = useQuery({
+    queryKey: ["agent-status", backendUrl],
+    queryFn: () => fetchAgentStatus(backendUrl),
+  });
+
+  useEffect(() => {
+    if (agentStatus) applyAgentStatus(agentStatus);
+  }, [agentStatus, applyAgentStatus]);
 
   const activeModeId = modesData?.active_mode_id ?? "default";
   const isActive = activeModeId === VOICE_AGENT_MODE_ID;
   const llmEnabled = llmStatus?.llm_enabled ?? settings?.llm.enabled ?? false;
   const hotkey = settings?.hotkeys.record_combination ?? (isMacOS() ? "alt" : "ctrl+space");
-  const usesLocalModel = llmStatus?.is_local === true || isLocalBackendProvider(settings?.llm.provider);
+  const voiceHotkey = settings?.hotkeys.voice_agent_combination ?? hotkey;
+  const usesLocalModel = llmStatus
+    ? llmStatus.is_local
+    : isLocalBackendProvider(settings?.llm.provider);
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ["llm-modes"] });
@@ -52,7 +72,8 @@ export function VoiceAgent(): React.JSX.Element {
 
   const activate = useMutation({
     mutationFn: () => setActiveLLMMode(VOICE_AGENT_MODE_ID, backendUrl),
-    onSuccess: () => {
+    onSuccess: (data) => {
+      queryClient.setQueryData(["llm-modes", backendUrl], data);
       notify.success("Voice Agent is active", "Hold your shortcut and ask out loud.");
       invalidate();
     },
@@ -61,7 +82,8 @@ export function VoiceAgent(): React.JSX.Element {
 
   const backToDictation = useMutation({
     mutationFn: () => setActiveLLMMode("default", backendUrl),
-    onSuccess: () => {
+    onSuccess: (data) => {
+      queryClient.setQueryData(["llm-modes", backendUrl], data);
       notify.success("Dictation is active again");
       invalidate();
     },
@@ -73,30 +95,25 @@ export function VoiceAgent(): React.JSX.Element {
       <PageHeader
         title="Voice Agent"
         description="Spoken answers, using your clipboard as context."
-        actions={
-          isActive ? (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => backToDictation.mutate()}
-            disabled={backToDictation.isPending}
-            className="h-8 shrink-0 rounded-lg"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Default dictation
-          </Button>
-          ) : undefined
-        }
       />
 
       <VoiceAgentCard
         isActive={isActive}
         llmEnabled={llmEnabled}
         activating={activate.isPending}
-        hotkeyLabel={hotkey}
+        deactivating={backToDictation.isPending}
+        hotkeyLabel={voiceHotkey}
         onActivate={() => (usesLocalModel ? setConfirmLocalOpen(true) : activate.mutate())}
+        onDeactivate={() => backToDictation.mutate()}
         onOpenSettings={() => setSettingsOpen(true)}
         onEnableLlm={() => navigate("llms")}
+        onManageVoiceModel={() => navigate("speech-models")}
+      />
+
+      <VoiceAgentConversation
+        voiceHotkeyLabel={
+          voiceHotkey ? formatHotkeyLabel(voiceHotkey) : "your shortcut"
+        }
       />
 
       <VoiceAgentSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
