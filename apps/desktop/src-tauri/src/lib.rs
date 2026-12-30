@@ -221,6 +221,7 @@ fn floating_collection_behavior() -> objc2_app_kit::NSWindowCollectionBehavior {
     use objc2_app_kit::NSWindowCollectionBehavior as Behavior;
 
     Behavior::CanJoinAllSpaces
+        | Behavior::CanJoinAllApplications
         | Behavior::FullScreenAuxiliary
         | Behavior::Stationary
         | Behavior::IgnoresCycle
@@ -236,6 +237,23 @@ fn configure_floating_window(window: &tauri::WebviewWindow) -> tauri::Result<()>
     native.setCollectionBehavior(floating_collection_behavior());
     native.setLevel(NSFloatingWindowLevel);
     Ok(())
+}
+
+/// Allow the floating overlay to join another app's native full-screen Space.
+///
+/// macOS only permits that for menu-bar utility processes. Keeping the process in the
+/// accessory activation policy removes the Dock icon while preserving all windows,
+/// global hotkeys, and the menu-bar item.
+#[cfg(target_os = "macos")]
+fn configure_overlay_application_policy() -> bool {
+    use objc2::MainThreadMarker;
+    use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
+
+    let Some(main_thread) = MainThreadMarker::new() else {
+        return false;
+    };
+    NSApplication::sharedApplication(main_thread)
+        .setActivationPolicy(NSApplicationActivationPolicy::Accessory)
 }
 
 #[tauri::command]
@@ -968,6 +986,10 @@ pub fn run() {
             }
             setup_tray(&app_handle)?;
             #[cfg(target_os = "macos")]
+            if !configure_overlay_application_policy() {
+                eprintln!("Could not enable the macOS overlay utility policy");
+            }
+            #[cfg(target_os = "macos")]
             if let Some(overlay) = app.get_webview_window("overlay") {
                 if let Err(error) = configure_floating_window(&overlay) {
                     eprintln!("Could not configure full-screen overlay behavior: {error}");
@@ -1134,6 +1156,7 @@ mod tests {
 
         let behavior = floating_collection_behavior();
         assert!(behavior.contains(Behavior::CanJoinAllSpaces));
+        assert!(behavior.contains(Behavior::CanJoinAllApplications));
         assert!(behavior.contains(Behavior::FullScreenAuxiliary));
         assert!(behavior.contains(Behavior::Stationary));
         assert!(behavior.contains(Behavior::IgnoresCycle));

@@ -30,6 +30,7 @@ interface OverlayIndicatorProps {
 /** Small transparent pill that becomes a live five-bar voice equalizer while dictating. */
 export function OverlayIndicator({ client }: OverlayIndicatorProps): React.JSX.Element {
   const [state, setState] = useState<OverlayState>("idle");
+  const [hovered, setHovered] = useState(false);
   const [connected, setConnected] = useState(false);
   const [userActive, setUserActive] = useState(true);
   const [level, setLevel] = useState(0);
@@ -365,11 +366,13 @@ export function OverlayIndicator({ client }: OverlayIndicatorProps): React.JSX.E
     }
   }
 
+  const visualState: VoiceBarsMode = state === "idle" && hovered ? "hover" : state;
+
   return (
     <div className="overlay-stage">
       <div
         className="overlay-voice-pill"
-        data-state={state}
+        data-state={visualState}
         title={stateTooltip(state, connected)}
         style={{ opacity: state !== "idle" || userActive ? 1 : 0.4 }}
         onPointerDown={handlePointerDown}
@@ -378,10 +381,14 @@ export function OverlayIndicator({ client }: OverlayIndicatorProps): React.JSX.E
         onPointerCancel={() => {
           dragRef.current = null;
         }}
-        onMouseEnter={resetInactivityTimer}
+        onMouseEnter={() => {
+          setHovered(true);
+          resetInactivityTimer();
+        }}
+        onMouseLeave={() => setHovered(false)}
         onContextMenu={(event) => void handleContextMenu(event)}
       >
-        <VoiceBars mode={state} level={level} size={40} />
+        <VoiceBars mode={visualState} level={level} size={40} />
       </div>
     </div>
   );
@@ -391,6 +398,7 @@ function stateTooltip(state: OverlayState, connected: boolean): string {
   if (!connected) return "Ground Control - Connecting…";
   switch (state) {
     case "idle":
+    case "hover":
       return "Ground Control - Ready";
     case "recording":
       return "Ground Control - Listening…";
