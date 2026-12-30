@@ -77,7 +77,8 @@ jobs:
           set -euo pipefail
           version=$(/usr/bin/python3 -c 'import json; print(json.load(open("apps/desktop/src-tauri/tauri.conf.json"))["version"])')
           dir="apps/desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/macos"
-          dmg="$dir/GROUNDCONTROL_${version}_aarch64.dmg"
+          dmg_dir="apps/desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg"
+          dmg="$dmg_dir/GROUNDCONTROL_${version}_aarch64.dmg"
           archive="$dir/GROUNDCONTROL_${version}_aarch64.app.tar.gz"
           signature="$archive.sig"
           manifest="$dir/latest.json"
@@ -87,13 +88,14 @@ jobs:
           test -s "$manifest"
           /usr/bin/python3 scripts/macos/build-update-manifest.py --validate "$manifest"
           shasum -a 256 "$dmg" "$archive" "$manifest"
-          printf 'version=%s\ndir=%s\n' "$version" "$dir" >> "$GITHUB_OUTPUT"
+          printf 'version=%s\ndir=%s\ndmg=%s\n' "$version" "$dir" "$dmg" >> "$GITHUB_OUTPUT"
         id: artifacts
 
       - name: Publish GitHub Release
         env:
           VERSION: ${{ steps.artifacts.outputs.version }}
           ARTIFACT_DIR: ${{ steps.artifacts.outputs.dir }}
+          DMG_PATH: ${{ steps.artifacts.outputs.dmg }}
         run: |
           set -euo pipefail
           gh release create "$GITHUB_REF_NAME" \
@@ -101,7 +103,7 @@ jobs:
             --title "Ground Control v${VERSION}" \
             --notes-file "$ARTIFACT_DIR/release-notes.md" \
             --latest \
-            "$ARTIFACT_DIR/GROUNDCONTROL_${VERSION}_aarch64.dmg" \
+            "$DMG_PATH" \
             "$ARTIFACT_DIR/GROUNDCONTROL_${VERSION}_aarch64.app.tar.gz" \
             "$ARTIFACT_DIR/GROUNDCONTROL_${VERSION}_aarch64.app.tar.gz.sig" \
             "$ARTIFACT_DIR/latest.json"

@@ -2676,8 +2676,8 @@
     "semantic_hash": ""
   },
   "scripts/macos/build-app.sh": {
-    "mtime": 1798612700.6581075,
-    "seen": 1798612731.83742,
+    "mtime": 1798612863.610041,
+    "seen": 1798614507.0848892,
     "ast_hash": "90da061ea908bcf9c4d6f8be88881b9f",
     "semantic_hash": ""
   },
@@ -5508,9 +5508,9 @@
     "semantic_hash": ""
   },
   ".github/workflows/release.yml": {
-    "mtime": 1798611642.03694,
-    "seen": 1798612731.836976,
-    "ast_hash": "944a2afd11cb6bdc825049ad74f562a7",
+    "mtime": 1798614361.713549,
+    "seen": 1798614507.0844018,
+    "ast_hash": "a7d8514d9087dc508bed0f2492053ed8",
     "semantic_hash": ""
   },
   "apps/desktop/native/apple-polish/Package.swift": {
@@ -5652,9 +5652,9 @@
     "semantic_hash": ""
   },
   "scripts/macos/release-update.sh": {
-    "mtime": 1798597484.511871,
-    "seen": 1798597910.629857,
-    "ast_hash": "f9d89e6938a562075616b980933e4fd9",
+    "mtime": 1798614361.7123258,
+    "seen": 1798614507.084907,
+    "ast_hash": "eaec5b14031b4d775d178364b2b8e169",
     "semantic_hash": ""
   },
   "apps/desktop/src-tauri/apple-polish/README.md": {

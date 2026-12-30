@@ -28,7 +28,8 @@ if [[ "$SKIP_BUILD" -eq 0 ]]; then
 fi
 
 ARTIFACT_DIR="$TAURI_DIR/target/$TARGET_TRIPLE/release/bundle/macos"
-DMG="$ARTIFACT_DIR/GROUNDCONTROL_${APP_VERSION}_aarch64.dmg"
+DMG_DIR="$TAURI_DIR/target/$TARGET_TRIPLE/release/bundle/dmg"
+DMG="$DMG_DIR/GROUNDCONTROL_${APP_VERSION}_aarch64.dmg"
 ARCHIVE="$ARTIFACT_DIR/GROUNDCONTROL_${APP_VERSION}_aarch64.app.tar.gz"
 SIGNATURE="$ARCHIVE.sig"
 MANIFEST="$ARTIFACT_DIR/latest.json"
