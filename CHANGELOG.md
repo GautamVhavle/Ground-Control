@@ -6,6 +6,16 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [1.3.3] - 2026-12-30
+
+### Fixed
+
+- **Temporal self-corrections now reach the intended final wording.** Added clear temporal repair examples to the model prompt for changes in both directions, including “tomorrow, sorry, day after tomorrow” and “day after tomorrow, sorry, tomorrow”.
+- **Valid short corrections are no longer rejected.** When the raw transcript contains a spoken correction, the Default validator now allows the model to delete the abandoned clauses and return a concise final sentence. It still rejects empty or heavily truncated replies.
+- **Regression coverage for both reported transcripts.** Added tests for the installed transcript that was wrongly rejected and for the related transcript where the model had selected the abandoned date. The real Qwen2.5 1.5B model now returns the expected sentence for both.
+
+---
+
 ## [1.3.2] - 2026-12-30
 
 ### Fixed
@@ -307,7 +317,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [0.1.0] - 2026-07-04
 
-[Unreleased]: https://github.com/GautamVhavle/Ground-Control/compare/v1.3.2...HEAD
+[Unreleased]: https://github.com/GautamVhavle/Ground-Control/compare/v1.3.3...HEAD
+[1.3.3]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.3.3
 [1.3.2]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.3.2
 [1.3.1]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.3.1
 [1.3.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.3.0
