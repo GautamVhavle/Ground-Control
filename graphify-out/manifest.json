@@ -648,9 +648,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src-tauri/src/lib.rs": {
-    "mtime": 1798607332.7534592,
-    "seen": 1798607455.898936,
-    "ast_hash": "bfe442f1cfa9be46498a7d9052b93389",
+    "mtime": 1798607745.8353498,
+    "seen": 1798607841.52601,
+    "ast_hash": "9cb0353b2b850a856ebe8564beb2a624",
     "semantic_hash": ""
   },
   "apps/desktop/src-tauri/src/main.rs": {

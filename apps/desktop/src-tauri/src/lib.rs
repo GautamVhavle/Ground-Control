@@ -259,17 +259,15 @@ fn configure_overlay_application_policy() -> bool {
 fn point_inside_overlay(
     cursor_x: f64,
     cursor_y: f64,
-    origin_x: i32,
-    origin_y: i32,
-    width: u32,
-    height: u32,
+    origin_x: f64,
+    origin_y: f64,
+    width: f64,
+    height: f64,
 ) -> bool {
-    let left = f64::from(origin_x);
-    let top = f64::from(origin_y);
-    cursor_x >= left
-        && cursor_x < left + f64::from(width)
-        && cursor_y >= top
-        && cursor_y < top + f64::from(height)
+    cursor_x >= origin_x
+        && cursor_x < origin_x + width
+        && cursor_y >= origin_y
+        && cursor_y < origin_y + height
 }
 
 /// Hit-test the pointer against this window using native screen coordinates.
@@ -278,17 +276,39 @@ fn point_inside_overlay(
 /// Sampling the native pointer gives the overlay the same feedback above other applications.
 #[tauri::command]
 fn overlay_cursor_inside(window: tauri::WebviewWindow) -> Result<bool, String> {
-    let cursor = window.cursor_position().map_err(|e| e.to_string())?;
-    let origin = window.outer_position().map_err(|e| e.to_string())?;
-    let size = window.outer_size().map_err(|e| e.to_string())?;
-    Ok(point_inside_overlay(
-        cursor.x,
-        cursor.y,
-        origin.x,
-        origin.y,
-        size.width,
-        size.height,
-    ))
+    #[cfg(target_os = "macos")]
+    {
+        use objc2_app_kit::{NSEvent, NSWindow};
+
+        let pointer = window.ns_window().map_err(|e| e.to_string())?;
+        // SAFETY: Tauri returns the live NSWindow owned by this WebviewWindow.
+        let native: &NSWindow = unsafe { &*pointer.cast::<NSWindow>() };
+        let frame = native.frame();
+        let cursor = NSEvent::mouseLocation();
+        return Ok(point_inside_overlay(
+            cursor.x,
+            cursor.y,
+            frame.origin.x,
+            frame.origin.y,
+            frame.size.width,
+            frame.size.height,
+        ));
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    {
+        let cursor = window.cursor_position().map_err(|e| e.to_string())?;
+        let origin = window.outer_position().map_err(|e| e.to_string())?;
+        let size = window.outer_size().map_err(|e| e.to_string())?;
+        Ok(point_inside_overlay(
+            cursor.x,
+            cursor.y,
+            f64::from(origin.x),
+            f64::from(origin.y),
+            f64::from(size.width),
+            f64::from(size.height),
+        ))
+    }
 }
 
 #[tauri::command]
@@ -1200,10 +1220,10 @@ mod tests {
 
     #[test]
     fn overlay_hit_test_uses_half_open_bounds() {
-        assert!(point_inside_overlay(40.0, 40.0, 40, 40, 60, 44));
-        assert!(point_inside_overlay(99.5, 83.5, 40, 40, 60, 44));
-        assert!(!point_inside_overlay(100.0, 62.0, 40, 40, 60, 44));
-        assert!(!point_inside_overlay(70.0, 84.0, 40, 40, 60, 44));
-        assert!(!point_inside_overlay(39.5, 62.0, 40, 40, 60, 44));
+        assert!(point_inside_overlay(40.0, 40.0, 40.0, 40.0, 60.0, 44.0));
+        assert!(point_inside_overlay(99.5, 83.5, 40.0, 40.0, 60.0, 44.0));
+        assert!(!point_inside_overlay(100.0, 62.0, 40.0, 40.0, 60.0, 44.0));
+        assert!(!point_inside_overlay(70.0, 84.0, 40.0, 40.0, 60.0, 44.0));
+        assert!(!point_inside_overlay(39.5, 62.0, 40.0, 40.0, 60.0, 44.0));
     }
 }
