@@ -16,7 +16,7 @@ if ! command -v uv >/dev/null 2>&1; then
 fi
 
 if [[ ! -x "$PYTHON" ]]; then
-  uv venv --python 3.12 "$VENV_DIR"
+  uv venv --python 3.12 --managed-python "$VENV_DIR"
 fi
 
 uv pip install --python "$PYTHON" \

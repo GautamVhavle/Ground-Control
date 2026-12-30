@@ -59,6 +59,9 @@ BUILT_BIN="$DIST_DIR/ground-control-backend"
 BUILT_INTERNAL="$DIST_DIR/_internal"
 [[ -f "$BUILT_BIN" ]] || fail "PyInstaller did not produce $BUILT_BIN"
 [[ -d "$BUILT_INTERNAL" ]] || fail "PyInstaller did not produce $BUILT_INTERNAL"
+if ! find "$BUILT_INTERNAL" -maxdepth 1 -name 'libpython*.dylib' | grep -q .; then
+  fail "PyInstaller output is missing libpython in _internal. Rebuild .venv with uv-managed Python 3.12: uv venv --clear .venv --python 3.12 --managed-python"
+fi
 
 if [[ "$SKIP_SMOKE" -eq 0 ]]; then
   log_step "Smoke-testing the frozen sidecar (health, system info, permissions)"

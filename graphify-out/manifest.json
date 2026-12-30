@@ -648,8 +648,8 @@
     "semantic_hash": ""
   },
   "apps/desktop/src-tauri/src/lib.rs": {
-    "mtime": 1798609202.6770144,
-    "seen": 1798609219.210784,
+    "mtime": 1798609669.032868,
+    "seen": 1798611061.1493208,
     "ast_hash": "9cb0353b2b850a856ebe8564beb2a624",
     "semantic_hash": ""
   },
@@ -810,8 +810,8 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/components/overlay/OverlayIndicator.tsx": {
-    "mtime": 1798609202.6776943,
-    "seen": 1798609219.210814,
+    "mtime": 1798609669.0335374,
+    "seen": 1798611061.14935,
     "ast_hash": "45aa86d7a32b0d64186a1862810ddec6",
     "semantic_hash": ""
   },
@@ -1266,8 +1266,8 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/styles/overlay.css": {
-    "mtime": 1798609202.6795294,
-    "seen": 1798609219.210882,
+    "mtime": 1798609669.0349758,
+    "seen": 1798611061.149417,
     "ast_hash": "205077f5393c769b8292e68e1f5a84e5",
     "semantic_hash": ""
   },
@@ -1290,8 +1290,8 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/test/components/OverlayIndicator.test.tsx": {
-    "mtime": 1798609202.6803582,
-    "seen": 1798609219.210886,
+    "mtime": 1798609669.0356255,
+    "seen": 1798611061.149421,
     "ast_hash": "36830046f844c567042c8f3bbfb77eae",
     "semantic_hash": ""
   },
@@ -2682,9 +2682,9 @@
     "semantic_hash": ""
   },
   "scripts/macos/build-sidecar.sh": {
-    "mtime": 1798562282.4167259,
-    "seen": 1798568876.042732,
-    "ast_hash": "d8cd959a80f6f5b3b81ecee4d93daf6a",
+    "mtime": 1798611010.3276591,
+    "seen": 1798611061.149747,
+    "ast_hash": "dd78469e49589864e12db35b5ba606d2",
     "semantic_hash": ""
   },
   "scripts/macos/build-workers.sh": {
@@ -2724,9 +2724,9 @@
     "semantic_hash": ""
   },
   "scripts/macos/setup-phonon-dev.sh": {
-    "mtime": 1798597484.5125232,
-    "seen": 1798597910.629858,
-    "ast_hash": "751b8a9b8fe245f2662b03f57cc6c9e5",
+    "mtime": 1798610975.2918725,
+    "seen": 1798611061.149757,
+    "ast_hash": "9040c217a8036475131417b8ca231ff2",
     "semantic_hash": ""
   },
   "scripts/make-speech-fixture.ps1": {
@@ -5508,9 +5508,9 @@
     "semantic_hash": ""
   },
   ".github/workflows/release.yml": {
-    "mtime": 1798598999.1866624,
-    "seen": 1798600789.1819038,
-    "ast_hash": "efd587a8851b9675175a8413de0272b6",
+    "mtime": 1798610975.2916896,
+    "seen": 1798611061.149305,
+    "ast_hash": "944a2afd11cb6bdc825049ad74f562a7",
     "semantic_hash": ""
   },
   "apps/desktop/native/apple-polish/Package.swift": {
