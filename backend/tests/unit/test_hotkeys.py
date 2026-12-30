@@ -429,7 +429,9 @@ class TestPynputHotkeyWorker:
         elapsed = time.perf_counter() - t0
 
         try:
-            assert elapsed < 0.01
+            # The callback is gated for five seconds. Allow generous scheduler jitter on
+            # shared CI runners while still proving the dispatch call is non-blocking.
+            assert elapsed < 0.25
             assert started.wait(timeout=2)
         finally:
             gate.set()

@@ -5,6 +5,7 @@
 #   * Phonon worker (MLX/fermion on Apple Silicon) built from .venv-phonon, smoke-tested.
 #
 # Usage: scripts/macos/build-workers.sh [--voice-only|--phonon-only] [--clean] [--skip-smoke]
+# --skip-smoke is used by tagged releases so model weights are never fetched during packaging.
 set -euo pipefail
 # shellcheck source=scripts/macos/lib.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
@@ -46,14 +47,6 @@ import importlib
 for mod in ("kokoro_onnx", "espeakng_loader", "phonemizer", "onnxruntime", "sounddevice", "PyInstaller"):
     importlib.import_module(mod)
 PY
-
-  local model_dir="$BUNDLED/kokoro-82m"
-  if [[ ! -f "$model_dir/model_q8f16.onnx" || ! -f "$model_dir/voices-v1.0.bin" ]]; then
-    bash "$MACOS_SCRIPT_DIR/fetch-kokoro-model.sh"
-  fi
-  local count
-  count="$(verify_sha256sums "$model_dir")"
-  log_ok "Kokoro-82M verified ($count files)"
 
   if [[ "$CLEAN" -eq 1 ]]; then
     rm -rf "$BACKEND_DIR/build/ground-control-voice-worker" "$BACKEND_DIR/dist/ground-control-voice-worker"
@@ -111,6 +104,13 @@ PY
   log_ok "Licence texts staged"
 
   if [[ "$SKIP_SMOKE" -eq 0 ]]; then
+    local model_dir="$BUNDLED/kokoro-82m"
+    if [[ ! -f "$model_dir/model_q8f16.onnx" || ! -f "$model_dir/voices-v1.0.bin" ]]; then
+      bash "$MACOS_SCRIPT_DIR/fetch-kokoro-model.sh"
+    fi
+    local count
+    count="$(verify_sha256sums "$model_dir")"
+    log_ok "Kokoro-82M verified ($count files)"
     log_step "Smoke-testing the frozen Voice worker"
     local err_log="$BACKEND_DIR/build/ground-control-voice-worker-smoke.err.log"
     set +e
@@ -228,14 +228,6 @@ for mod in ("mlx", "mlx_audio", "mlx_lm", "soundfile", "scipy"):
     importlib.import_module(mod)
 PY
 
-  local model_dir="$BUNDLED/phonon-2"
-  if [[ ! -f "$model_dir/model.fermion" ]]; then
-    bash "$MACOS_SCRIPT_DIR/fetch-phonon-model.sh"
-  fi
-  local count
-  count="$(verify_sha256sums "$model_dir")"
-  log_ok "Phonon smoke model verified ($count files)"
-
   if [[ "$CLEAN" -eq 1 ]]; then
     rm -rf "$BACKEND_DIR/build/ground-control-phonon-worker" "$BACKEND_DIR/dist/ground-control-phonon-worker"
   fi
@@ -256,6 +248,13 @@ PY
   log_ok "Phonon worker built ($(folder_size_mb "$dist_dir") MB)"
 
   if [[ "$SKIP_SMOKE" -eq 0 ]]; then
+    local model_dir="$BUNDLED/phonon-2"
+    if [[ ! -f "$model_dir/model.fermion" ]]; then
+      bash "$MACOS_SCRIPT_DIR/fetch-phonon-model.sh"
+    fi
+    local count
+    count="$(verify_sha256sums "$model_dir")"
+    log_ok "Phonon smoke model verified ($count files)"
     log_step "Smoke-testing the frozen Phonon worker"
     local fixture_wav="$BACKEND_DIR/tests/fixtures/audio/en_dictation_5s.wav"
     require_file "$fixture_wav"

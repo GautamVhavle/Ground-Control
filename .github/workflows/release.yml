@@ -58,7 +58,7 @@ jobs:
         run: bash scripts/macos/setup-phonon-dev.sh
 
       - name: Build frozen workers
-        run: bash scripts/macos/build-workers.sh --clean
+        run: bash scripts/macos/build-workers.sh --clean --skip-smoke
 
       - name: Build frozen sidecar
         run: bash scripts/macos/build-sidecar.sh --clean
