@@ -250,6 +250,37 @@ describe("Dashboard - connected state", () => {
     expect(screen.getByRole("button", { name: /polish on/i })).toBeInTheDocument();
   });
 
+  it("confirms when the selected Apple polish engine is loaded", () => {
+    setupQueries({
+      correction: {
+        ...BASE_CORRECTION,
+        provider: "apple",
+        model_id: "apple-foundation-models",
+        model_name: "Apple Foundation Models",
+        ready: true,
+        state: "ready",
+      },
+    });
+    render(<Dashboard />);
+    expect(screen.getByRole("button", { name: /polish on.*apple ready/i })).toBeInTheDocument();
+  });
+
+  it("shows Qwen fallback readiness when Apple is slow", () => {
+    setupQueries({
+      correction: {
+        ...BASE_CORRECTION,
+        provider: "apple",
+        model_id: "apple-foundation-models",
+        model_name: "Apple Foundation Models",
+        ready: false,
+        fallback_ready: true,
+        state: "fallback",
+      },
+    });
+    render(<Dashboard />);
+    expect(screen.getByRole("button", { name: /qwen fallback ready/i })).toBeInTheDocument();
+  });
+
   it("shows Polish as off when Smart Corrections is disabled", () => {
     setupQueries({
       settings: { ...BASE_SETTINGS, corrections: { ...BASE_SETTINGS.corrections, enabled: false } },

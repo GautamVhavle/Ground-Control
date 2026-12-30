@@ -81,6 +81,19 @@ def test_persistent_helper_rewrites_text_and_ignores_default_model_work(tmp_path
         service.shutdown()
 
 
+def test_ready_probe_never_waits_for_warmup_lock(tmp_path: Path) -> None:
+    service = _apple.AppleFoundationCorrectionService(_fake_helper(tmp_path))
+    service._ready = True
+    process = type("Process", (), {"poll": lambda self: None})()
+    service._process = process  # type: ignore[assignment]
+    assert service._lock.acquire(blocking=False) is True
+    try:
+        # Status polling runs on the API event loop while warm-up holds this lock.
+        assert service.is_ready is True
+    finally:
+        service._lock.release()
+
+
 def test_non_macos_environment_reports_platform_mismatch(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

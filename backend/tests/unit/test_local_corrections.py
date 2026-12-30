@@ -144,6 +144,18 @@ class TestPromptAndSanitizer:
                 "Hey, can you remind me to call mom at seven?",
             ),
             (
+                "Hello. Um let's meet tomorrow.",
+                "Hello. Let's meet tomorrow.",
+            ),
+            (
+                "I, um, think this haa works ahh",
+                "I think this works.",
+            ),
+            (
+                "uhh, umm, aaah hello there",
+                "Hello there.",
+            ),
+            (
                 "we need to make sure the the build is is finished before launch",
                 "We need to make sure the build is finished before launch.",
             ),
@@ -450,6 +462,78 @@ class TestCorrectionRuntime:
             max_tokens=64,
         )
 
+    def test_default_fallback_always_removes_fillers(self, tmp_path: Path) -> None:
+        settings = Settings()
+        settings.corrections.provider = "apple"
+        override_settings(settings)
+        runtime = CorrectionRuntime()
+        model_file = tmp_path / "m.gguf"
+        model_file.write_bytes(b"GGUF")
+        info = self._installed(DEFAULT_CORRECTION_MODEL_ID, str(model_file))
+        apple = MagicMock()
+        apple.is_ready = True
+        apple.correct.side_effect = TimeoutError("Apple Foundation Models timed out")
+        fallback = MagicMock()
+        fallback.is_ready = True
+        fallback.correct.side_effect = lambda text, **_: text
+        with (
+            patch.object(
+                runtime,
+                "apple_status",
+                return_value=types.SimpleNamespace(available=True),
+            ),
+            patch.object(runtime, "_ensure_apple_service", return_value=apple),
+            patch.object(runtime, "resolve_model", return_value=info),
+            patch.object(runtime, "_ensure_service", return_value=fallback),
+        ):
+            result = runtime.correct("Hello. Um let's meet tomorrow.")
+
+        assert result == "Hello. Let's meet tomorrow."
+        assert fallback.correct.call_args.args[0] == "Hello. Let's meet tomorrow."
+
+    def test_cooling_apple_selection_uses_ready_fast_fallback(self, tmp_path: Path) -> None:
+        settings = Settings()
+        settings.corrections.provider = "apple"
+        override_settings(settings)
+        runtime = CorrectionRuntime()
+        model_file = tmp_path / "m.gguf"
+        model_file.write_bytes(b"GGUF")
+        info = self._installed(DEFAULT_CORRECTION_MODEL_ID, str(model_file))
+        apple = MagicMock()
+        apple.is_ready = False
+        fallback = MagicMock()
+        fallback.is_ready = True
+        fallback.correct.return_value = "I think this is correct."
+        with (
+            patch.object(
+                runtime,
+                "apple_status",
+                return_value=types.SimpleNamespace(available=True),
+            ),
+            patch.object(runtime, "_ensure_apple_service", return_value=apple),
+            patch.object(runtime, "_start_background_warm"),
+            patch.object(runtime, "resolve_model", return_value=info),
+            patch.object(runtime, "_ensure_service", return_value=fallback),
+        ):
+            result = runtime.correct("I haa think this is ahh corect", allow_load=False)
+
+        assert result == "I think this is correct."
+        fallback.correct.assert_called_once()
+
+    def test_status_state_reports_apple_fallback_and_ready(self) -> None:
+        settings = Settings()
+        settings.corrections.provider = "apple"
+        override_settings(settings)
+        runtime = CorrectionRuntime()
+        runtime._apple_status = types.SimpleNamespace(available=True)
+        runtime._apple_service = MagicMock(is_ready=False)
+        runtime._service = MagicMock(is_ready=True)
+        assert runtime.status_state() == "fallback"
+        assert runtime.is_ready() is True
+
+        runtime._apple_service.is_ready = True
+        assert runtime.status_state() == "ready"
+
 
 class TestPipelineCorrectionRouting:
     def _run(self, pipeline: Any) -> Any:
@@ -578,6 +662,7 @@ class TestCorrectionRoutes:
             is_installed=True,
         )
         runtime.is_ready.return_value = True
+        runtime.status_state.return_value = "ready"
         runtime.correct.return_value = "Cleaned."
         set_correction_runtime(runtime)
         settings = Settings()
@@ -587,6 +672,8 @@ class TestCorrectionRoutes:
         assert status.enabled is True
         assert status.installed is True
         assert status.ready is True
+        assert status.state == "ready"
+        assert status.fallback_ready is False
         assert status.model_id == LIGHT_CORRECTION_MODEL_ID
 
         response = asyncio.run(

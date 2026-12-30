@@ -23,6 +23,8 @@ class CorrectionStatusResponse(BaseModel):
     model_name: str | None = None
     installed: bool = False
     ready: bool = False
+    fallback_ready: bool = False
+    state: str = "warming"
     size_bytes: int = 0
 
 
@@ -55,14 +57,18 @@ class CorrectionProcessResponse(BaseModel):
 def _response_model() -> CorrectionStatusResponse:
     cfg = get_settings().corrections
     runtime = get_correction_runtime()
-    if cfg.provider == "apple" and runtime.apple_status().available:
+    state = runtime.status_state()
+    if cfg.provider == "apple":
+        available = runtime.apple_status().available
         return CorrectionStatusResponse(
             enabled=cfg.enabled,
             provider=cfg.provider,
             model_id="apple-foundation-models",
             model_name="Apple Foundation Models",
-            installed=True,
-            ready=runtime.is_ready(),
+            installed=available,
+            ready=state == "ready",
+            fallback_ready=state == "fallback",
+            state=state,
             size_bytes=0,
         )
     info = runtime.resolve_model()
@@ -72,7 +78,9 @@ def _response_model() -> CorrectionStatusResponse:
         model_id=info.id if info is not None else cfg.model_id,
         model_name=info.name if info is not None else None,
         installed=info is not None,
-        ready=runtime.is_ready(),
+        ready=state == "ready",
+        fallback_ready=False,
+        state=state,
         size_bytes=info.size_bytes if info is not None else 0,
     )
 
@@ -84,7 +92,7 @@ def _response_model() -> CorrectionStatusResponse:
 )
 async def correction_status() -> CorrectionStatusResponse:
     """Return whether Local Polish is enabled and which model is installed/loaded."""
-    return _response_model()
+    return await asyncio.to_thread(_response_model)
 
 
 @router.get(
@@ -94,7 +102,7 @@ async def correction_status() -> CorrectionStatusResponse:
 )
 async def apple_foundation_status(refresh: bool = False) -> AppleFoundationStatusResponse:
     """Report whether the macOS 26 Apple model can run on this Mac."""
-    status = get_correction_runtime().apple_status(refresh=refresh)
+    status = await asyncio.to_thread(get_correction_runtime().apple_status, refresh=refresh)
     return AppleFoundationStatusResponse(
         platform_supported=status.platform_supported,
         os_supported=status.os_supported,

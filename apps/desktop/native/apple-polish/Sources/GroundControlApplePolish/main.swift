@@ -118,6 +118,9 @@ func runPolish(_ request: PolishRequest, id: Int?) async -> PolishResponse {
         maximumResponseTokens: request.maxTokens ?? 256
     )
     do {
+        // Keep the language model resident between turns while the request is in flight.
+        // A fresh session is still created per request so transcripts never leak context.
+        session.prewarm(promptPrefix: Prompt(request.prompt))
         let response = try await session.respond(to: request.prompt, options: options)
         let elapsed = Double(DispatchTime.now().uptimeNanoseconds - started) / 1_000_000.0
         return PolishResponse(

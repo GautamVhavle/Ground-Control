@@ -32,6 +32,8 @@ extern "C" {
 /// Small disambiguation window. Long enough to reject Option+key symbols, short enough to
 /// feel immediate when the user holds Option to dictate.
 const OPTION_ARM_DELAY: Duration = Duration::from_millis(12);
+const RECORDING_REQUEST_TIMEOUT: Duration = Duration::from_secs(4);
+const RECORDING_CONNECT_RETRIES: u32 = 5;
 const OPTION_LEFT_KEYCODE: i64 = 58;
 const OPTION_RIGHT_KEYCODE: i64 = 61;
 
@@ -407,11 +409,22 @@ async fn post_action(app: &AppHandle, action: HoldAction) -> bool {
     // Update both the floating indicator and the main dashboard immediately, before
     // waiting for microphone startup or the backend WebSocket round trip.
     let _ = app.emit("recording-intent", path);
-    let response = super::http_client()
-        .post(url)
-        .timeout(Duration::from_secs(8))
-        .send()
-        .await;
+    let client = super::http_client();
+    let mut attempt = 0;
+    let response = loop {
+        let result = client
+            .post(&url)
+            .timeout(RECORDING_REQUEST_TIMEOUT)
+            .send()
+            .await;
+        match result {
+            Err(error) if error.is_connect() && attempt < RECORDING_CONNECT_RETRIES => {
+                attempt += 1;
+                tokio::time::sleep(Duration::from_millis(120)).await;
+            }
+            other => break other,
+        }
+    };
     match response {
         Ok(response) if response.status().is_success() => true,
         Ok(response) => {
@@ -421,6 +434,19 @@ async fn post_action(app: &AppHandle, action: HoldAction) -> bool {
         }
         Err(error) => {
             eprintln!("[hotkeys] recording {path} request failed: {error}");
+            // A timed-out start request may still have reached the sidecar. Cancel it
+            // best-effort so a missed response can never leave the microphone open.
+            if action == HoldAction::Start {
+                let cancel_url = format!(
+                    "http://127.0.0.1:{}/api/recording/cancel",
+                    super::BACKEND_PORT
+                );
+                let _ = client
+                    .post(cancel_url)
+                    .timeout(Duration::from_secs(1))
+                    .send()
+                    .await;
+            }
             let _ = app.emit("shortcut-error", shortcut_error(path, None));
             false
         }

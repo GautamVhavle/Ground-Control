@@ -36,6 +36,12 @@ export function LocalPolishSelector({ backendUrl }: LocalPolishSelectorProps): R
   const { data: status } = useQuery({
     queryKey: ["correction-status", backendUrl],
     queryFn: () => fetchCorrectionStatus(backendUrl),
+    refetchInterval: (query) => {
+      const current = query.state.data;
+      return current?.enabled && current.provider === "apple" && current.state === "warming"
+        ? 1_500
+        : false;
+    },
   });
   const { data: apple } = useQuery({
     queryKey: ["apple-foundation-status", backendUrl],
@@ -69,7 +75,9 @@ export function LocalPolishSelector({ backendUrl }: LocalPolishSelectorProps): R
       invalidate();
       notify.success(
         selection.provider === "apple" ? "Apple Foundation Models selected" : "Local polish model selected",
-        "Ground Control will use this engine for the next rewrite",
+        selection.provider === "apple"
+          ? "Ground Control is warming it on this Mac. Qwen stays ready as fallback."
+          : "Ground Control will use this engine for the next rewrite",
       );
     },
     onError: (error: Error) => notify.error("Could not select the polish engine", error.message),
@@ -89,6 +97,7 @@ export function LocalPolishSelector({ backendUrl }: LocalPolishSelectorProps): R
 
   const correctionModels = models.filter((model) => model.engine === "correction");
   const appleInUse = status?.provider === "apple" && status.model_id === APPLE_ID;
+  const appleState = status?.state ?? (status?.ready ? "ready" : "warming");
 
   return (
     <Card>
@@ -113,10 +122,25 @@ export function LocalPolishSelector({ backendUrl }: LocalPolishSelectorProps): R
                 <Badge variant="secondary">Unavailable</Badge>
               )}
               {appleInUse && <Badge variant="default">In use</Badge>}
+              {appleInUse && appleState === "ready" && (
+                <Badge variant="success">Loaded and ready</Badge>
+              )}
+              {appleInUse && appleState === "warming" && (
+                <Badge variant="outline">Warming up</Badge>
+              )}
+              {appleInUse && appleState === "fallback" && (
+                <Badge variant="secondary">Qwen fallback active</Badge>
+              )}
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
               {apple?.model_available
-                ? "Uses Apple Intelligence through the official Foundation Models framework. No API key and no model download."
+                ? appleInUse
+                  ? appleState === "ready"
+                    ? "Loaded and ready on this Mac. Apple Foundation Models will polish your next dictation locally."
+                    : appleState === "fallback"
+                      ? "Apple was too slow to stay on the fast path. Qwen is handling polish while Apple retries automatically."
+                      : "Warming on this Mac. Qwen fallback handles dictation while Apple gets ready."
+                  : "Uses Apple Intelligence through the official Foundation Models framework. No API key and no model download."
                 : "Update to macOS 26 on an Apple Intelligence capable Mac, then enable Apple Intelligence in Settings."}
             </p>
           </div>
@@ -146,6 +170,11 @@ export function LocalPolishSelector({ backendUrl }: LocalPolishSelectorProps): R
                   <p className="text-sm font-medium text-foreground">{model.name}</p>
                   {model.is_default && <Badge variant="secondary">Recommended</Badge>}
                   {inUse && <Badge variant="default">In use</Badge>}
+                  {inUse && (
+                    <Badge variant={status.ready ? "success" : "outline"}>
+                      {status.ready ? "Loaded and ready" : "Warming up"}
+                    </Badge>
+                  )}
                   {!model.is_installed && <Badge variant="outline">Not downloaded</Badge>}
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">

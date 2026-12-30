@@ -24,7 +24,9 @@ if TYPE_CHECKING:
     from numpy.typing import NDArray
 
 _STATUS_LOG_INTERVAL_S: Final[float] = 1.0
-_STREAM_CLOSE_TIMEOUT_S: Final[float] = 0.75
+# PortAudio close occasionally wedges on macOS. The captured PCM is already in our
+# buffer, so do not hold the release-to-paste path hostage to a native close call.
+_STREAM_CLOSE_TIMEOUT_S: Final[float] = 0.25
 
 
 def _require_sounddevice() -> object:

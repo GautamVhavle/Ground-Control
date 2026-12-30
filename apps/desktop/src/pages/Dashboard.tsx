@@ -197,10 +197,12 @@ export function Dashboard() {
     queryKey: ["correction-status", backendUrl],
     queryFn: () => fetchCorrectionStatus(backendUrl),
     enabled: status === "connected",
-    refetchInterval: (query) =>
-      query.state.data?.installed && query.state.data.enabled && !query.state.data.ready
-        ? 2000
-        : false,
+    refetchInterval: (query) => {
+      const current = query.state.data;
+      if (!current?.installed || !current.enabled) return false;
+      const warming = current.state ? current.state === "warming" : !current.ready;
+      return warming ? 2_000 : false;
+    },
   });
 
   // ── mutations ─────────────────────────────────────────────────────────────
@@ -220,14 +222,17 @@ export function Dashboard() {
     settings?.corrections.enabled ?? correctionStatus?.enabled ?? true;
   const activeModeId = modesData?.active_mode_id ?? "default";
   const polishActive = correctionStatus?.installed === true && correctionsEnabled;
-  // Default cleanup is deterministic and never needs the MLX rewrite model. Only show
-  // a warming state when a tone/custom mode actually depends on that model.
-  const polishWarming =
-    polishActive &&
-    activeModeId !== "default" &&
-    typeof correctionStatus.ready === "boolean" &&
-    !correctionStatus.ready;
   const polishInstalled = correctionStatus?.installed === true;
+  const polishState =
+    correctionStatus?.state ?? (correctionStatus?.ready ? "ready" : "warming");
+  const polishEngine = correctionStatus?.provider === "apple" ? "Apple" : "Qwen";
+  const polishReady = polishActive && polishState === "ready";
+  const polishFallback = polishActive && polishState === "fallback";
+  const polishDetail = polishFallback
+    ? "Qwen fallback ready"
+    : polishReady
+      ? `${polishEngine} ready`
+      : `${polishEngine} warming…`;
   const pinnedModes = allModes.filter(
     (mode) =>
       mode.is_pinned &&
@@ -529,8 +534,11 @@ export function Dashboard() {
               <>
                 Polish{" "}
                 <span className={polishActive ? "text-[#0A84FF]" : undefined}>
-                  {polishWarming ? "warming…" : polishActive ? "On" : "Off"}
+                  {polishActive ? "On" : "Off"}
                 </span>
+                {polishActive && (
+                  <span className="ml-1.5 text-zinc-600">· {polishDetail}</span>
+                )}
               </>
             ) : (
               <span>Get Polish model</span>

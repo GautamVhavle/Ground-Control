@@ -49,8 +49,9 @@ _REFUSAL_RE: Final = re.compile(
     r"here(?:'s| is) the (?:revised|rewritten|cleaned|corrected))",
     re.IGNORECASE,
 )
+_FILLER_PATTERN: Final = r"(?:u+m+|u+h+m*|u+h+|a+h+|h+a{2,}|e+r+m?|e+h+m*|h+m+|m+h*m+)"
 _LEADING_FILLER_RE: Final = re.compile(
-    r"^(?:(?:um+|uh+|er+|ah+|hmm+|basically|so basically|okay so|ok so|you know)\b[\s,]+)+",
+    rf"^(?:(?:{_FILLER_PATTERN}|basically|so basically|okay so|ok so|you know)\b[\s,]+)+",
     re.IGNORECASE,
 )
 _QUOTE_PAIRS: Final[tuple[tuple[str, str], ...]] = (
@@ -171,7 +172,8 @@ _UNIT_WORDS: Final[frozenset[str]] = frozenset(
     }
 )
 
-_FILLER_WORD_RE: Final = re.compile(r"(?i)(?<!\w)(?:um+|uh+|erm+|hmm+|mm+)(?!\w)[,\s]*")
+_COMMA_FILLER_RE: Final = re.compile(rf"(?i)\s*,\s*{_FILLER_PATTERN}(?!\w)[,\s]*")
+_FILLER_WORD_RE: Final = re.compile(rf"(?i)(?<!\w){_FILLER_PATTERN}(?!\w)[,\s]*")
 _REPEATED_WORD_RE: Final = re.compile(r"\b([A-Za-z]+(?:['’][A-Za-z]+)?)(?:\s+\1\b)+", re.IGNORECASE)
 _RESTART_REPEAT_WORDS: Final = frozenset(
     {
@@ -430,6 +432,7 @@ def fast_default_polish(text: str) -> str:
     if not out:
         return out
     out = _normalize_spoken_time_abbreviations(out)
+    out = _COMMA_FILLER_RE.sub(" ", out)
     out = _FILLER_WORD_RE.sub("", out)
     out = re.sub(r"^[\s,.;:!?]+", "", out)
     out = _LEADING_DISCOURSE_RE.sub("", out.strip())

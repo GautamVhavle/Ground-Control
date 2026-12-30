@@ -495,6 +495,8 @@ export interface CorrectionStatusResponse {
   model_name: string | null;
   installed: boolean;
   ready: boolean;
+  fallback_ready?: boolean;
+  state?: "ready" | "warming" | "fallback" | "unavailable" | "disabled";
   size_bytes: number;
 }
 

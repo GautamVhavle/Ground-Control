@@ -25,8 +25,12 @@ from groundcontrol.corrections._prompts import (
 )
 
 _STATUS_TIMEOUT_S: Final = 2.0
-_REQUEST_TIMEOUT_S: Final = 0.9
-_WARMUP_TIMEOUT_S: Final = 20.0
+_REQUEST_TIMEOUT_S: Final = 1.25
+# Startup must never let a throttled on-device model monopolize CPU for the full
+# 20 second first-load window. If it is not responsive within this budget, Qwen
+# handles dictation and Apple retries after the cooldown.
+_WARMUP_TIMEOUT_S: Final = 3.0
+_SLOW_COOLDOWN_S: Final = 120.0
 _APPLE_MODEL_ID: Final = "apple-foundation-models"
 _APPLE_MODEL_NAME: Final = "Apple Foundation Models"
 
@@ -155,8 +159,17 @@ class AppleFoundationCorrectionService:
 
     @property
     def is_ready(self) -> bool:
-        with self._lock:
-            return self._ready and self._process is not None and self._process.poll() is None
+        # This property is polled by status endpoints on the API event loop while
+        # warm_up() holds the service lock for an on-device generation. Never wait on
+        # that lock here: a status poll must stay sub-millisecond even during a 20 s
+        # first-load warm-up. Process and boolean reads are safe under the GIL.
+        process = self._process
+        return self._ready and process is not None and process.poll() is None
+
+    @property
+    def is_cooling_down(self) -> bool:
+        """Whether a slow request temporarily paused this engine."""
+        return time.monotonic() < self._slow_until
 
     def load(self) -> None:
         """Start the helper and warm the on-device model."""
@@ -168,14 +181,26 @@ class AppleFoundationCorrectionService:
         """Start the helper and trigger one tiny completion so the model is ready."""
         with self._lock:
             self._ensure_process_locked()
+            messages = build_messages("Hello world", mode_id="default")
+            instructions = "\n".join(
+                message["content"] for message in messages if message.get("role") == "system"
+            )
+            prompt = "\n".join(
+                message["content"] for message in messages if message.get("role") != "system"
+            )
+            started = time.perf_counter()
             self._request_locked(
-                instructions="Reply with exactly OK.",
-                prompt="OK",
+                instructions=instructions,
+                prompt=prompt,
                 temperature=0.0,
-                max_tokens=1,
+                max_tokens=32,
                 timeout=_WARMUP_TIMEOUT_S,
             )
             self._ready = True
+            logger.info(
+                "Apple Foundation Models ready",
+                warmup_ms=round((time.perf_counter() - started) * 1000),
+            )
 
     def correct(
         self,
@@ -295,7 +320,7 @@ class AppleFoundationCorrectionService:
             events = selector.select(timeout)
             if not events:
                 self._stop_process_locked(graceful=False)
-                self._slow_until = time.monotonic() + 60.0
+                self._slow_until = time.monotonic() + _SLOW_COOLDOWN_S
                 raise TimeoutError("Apple Foundation Models timed out")
             line = process.stdout.readline()
         finally:

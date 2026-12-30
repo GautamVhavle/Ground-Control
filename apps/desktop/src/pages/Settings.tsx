@@ -544,7 +544,11 @@ export function Settings() {
                 label="Local Polish engine"
                 description={
                   appleStatus?.model_available
-                    ? `${correctionStatus?.model_name ?? "Choose an engine"}. Apple Foundation Models is eligible on this Mac.`
+                    ? correctionStatus?.ready
+                      ? `${correctionStatus.model_name ?? "Apple Foundation Models"} is loaded and ready on this Mac.`
+                      : correctionStatus?.state === "fallback"
+                        ? "Qwen fallback is ready because Apple Foundation Models was slow to respond. Apple retries automatically."
+                        : "Apple Foundation Models is eligible on this Mac and warming in the background."
                     : (correctionStatus?.model_name ?? "Choose an installed model")
                 }
               >
