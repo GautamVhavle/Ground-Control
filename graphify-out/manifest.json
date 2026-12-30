@@ -2676,14 +2676,14 @@
     "semantic_hash": ""
   },
   "scripts/macos/build-app.sh": {
-    "mtime": 1798604139.3693976,
-    "seen": 1798605932.9154959,
-    "ast_hash": "1a93f34d4cf86f5ef618f6e1b6a137ff",
+    "mtime": 1798612700.6581075,
+    "seen": 1798612731.83742,
+    "ast_hash": "90da061ea908bcf9c4d6f8be88881b9f",
     "semantic_hash": ""
   },
   "scripts/macos/build-sidecar.sh": {
-    "mtime": 1798611010.3276591,
-    "seen": 1798611061.149747,
+    "mtime": 1798611642.0916705,
+    "seen": 1798612731.8374221,
     "ast_hash": "dd78469e49589864e12db35b5ba606d2",
     "semantic_hash": ""
   },
@@ -2724,8 +2724,8 @@
     "semantic_hash": ""
   },
   "scripts/macos/setup-phonon-dev.sh": {
-    "mtime": 1798610975.2918725,
-    "seen": 1798611061.149757,
+    "mtime": 1798611642.0936122,
+    "seen": 1798612731.837431,
     "ast_hash": "9040c217a8036475131417b8ca231ff2",
     "semantic_hash": ""
   },
@@ -5508,8 +5508,8 @@
     "semantic_hash": ""
   },
   ".github/workflows/release.yml": {
-    "mtime": 1798610975.2916896,
-    "seen": 1798611061.149305,
+    "mtime": 1798611642.03694,
+    "seen": 1798612731.836976,
     "ast_hash": "944a2afd11cb6bdc825049ad74f562a7",
     "semantic_hash": ""
   },
