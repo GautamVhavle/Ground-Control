@@ -93,3 +93,42 @@ class TestClearClipboardIfUnchanged:
 
         assert raising.calls == ["EmptyClipboard", "CloseClipboard"]
         assert user32.calls == []
+
+
+class TestDeferredClipboardRestore:
+    def test_native_paste_ack_restores_exactly_once(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        calls: list[tuple[object, str | None]] = []
+
+        def restore(snapshot: object, *, expected_text: str | None = None) -> bool:
+            calls.append((snapshot, expected_text))
+            return True
+
+        monkeypatch.setattr(clipboard, "restore_clipboard", restore)
+        clipboard._deferred_restore = None
+        sequence = clipboard.defer_clipboard_restore(("snapshot",), "hello", fallback_seconds=5)
+
+        assert clipboard.restore_deferred_clipboard(sequence=sequence + 1) is False
+        assert calls == []
+        assert clipboard.restore_deferred_clipboard(sequence=sequence) is True
+        assert clipboard.restore_deferred_clipboard(sequence=sequence) is False
+        assert calls == [(("snapshot",), "hello")]
+
+    def test_new_dictation_supersedes_an_older_fallback(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import time
+
+        calls: list[object] = []
+        monkeypatch.setattr(
+            clipboard,
+            "restore_clipboard",
+            lambda snapshot, *, expected_text=None: calls.append(snapshot) or True,
+        )
+        clipboard._deferred_restore = None
+        clipboard.defer_clipboard_restore("old", "old text", fallback_seconds=0.01)
+        sequence = clipboard.defer_clipboard_restore("new", "new text", fallback_seconds=5)
+        time.sleep(0.05)
+
+        assert calls == []
+        assert clipboard.restore_deferred_clipboard(sequence=sequence) is True
+        assert calls == ["new"]

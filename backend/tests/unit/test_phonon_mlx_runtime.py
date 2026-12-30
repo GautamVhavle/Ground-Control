@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from groundcontrol_phonon_worker import mlx_runtime
 from groundcontrol_phonon_worker.mlx_runtime import _decode_five_value_raw
 
 
@@ -48,3 +49,44 @@ def test_rejects_trailing_bytes_in_record() -> None:
 
     with pytest.raises(ValueError, match="record length"):
         _decode_five_value_raw(blob, (1, 5))
+
+
+def test_reader_adapter_uses_packed_fast_path_and_preserves_dense_reads(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[dict[str, object]] = []
+
+    def original(
+        path: str,
+        *,
+        with_raw: bool = False,
+        five_value_dense: bool = True,
+        threads: int | None = None,
+    ) -> object:
+        calls.append(
+            {
+                "path": path,
+                "with_raw": with_raw,
+                "five_value_dense": five_value_dense,
+                "threads": threads,
+            }
+        )
+        return "upstream"
+
+    reader = mlx_runtime._compatible_container_reader(original)
+    monkeypatch.setattr(mlx_runtime, "read_container_packed", lambda path: f"packed:{path}")
+
+    assert reader("weights.fermion", with_raw=True, five_value_dense=False, threads=4) == (
+        "packed:weights.fermion"
+    )
+    assert reader("weights.fermion", with_raw=True, five_value_dense=True, threads=4) == (
+        "upstream"
+    )
+    assert calls == [
+        {
+            "path": "weights.fermion",
+            "with_raw": True,
+            "five_value_dense": True,
+            "threads": 4,
+        }
+    ]

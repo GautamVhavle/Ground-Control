@@ -49,8 +49,9 @@ _REFUSAL_RE: Final = re.compile(
     r"here(?:'s| is) the (?:revised|rewritten|cleaned|corrected))",
     re.IGNORECASE,
 )
+_FILLER_PATTERN: Final = r"(?:u+m+|u+h+m*|u+h+|a+h+|h+a{2,}|e+r+m?|e+h+m*|h+m+|m+h*m+)"
 _LEADING_FILLER_RE: Final = re.compile(
-    r"^(?:(?:um+|uh+|er+|ah+|hmm+|basically|so basically|okay so|ok so|you know)\b[\s,]+)+",
+    rf"^(?:(?:{_FILLER_PATTERN}|basically|so basically|okay so|ok so|you know)\b[\s,]+)+",
     re.IGNORECASE,
 )
 _QUOTE_PAIRS: Final[tuple[tuple[str, str], ...]] = (
@@ -171,7 +172,8 @@ _UNIT_WORDS: Final[frozenset[str]] = frozenset(
     }
 )
 
-_FILLER_WORD_RE: Final = re.compile(r"(?i)(?<!\w)(?:um+|uh+|erm+|hmm+|mm+)(?!\w)[,\s]*")
+_COMMA_FILLER_RE: Final = re.compile(rf"(?i)\s*,\s*{_FILLER_PATTERN}(?!\w)[,\s]*")
+_FILLER_WORD_RE: Final = re.compile(rf"(?i)(?<!\w){_FILLER_PATTERN}(?!\w)[,\s]*")
 _REPEATED_WORD_RE: Final = re.compile(r"\b([A-Za-z]+(?:['’][A-Za-z]+)?)(?:\s+\1\b)+", re.IGNORECASE)
 _RESTART_REPEAT_WORDS: Final = frozenset(
     {
@@ -227,6 +229,23 @@ _NUMBER_WORDS_TO_DIGITS: Final[dict[str, str]] = {
 _TIME_NUMBER_RE: Final = re.compile(
     r"\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+"
     r"(?=(?:a\.?m\.?|p\.?m\.?|o['’]?clock)\b)",
+    re.IGNORECASE,
+)
+_SPOKEN_TIME_VALUE_RE: Final = re.compile(
+    r"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d{1,2})\b",
+    re.IGNORECASE,
+)
+_SPOKEN_TIME_UNIT_RE: Final = re.compile(
+    r"\b(?:o['’]?clock|[ap]\.?m\.?)\b",
+    re.IGNORECASE,
+)
+_NUMERIC_TIME_RESTATEMENT_RE: Final = re.compile(
+    r"(?P<lead>(?:^|(?<=[.!?])\s+))"
+    r"(?:(?:uh+|um+|ah+|er+)\b[\s,]*)?"
+    r"(?:(?:okay|ok)\b[\s,]*)?"
+    r"not\s+(?P<wrong>one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d{1,2})\b"
+    r"(?:\s+(?P<wrong_unit>o['’]?clock|[ap]\.?m\.?))?[.!?]\s*"
+    r"(?:actually|wait)\b(?P<rest>[^.!?]*)[.!?]",
     re.IGNORECASE,
 )
 _CAPITALIZED_WORDS: Final = {
@@ -345,6 +364,32 @@ def _normalize_spoken_time_abbreviations(text: str) -> str:
     return _TIME_ABBREVIATION_RE.sub(lambda m: f"{m.group(1).lower()}m", text)
 
 
+def _resolve_numeric_time_restatements(text: str) -> str:
+    """Resolve explicit numeric/time restatements such as ``not seven ... actually eight``."""
+    match = _NUMERIC_TIME_RESTATEMENT_RE.search(text)
+    if match is None:
+        return text
+    rest = match.group("rest")
+    right = _SPOKEN_TIME_VALUE_RE.search(rest)
+    if right is None or right.group(0).lower() == match.group("wrong").lower():
+        return text
+    right_unit_match = _SPOKEN_TIME_UNIT_RE.search(rest, right.end())
+    right_phrase = right.group(0)
+    if right_unit_match is not None:
+        right_phrase = f"{right_phrase} {right_unit_match.group(0).replace(' ', '')}"
+
+    prefix = text[: match.start()].rstrip()
+    wrong = match.group("wrong")
+    wrong_pattern = re.compile(rf"\b{re.escape(wrong)}\b(?:\s+\S+)?", re.IGNORECASE)
+    matches = list(wrong_pattern.finditer(prefix))
+    if not matches:
+        return text
+    last = matches[-1]
+    prefix = f"{prefix[: last.start()]}{right_phrase}{prefix[last.end() :]}"
+    tail = text[match.end() :].lstrip()
+    return f"{prefix.rstrip()} {tail}".strip()
+
+
 def _tone_output_is_faithful(source: str, output: str, mode_id: str) -> bool:
     """Reject common small-model tone failures: invented framing, lost facts or placeholders."""
     if mode_id not in _TONE_MODES:
@@ -387,6 +432,7 @@ def fast_default_polish(text: str) -> str:
     if not out:
         return out
     out = _normalize_spoken_time_abbreviations(out)
+    out = _COMMA_FILLER_RE.sub(" ", out)
     out = _FILLER_WORD_RE.sub("", out)
     out = re.sub(r"^[\s,.;:!?]+", "", out)
     out = _LEADING_DISCOURSE_RE.sub("", out.strip())
@@ -439,6 +485,7 @@ def resolve_spoken_corrections(text: str) -> str:
     model to handle, so the pass never invents or drops content it cannot align.
     """
     current = _normalize_spoken_time_abbreviations(text)
+    current = _resolve_numeric_time_restatements(current)
     for _ in range(3):
         match = _CORRECTION_MARKER_RE.search(current)
         if match is not None:

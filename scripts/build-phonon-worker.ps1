@@ -46,7 +46,7 @@ $ErrorActionPreference = 'Stop'
 
 # Pinned toolchain; the build refuses to run against anything else.
 $PinnedVersions = [ordered]@{
-    'fermion-research' = '0.2.12'
+    'fermion-research' = '0.3.36'
     'torch'            = '2.14.1+cpu'
     'numpy'            = '2.5.2'
     'transformers'     = '5.20.2'

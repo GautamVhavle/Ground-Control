@@ -531,7 +531,7 @@ class TestVadMonitorWorkerThread:
         monitor.stop()  # type: ignore[attr-defined]
         assert not thread.is_alive()
 
-    def test_worker_emits_at_most_about_ten_results_per_second(self) -> None:
+    def test_worker_emits_at_most_twenty_results_per_second(self) -> None:
         vad = _make_vad()
         inference_count = 0
 
@@ -560,7 +560,7 @@ class TestVadMonitorWorkerThread:
             monitor.stop()  # type: ignore[attr-defined]
 
         assert len(timestamps) == 5
-        assert timestamps[-1] - timestamps[0] >= 0.35
+        assert timestamps[-1] - timestamps[0] >= 0.17
 
 
 # ---------------------------------------------------------------------------

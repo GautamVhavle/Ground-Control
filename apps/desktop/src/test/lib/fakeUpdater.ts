@@ -20,12 +20,15 @@ export interface FakeUpdater {
   service: UpdaterService;
   isAvailable: Mock<() => boolean>;
   checkForUpdate: Mock<() => Promise<UpdateInfo | null>>;
+  downloadUpdate: Mock<() => Promise<void>>;
   installUpdate: Mock<() => Promise<void>>;
   openReleasePage: Mock<(version: string | null) => Promise<void>>;
   /** Delivers a progress event to every subscriber. */
   emitProgress: (progress: UpdateProgress) => void;
   /** Delivers the "installing" event to every subscriber. */
   emitInstalling: () => void;
+  /** Delivers the "restarting" event to every subscriber. */
+  emitRestarting: () => void;
   /** Number of listeners that have been unsubscribed. */
   readonly unsubscribed: () => number;
 }
@@ -38,10 +41,12 @@ export interface FakeUpdater {
 export function createFakeUpdater(available = true): FakeUpdater {
   const progressHandlers = new Set<(progress: UpdateProgress) => void>();
   const installingHandlers = new Set<() => void>();
+  const restartingHandlers = new Set<() => void>();
   let unsubscribedCount = 0;
 
   const isAvailable = vi.fn<() => boolean>(() => available);
   const checkForUpdate = vi.fn<() => Promise<UpdateInfo | null>>().mockResolvedValue(null);
+  const downloadUpdate = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
   const installUpdate = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
   const openReleasePage = vi
     .fn<(version: string | null) => Promise<void>>()
@@ -50,6 +55,7 @@ export function createFakeUpdater(available = true): FakeUpdater {
   const service: UpdaterService = {
     isAvailable,
     checkForUpdate,
+    downloadUpdate,
     installUpdate,
     openReleasePage,
     onProgress: (handler) => {
@@ -66,12 +72,20 @@ export function createFakeUpdater(available = true): FakeUpdater {
         unsubscribedCount += 1;
       });
     },
+    onRestarting: (handler) => {
+      restartingHandlers.add(handler);
+      return Promise.resolve(() => {
+        restartingHandlers.delete(handler);
+        unsubscribedCount += 1;
+      });
+    },
   };
 
   return {
     service,
     isAvailable,
     checkForUpdate,
+    downloadUpdate,
     installUpdate,
     openReleasePage,
     emitProgress: (progress) => {
@@ -79,6 +93,9 @@ export function createFakeUpdater(available = true): FakeUpdater {
     },
     emitInstalling: () => {
       for (const handler of installingHandlers) handler();
+    },
+    emitRestarting: () => {
+      for (const handler of restartingHandlers) handler();
     },
     unsubscribed: () => unsubscribedCount,
   };

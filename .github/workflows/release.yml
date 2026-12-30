@@ -1,0 +1,107 @@
+name: Release macOS
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  macos:
+    name: Build, sign, and publish macOS release
+    runs-on: macos-26
+    env:
+      APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Confirm Apple Silicon runner
+        run: test "$(uname -m)" = arm64
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 9.15.0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri -> target
+
+      - uses: astral-sh/setup-uv@v7
+
+      - name: Install JavaScript dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Prepare Python sidecar environment
+        run: |
+          uv venv .venv --python 3.12
+          uv pip install --python .venv/bin/python -e "backend[all,dev,packaging]"
+
+      - name: Prepare Phonon worker environment
+        run: bash scripts/macos/setup-phonon-dev.sh
+
+      - name: Build frozen workers
+        run: bash scripts/macos/build-workers.sh --clean
+
+      - name: Build frozen sidecar
+        run: bash scripts/macos/build-sidecar.sh --clean
+
+      - name: Build Apple Foundation Models helper
+        run: bash scripts/macos/build-apple-polish.sh
+
+      - name: Build signed app and updater archive
+        run: bash scripts/macos/build-app.sh --skip-prepare
+
+      - name: Generate and validate updater manifest
+        run: bash scripts/macos/release-update.sh --skip-build
+
+      - name: Verify release artifacts
+        run: |
+          set -euo pipefail
+          version=$(/usr/bin/python3 -c 'import json; print(json.load(open("apps/desktop/src-tauri/tauri.conf.json"))["version"])')
+          dir="apps/desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/macos"
+          dmg="$dir/GROUNDCONTROL_${version}_aarch64.dmg"
+          archive="$dir/GROUNDCONTROL_${version}_aarch64.app.tar.gz"
+          signature="$archive.sig"
+          manifest="$dir/latest.json"
+          test -f "$dmg"
+          test -f "$archive"
+          test -s "$signature"
+          test -s "$manifest"
+          /usr/bin/python3 scripts/macos/build-update-manifest.py --validate "$manifest"
+          shasum -a 256 "$dmg" "$archive" "$manifest"
+          printf 'version=%s\ndir=%s\n' "$version" "$dir" >> "$GITHUB_OUTPUT"
+        id: artifacts
+
+      - name: Publish GitHub Release
+        env:
+          VERSION: ${{ steps.artifacts.outputs.version }}
+          ARTIFACT_DIR: ${{ steps.artifacts.outputs.dir }}
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Ground Control v${VERSION}" \
+            --notes-file "$ARTIFACT_DIR/release-notes.md" \
+            --latest \
+            "$ARTIFACT_DIR/GROUNDCONTROL_${VERSION}_aarch64.dmg" \
+            "$ARTIFACT_DIR/GROUNDCONTROL_${VERSION}_aarch64.app.tar.gz" \
+            "$ARTIFACT_DIR/GROUNDCONTROL_${VERSION}_aarch64.app.tar.gz.sig" \
+            "$ARTIFACT_DIR/latest.json"

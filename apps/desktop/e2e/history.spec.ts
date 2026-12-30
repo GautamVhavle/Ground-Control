@@ -5,7 +5,7 @@
  * search / favourites filters (which currently do not reach the backend).
  */
 
-import { test, expect, type Page, type Request } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { MOCK_HISTORY_EMPTY, mockBackend, navigateTo } from "./helpers";
 
 const MOCK_TRANSCRIPT = {
@@ -81,7 +81,7 @@ test.describe("History page", () => {
       }),
     );
     await selectTranscript(page);
-    const patched: Promise<Request> = page.waitForRequest(
+    const patched = page.waitForRequest(
       (req) => req.url().endsWith("/api/history/1/favorite") && req.method() === "PATCH",
     );
 
@@ -99,7 +99,7 @@ test.describe("History page", () => {
         : route.fallback(),
     );
     await selectTranscript(page);
-    const deleted: Promise<Request> = page.waitForRequest(
+    const deleted = page.waitForRequest(
       (req) => req.url().endsWith("/api/history/1") && req.method() === "DELETE",
     );
 
@@ -147,7 +147,7 @@ test.describe("History page", () => {
   test("searching sends the query to the backend", async ({ page }) => {
     await openHistory(page, MOCK_HISTORY_EMPTY);
     const search = page.getByRole("textbox", { name: "Search transcripts" });
-    const queried: Promise<Request> = page.waitForRequest(
+    const queried = page.waitForRequest(
       (req) => /\/api\/history(\/search)?\?/.test(req.url()) && /[?&](q|search)=fox/.test(req.url()),
       { timeout: 3000 },
     );
@@ -160,7 +160,7 @@ test.describe("History page", () => {
 
   test("the Favorites filter sends favorite_only to the backend", async ({ page }) => {
     await openHistory(page, MOCK_HISTORY_EMPTY);
-    const filtered: Promise<Request> = page.waitForRequest(
+    const filtered = page.waitForRequest(
       (req) => req.url().includes("/api/history?") && req.url().includes("favorite_only=true"),
       { timeout: 3000 },
     );

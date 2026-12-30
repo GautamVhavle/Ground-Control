@@ -91,6 +91,21 @@ describe("createUpdaterService - installUpdate", () => {
   });
 });
 
+describe("createUpdaterService - downloadUpdate", () => {
+  it("invokes download_update without installing", async () => {
+    mockInvoke.mockResolvedValue(undefined);
+    await createUpdaterService().downloadUpdate();
+    expect(mockInvoke).toHaveBeenCalledWith("download_update", undefined);
+  });
+
+  it("surfaces a safe download error", async () => {
+    mockInvoke.mockRejectedValue("The downloaded update could not be saved.");
+    await expect(createUpdaterService().downloadUpdate()).rejects.toThrow(
+      "The downloaded update could not be saved.",
+    );
+  });
+});
+
 describe("createUpdaterService - openReleasePage", () => {
   it("passes the version to open_release_page", async () => {
     mockInvoke.mockResolvedValue(undefined);
@@ -153,6 +168,21 @@ describe("createUpdaterService - events", () => {
     expect(handler).toHaveBeenCalledOnce();
   });
 
+  it("notifies when the restarting event arrives", async () => {
+    let callback: EventCallback | undefined;
+    mockListen.mockImplementation((_event, cb) => {
+      callback = cb;
+      return Promise.resolve(() => {});
+    });
+    const handler = vi.fn();
+
+    await createUpdaterService().onRestarting(handler);
+
+    expect(mockListen).toHaveBeenCalledWith("update://restarting", expect.any(Function));
+    callback?.({ payload: null });
+    expect(handler).toHaveBeenCalledOnce();
+  });
+
   it("wraps a listen failure in an UpdaterError", async () => {
     mockListen.mockRejectedValue(new Error("no event system"));
     await expect(createUpdaterService().onProgress(vi.fn())).rejects.toBeInstanceOf(UpdaterError);
@@ -163,9 +193,11 @@ describe("createUpdaterService - events", () => {
     mockIsTauri.mockReturnValue(false);
     const stop = await createUpdaterService().onProgress(vi.fn());
     const stopInstalling = await createUpdaterService().onInstalling(vi.fn());
+    const stopRestarting = await createUpdaterService().onRestarting(vi.fn());
     expect(() => {
       stop();
       stopInstalling();
+      stopRestarting();
     }).not.toThrow();
     expect(mockListen).not.toHaveBeenCalled();
   });

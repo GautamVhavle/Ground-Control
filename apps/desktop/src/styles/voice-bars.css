@@ -23,7 +23,7 @@
     0 0 0 0.5px rgba(0, 0, 0, 0.28);
   transform: scaleY(var(--bar-scale, 0.4));
   transform-origin: center;
-  transition: transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 48ms linear;
   will-change: transform;
 }
 

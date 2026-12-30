@@ -96,6 +96,7 @@ Ground Control-*.zip
 
 # TypeScript build artifacts
 *.d.ts
+!apps/desktop/src/vite-env.d.ts
 *.tsbuildinfo
 apps/desktop/playwright.config.d.ts
 apps/desktop/tailwind.config.d.ts
@@ -133,6 +134,7 @@ graphify-out/.graphify_*
 backend/_bundled_models/
 apps/desktop/src-tauri/phonon-worker/
 apps/desktop/src-tauri/voice-worker/
+apps/desktop/src-tauri/apple-polish/ground-control-apple-polish
 apps/desktop/src-tauri/icons/*.icns.bak
 *.gguf
 *.safetensors

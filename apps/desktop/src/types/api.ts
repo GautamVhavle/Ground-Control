@@ -158,6 +158,7 @@ export interface LLMSettings {
 /** On-device Local Polish settings (`corrections` section). */
 export interface CorrectionSettings {
   enabled: boolean;
+  provider?: "auto" | "mlx" | "gguf" | "apple";
   model_id: string | null;
   temperature: number;
   max_tokens: number;
@@ -489,11 +490,24 @@ export interface LLMGenerateResponse {
 /** Response from `GET /api/corrections/status`. */
 export interface CorrectionStatusResponse {
   enabled: boolean;
+  provider?: string;
   model_id: string | null;
   model_name: string | null;
   installed: boolean;
   ready: boolean;
+  fallback_ready?: boolean;
+  state?: "ready" | "warming" | "fallback" | "unavailable" | "disabled";
   size_bytes: number;
+}
+
+/** Eligibility returned by `GET /api/corrections/apple/status`. */
+export interface AppleFoundationStatusResponse {
+  platform_supported: boolean;
+  os_supported: boolean;
+  framework_available: boolean;
+  model_available: boolean;
+  reason: string;
+  recommended_fallback: string;
 }
 
 /** Request for `POST /api/corrections/process`. */
@@ -672,6 +686,8 @@ export interface PipelineResultPayload {
   total_latency_seconds: number;
   copied_to_clipboard: boolean;
   pasted: boolean;
+  /** True when the Tauri shell must send Command+V after receiving this event. */
+  paste_deferred?: boolean;
   /** Label of the context captured at record start (e.g. "screenshot"), if any. */
   context_summary?: string | null;
   /** `"voice_agent"` when the transcript is a question for the Voice Agent, else null. */

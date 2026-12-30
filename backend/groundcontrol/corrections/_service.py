@@ -10,6 +10,11 @@ from typing import TYPE_CHECKING, Any
 
 from loguru import logger
 
+from groundcontrol.corrections._apple import (
+    AppleFoundationCorrectionService,
+    AppleFoundationStatus,
+    get_apple_foundation_status,
+)
 from groundcontrol.corrections._prompts import (
     build_messages,
     fast_default_polish,
@@ -132,12 +137,13 @@ class LocalCorrectionService:
         source = text.strip()
         if not source or not self._model_path.is_file():
             return None
-        if mode_id == "default":
-            # High-confidence cleanup is deterministic and adds no model latency.
-            return fast_default_polish(source)
         with self._lock:
             self._load_locked()
-            prepared = resolve_spoken_corrections(source)
+            prepared = (
+                fast_default_polish(source)
+                if mode_id == "default"
+                else resolve_spoken_corrections(source)
+            )
             messages = build_messages(prepared, mode_id=mode_id, mode_prompt=mode_prompt)
             budget = self._output_budget(prepared, messages, max_tokens)
             if budget <= 0:
@@ -301,10 +307,11 @@ class MlxCorrectionService:
         source = text.strip()
         if not source:
             return None
-        prepared = resolve_spoken_corrections(source)
-        if mode_id == "default":
-            # Default cleanup never needs to wake or decode the language model.
-            return fast_default_polish(source)
+        prepared = (
+            fast_default_polish(source)
+            if mode_id == "default"
+            else resolve_spoken_corrections(source)
+        )
         messages = build_messages(prepared, mode_id=mode_id, mode_prompt=mode_prompt)
         words = max(1, len(prepared.split()))
         budget = min(max_tokens, max(32, int(words * 2.0 + 24)))
@@ -355,8 +362,16 @@ class CorrectionRuntime:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._service: LocalCorrectionService | MlxCorrectionService | None = None
+        self._apple_service: AppleFoundationCorrectionService | None = None
+        self._apple_status: AppleFoundationStatus | None = None
         self._signature: tuple[str, int, int, str] | None = None
         self._warming = False
+
+    def apple_status(self, *, refresh: bool = False) -> AppleFoundationStatus:
+        """Return cached Apple Foundation Models eligibility for this runtime."""
+        if self._apple_status is None or refresh:
+            self._apple_status = get_apple_foundation_status()
+        return self._apple_status
 
     def resolve_model(self) -> ModelInfo | None:
         """Return the configured (or default) installed correction model, if any."""
@@ -380,15 +395,54 @@ class CorrectionRuntime:
         return None
 
     def is_ready(self) -> bool:
-        """Whether a correction model is currently loaded in memory."""
-        service = self._service
-        return service is not None and service.is_ready
+        """Whether a correction engine is currently ready to serve a request."""
+        return self.status_state() in {"ready", "fallback"}
+
+    def status_state(self) -> str:
+        """Return the selected engine state used by the status endpoint and UI."""
+        from groundcontrol.config.settings import get_settings
+
+        cfg = get_settings().corrections
+        if not cfg.enabled:
+            return "disabled"
+        apple_ready = self._apple_service is not None and self._apple_service.is_ready
+        fallback_ready = self._service is not None and self._service.is_ready
+        if cfg.provider == "apple":
+            if not self.apple_status().available:
+                return "fallback" if fallback_ready else "unavailable"
+            if apple_ready:
+                return "ready"
+            return "fallback" if fallback_ready else "warming"
+        if self.resolve_model() is None:
+            return "unavailable"
+        return "ready" if fallback_ready else "warming"
 
     def warm_up(self) -> None:
         """Load and warm the correction model when corrections are enabled."""
         from groundcontrol.config.settings import get_settings
 
         if not get_settings().corrections.enabled:
+            return
+        if get_settings().corrections.provider == "apple" and self.apple_status().available:
+            # Warm the fast installed fallback first so Apple throttling never leaves
+            # dictation without a ready correction engine. Then warm Apple's model.
+            info = self.resolve_model()
+            if info is not None:
+                kind = _service_kind(info)
+                if kind is not None:
+                    try:
+                        self._ensure_service(info, kind).warm_up()
+                        logger.info("Local Polish fallback ready", provider=kind)
+                    except Exception as exc:
+                        logger.warning(
+                            "Local Polish fallback failed to warm",
+                            provider=kind,
+                            error=str(exc),
+                        )
+            try:
+                self._ensure_apple_service().warm_up()
+            except Exception as exc:
+                logger.warning("Apple Foundation Models warm-up failed", error=str(exc))
             return
         info = self.resolve_model()
         if info is None:
@@ -398,6 +452,7 @@ class CorrectionRuntime:
             return
         service = self._ensure_service(info, kind)
         service.warm_up()
+        logger.info("Local Polish ready", provider=kind)
 
     def correct(
         self,
@@ -419,46 +474,78 @@ class CorrectionRuntime:
         cfg = get_settings().corrections
         if not cfg.enabled:
             return None
+        is_default = mode_id == "default"
+        source = fast_default_polish(text) if is_default else text
+
+        def finish(result: str | None) -> str | None:
+            if result is None:
+                return fast_default_polish(source) if is_default else None
+            return fast_default_polish(result) if is_default else result
+
+        apple_attempted = False
+        if cfg.provider == "apple" and self.apple_status().available:
+            apple_attempted = True
+            try:
+                service = self._ensure_apple_service()
+                if not service.is_ready:
+                    self._start_background_warm()
+                if service.is_ready:
+                    result = service.correct(
+                        source,
+                        mode_id=mode_id,
+                        mode_prompt=mode_prompt,
+                        temperature=cfg.temperature,
+                        max_tokens=cfg.max_tokens,
+                    )
+                    if result is not None:
+                        return finish(result)
+            except Exception as exc:
+                logger.warning(
+                    "Apple Foundation Models was unavailable or slow - trying fast fallback",
+                    error=str(exc),
+                )
         info = self.resolve_model()
         if info is None:
-            return None
+            return fast_default_polish(source) if apple_attempted else None
         kind = _service_kind(info)
         if kind is None:
-            return None
-        if mode_id == "default":
-            # Default cleanup is deterministic, faithful and independent of model state.
-            # Tone rewriting and custom modes still use the installed local model below.
-            return fast_default_polish(text)
+            return fast_default_polish(source) if apple_attempted else None
         try:
             service = self._ensure_service(info, kind)
             if not service.is_ready:
                 self._start_background_warm()
                 if not allow_load:
-                    return fast_default_polish(text)
-                service.load()
+                    return fast_default_polish(source)
+                service.warm_up()
+            if not service.is_ready:
+                return fast_default_polish(source)
             result = service.correct(
-                text,
+                source,
                 mode_id=mode_id,
                 mode_prompt=mode_prompt,
                 temperature=cfg.temperature,
                 max_tokens=cfg.max_tokens,
             )
             if result is not None:
-                return result
+                return finish(result)
             logger.info("Local tone rewrite was rejected; using safe deterministic cleanup")
-            return fast_default_polish(text)
+            return fast_default_polish(source)
         except Exception as exc:
             logger.warning(
                 "Local correction unavailable - using deterministic cleanup", error=str(exc)
             )
-            return fast_default_polish(text)
+            return fast_default_polish(source)
 
     def reset(self) -> None:
         """Unload the loaded model (used after deleting a model or changing settings)."""
         with self._lock:
             if self._service is not None:
                 self._service.shutdown()
+            if self._apple_service is not None:
+                self._apple_service.shutdown()
             self._service = None
+            self._apple_service = None
+            self._apple_status = None
             self._signature = None
             self._warming = False
 
@@ -476,6 +563,12 @@ class CorrectionRuntime:
                     self._warming = False
 
         threading.Thread(target=_warm, daemon=True, name="correction-warmup").start()
+
+    def _ensure_apple_service(self) -> AppleFoundationCorrectionService:
+        with self._lock:
+            if self._apple_service is None:
+                self._apple_service = AppleFoundationCorrectionService()
+            return self._apple_service
 
     def _ensure_service(
         self, info: ModelInfo, kind: str

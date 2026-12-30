@@ -3,10 +3,11 @@
  */
 
 import { describe, expect, it, beforeEach, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Settings } from "@/pages/Settings";
 import { UpdaterContext } from "@/hooks/useUpdateCheck";
-import { createFakeUpdater } from "@/test/lib/fakeUpdater";
+import { createFakeUpdater, UPDATE_INFO } from "@/test/lib/fakeUpdater";
+import { useUpdatesStore } from "@/stores/updates";
 import type { SettingsResponse, SpeechEngineStatus } from "@/types/api";
 import { VOICE_AGENT_SETTINGS_FIXTURE } from "@/test/fixtures/voiceAgent";
 
@@ -149,6 +150,7 @@ function setupQuery(
 
 beforeEach(() => {
   vi.clearAllMocks();
+  useUpdatesStore.getState().reset();
   fakeAppVersion.version = "1.2.3";
   fakeAppVersion.isLoading = false;
   setupQuery();
@@ -191,10 +193,10 @@ describe("Settings - loading state", () => {
     expect(screen.getByRole("heading", { name: /settings/i })).toBeInTheDocument();
   });
 
-  it("does not show tabs while loading", () => {
+  it("does not show settings sections while loading", () => {
     setupQuery(null, true);
     render(<Settings />);
-    expect(screen.queryByRole("tab", { name: /general/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /dictation/i })).not.toBeInTheDocument();
   });
 });
 
@@ -204,39 +206,54 @@ describe("Settings - loaded state", () => {
     expect(screen.getByRole("heading", { name: /settings/i })).toBeInTheDocument();
   });
 
-  it("renders all tab triggers", () => {
+  it("renders every settings section on one page without tabs", () => {
     render(<Settings />);
-    expect(screen.getByRole("tab", { name: /general/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /speech/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /llm/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /clipboard/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /advanced/i })).toBeInTheDocument();
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    for (const heading of [
+      "Application",
+      "Dictation shortcuts",
+      "Dictation",
+      "Local AI",
+      "Paste",
+      "Advanced",
+      "Software update",
+    ]) {
+      expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
+    }
   });
 
-  it("shows General tab content by default", () => {
+  it("shows the primary application controls immediately", () => {
     render(<Settings />);
     expect(screen.getByLabelText("Start on login")).toBeInTheDocument();
     expect(screen.getByLabelText("Start minimized")).toBeInTheDocument();
   });
 
-  it("shows the record hotkey in General tab", () => {
+  it("shows the record hotkey", () => {
     render(<Settings />);
     expect(screen.getByText("Ctrl + Shift + R")).toBeInTheDocument();
+  });
+
+  it("does not show duplicate or non-functional macOS controls", () => {
+    render(<Settings />);
+    expect(screen.queryByText("Enable LLM correction")).not.toBeInTheDocument();
+    expect(screen.queryByText("Auto-copy")).not.toBeInTheDocument();
+    expect(screen.getByText("Local Polish engine")).toBeInTheDocument();
+    expect(screen.getByText("AI temperature")).toBeInTheDocument();
   });
 });
 
 describe("Settings - updates", () => {
-  it("shows the installed version and browser release action", () => {
+  it("shows the installed version and in-app update controls", () => {
     render(<Settings />);
-    expect(screen.getByRole("heading", { name: "Updates" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Software update" })).toBeInTheDocument();
     expect(screen.getAllByText("v1.2.3")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Check for updates" })).toBeEnabled();
-    expect(screen.getByText("Review releases and download the installer in your browser.")).toBeInTheDocument();
-    expect(screen.queryByRole("switch", { name: /updates automatically/i })).toBeNull();
+    expect(screen.getByRole("switch", { name: "Check for updates automatically" })).toBeChecked();
   });
 
-  it("opens the releases page without checking or installing an update", () => {
+  it("checks and automatically downloads an available update", async () => {
     const fake = createFakeUpdater();
+    fake.checkForUpdate.mockResolvedValue(UPDATE_INFO);
     render(
       <UpdaterContext.Provider value={fake.service}>
         <Settings />
@@ -246,16 +263,16 @@ describe("Settings - updates", () => {
     expect(fake.checkForUpdate).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Check for updates" }));
 
-    expect(fake.openReleasePage).toHaveBeenCalledWith(null);
-    expect(fake.checkForUpdate).not.toHaveBeenCalled();
+    await waitFor(() => expect(fake.checkForUpdate).toHaveBeenCalledOnce());
+    await waitFor(() => expect(fake.downloadUpdate).toHaveBeenCalledOnce());
     expect(fake.installUpdate).not.toHaveBeenCalled();
-    expect(screen.queryByText(/up to date|is available|installing/i)).toBeNull();
+    expect(await screen.findByRole("button", { name: /restart to update/i })).toBeEnabled();
   });
 });
 
 describe("Settings - speech language warning", () => {
   function openSpeechTab(): void {
-    fireEvent.mouseDown(screen.getByRole("tab", { name: /speech/i }));
+    // All settings sections are rendered on one page.
   }
 
   it("warns when the loaded model does not support the selected language", () => {

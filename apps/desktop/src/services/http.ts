@@ -3,6 +3,7 @@
  */
 
 import {
+  type AppleFoundationStatusResponse,
   type AgentResultResponse,
   type AgentStatus,
   type AgentTurnAcceptedResponse,
@@ -421,6 +422,16 @@ export function fetchCorrectionStatus(
   return request<CorrectionStatusResponse>(`${baseUrl}/api/corrections/status`);
 }
 
+export function fetchAppleFoundationStatus(
+  refresh = false,
+  baseUrl: string = DEFAULT_BACKEND_URL,
+): Promise<AppleFoundationStatusResponse> {
+  const query = refresh ? "?refresh=true" : "";
+  return request<AppleFoundationStatusResponse>(
+    `${baseUrl}/api/corrections/apple/status${query}`,
+  );
+}
+
 export function processCorrection(
   body: CorrectionProcessRequest,
   baseUrl: string = DEFAULT_BACKEND_URL,
@@ -748,10 +759,11 @@ export function reloadHotkeys(
 
 /** @returns The last `lines` entries from the current backend log file. */
 export function fetchLogs(
-  lines: number = 500,
+  lines: number = 3000,
   baseUrl: string = DEFAULT_BACKEND_URL,
+  hours: number = 24,
 ): Promise<LogEntriesResponse> {
-  return request<LogEntriesResponse>(`${baseUrl}/api/logs?lines=${lines}`);
+  return request<LogEntriesResponse>(`${baseUrl}/api/logs?lines=${lines}&hours=${hours}`);
 }
 
 export interface LogEntriesResponse {
@@ -761,5 +773,8 @@ export interface LogEntriesResponse {
   log_file: string;
   /** Total number of lines in the file before the tail limit. */
   total_lines: number;
+  files?: string[];
+  hours?: number;
+  truncated?: boolean;
 }
 

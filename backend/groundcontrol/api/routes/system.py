@@ -104,6 +104,13 @@ class SimulationRequest(BaseModel):
     paste: bool = False
     polish: bool = True
     mode_id: str = "default"
+    publish: bool = False
+
+
+class ClipboardRestoreResponse(BaseModel):
+    """Result of acknowledging a deferred native paste."""
+
+    restored: bool
 
 
 def _get_process_stats() -> ProcessStatsResponse:
@@ -268,6 +275,21 @@ def get_system_permissions() -> PermissionsResponse:
     )
 
 
+@router.post(
+    "/clipboard/restore",
+    response_model=ClipboardRestoreResponse,
+    summary="Restore the clipboard after a deferred native paste",
+)
+async def restore_clipboard_after_paste() -> ClipboardRestoreResponse:
+    """Restore the pending snapshot after the Tauri shell posts Command+V."""
+    import asyncio
+
+    from groundcontrol.system.clipboard import restore_deferred_clipboard
+
+    restored = await asyncio.to_thread(restore_deferred_clipboard)
+    return ClipboardRestoreResponse(restored=restored)
+
+
 @router.get(
     "/system/info",
     response_model=SystemInfoResponse,
@@ -359,13 +381,13 @@ async def simulate_dictation(body: SimulationRequest) -> dict[str, object]:
     import asyncio
     from dataclasses import asdict
 
-    from groundcontrol.simulate import _synthesize_wav, read_wav, run_simulation
+    from groundcontrol.simulate import SimulationReport, _synthesize_wav, read_wav, run_simulation
 
-    def _run() -> dict[str, object]:
+    def _run() -> SimulationReport:
         with tempfile.TemporaryDirectory(prefix="ground-control-sim-") as temp_dir:
             wav = _synthesize_wav(body.text, Path(temp_dir), None)
             audio = read_wav(wav)
-        report = run_simulation(
+        return run_simulation(
             audio,
             expected_text=body.text,
             paste=body.paste,
@@ -374,6 +396,38 @@ async def simulate_dictation(body: SimulationRequest) -> dict[str, object]:
             unload_after=False,
             reuse_loaded=True,
         )
-        return asdict(report)
 
-    return await asyncio.to_thread(_run)
+    report = await asyncio.to_thread(_run)
+    if body.publish:
+        from groundcontrol.api.models import WebSocketMessage, WebSocketMessageType
+        from groundcontrol.api.routes.websocket import get_connection_manager
+
+        deferred = (
+            body.paste
+            and sys.platform == "darwin"
+            and os.environ.get("GROUNDCONTROL_NATIVE_PASTE") == "1"
+        )
+        await get_connection_manager().broadcast(
+            WebSocketMessage(
+                type=WebSocketMessageType.TRANSCRIPTION_RESULT,
+                payload={
+                    "text": report.text,
+                    "raw_text": report.raw_text,
+                    "corrected_text": report.text if body.polish else None,
+                    "language": "en",
+                    "audio_duration_seconds": report.audio_seconds,
+                    "speech_ratio": report.speech_ratio,
+                    "model_id": report.model_id,
+                    "model_name": report.model_id,
+                    "engine": "phonon",
+                    "stt_latency_seconds": report.stt_ms / 1000,
+                    "total_latency_seconds": report.total_ms / 1000,
+                    "copied_to_clipboard": report.copied,
+                    "pasted": report.pasted,
+                    "paste_deferred": deferred,
+                    "context_summary": None,
+                    "mode_id": None,
+                },
+            )
+        )
+    return asdict(report)

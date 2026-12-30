@@ -25,14 +25,18 @@ _LONG_ANSWER = (
 
 _STREAM_TEXTS: tuple[str, ...] = (
     _LONG_ANSWER,
-    "Version v1.2.0 costs 3.5 dollars, e.g. cheap. Dr. Smith and J. Smith met in the U.S. "
-    "yesterday. It was fine.",
+    (
+        "Version v1.2.0 costs 3.5 dollars, e.g. cheap. Dr. Smith and J. Smith met in the U.S. "
+        "yesterday. It was fine."
+    ),
     "Steps:\n- install the thing\n- run it now\n- check output\nDone.",
     "word " * 120,
     "**Great question.** The capital of France is _Paris_. It is known for the Eiffel Tower.",
     "Short. Another short one. And one more short sentence here. Then a final one.",
-    "No punctuation at all in this rather long piece of text that keeps going and going "
-    "without ever reaching a full stop because the model forgot",
+    (
+        "No punctuation at all in this rather long piece of text that keeps going and going "
+        "without ever reaching a full stop because the model forgot"
+    ),
     "Before code.\n```python\nprint('hello')\n```\n",
 )
 

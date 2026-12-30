@@ -4,25 +4,25 @@ build-backend = "hatchling.build"
 
 [project]
 name = "groundcontrol"
-version = "1.2.0"
+version = "1.3.0"
 description = "Ground Control backend service"
 authors = [{name = "Gautam Vhavle"}]
 requires-python = ">=3.12"
 license = { text = "MIT" }
 dependencies = [
-    "pydantic>=2.10.0",
-    "pydantic-settings>=2.7.0",
-    "loguru>=0.7.3",
-    "psutil>=5.9",
-    "uvicorn>=0.34.0",
-    "fastapi>=0.115.0",
-    "websockets>=14.1",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+    "loguru>=0.8.0",
+    "psutil>=7.2.2",
+    "uvicorn>=0.58.0",
+    "fastapi>=0.170.4",
+    "websockets>=17.4.0",
 ]
 
 [project.optional-dependencies]
 speech = [
-    "faster-whisper>=1.1.0",
-    "ctranslate2>=4.5.0",
+    "faster-whisper>=1.2.1",
+    "ctranslate2>=4.9.5",
 ]
 # NVIDIA CUDA 12 runtime DLLs - required on Windows when the CUDA Toolkit is not
 # installed system-wide.  These packages provide cublas64_12.dll, cudart64_12.dll,
@@ -30,64 +30,64 @@ speech = [
 # Install with:  uv pip install groundcontrol[cuda]
 cuda = [
     "nvidia-cublas-cu12>=12.0; sys_platform == 'win32'",
-    "nvidia-cuda-runtime-cu12>=12.0; sys_platform == 'win32'",
+    "nvidia-cuda-runtime-cu12>=12.9.79; sys_platform == 'win32'",
 ]
 llm = [
-    "llama-cpp-python>=0.3.0",
-    "httpx>=0.28.0",
+    "llama-cpp-python>=0.3.38",
+    "httpx>=0.29.0",
 ]
 hotkeys = [
     "pynput>=1.7.0",
 ]
 downloads = [
-    "httpx>=0.28.0",
-    "zstandard>=0.23.0",
+    "httpx>=0.29.0",
+    "zstandard>=0.26.0",
 ]
 audio = [
-    "sounddevice>=0.5.0",
-    "numpy>=2.0.0",
+    "sounddevice>=0.5.6",
+    "numpy>=2.6.0",
 ]
 vad = [
-    "onnxruntime>=1.31.1,<1.32",
+    "onnxruntime>=1.32.0,<1.33",
 ]
 # Voice Agent TTS worker runtime (Kokoro-82M). Installed into .venv for development, frozen
 # only into the separate voice worker. Never add to `all`: phonemizer and espeak-ng are GPL
 # and must stay out of the main sidecar (see temp/voice-agent-plan.md D2).
 voice = [
-    "kokoro-onnx==0.6.1",
-    "sounddevice>=0.5.0",
-    "numpy>=2.0.0",
-    "onnxruntime>=1.31.1,<1.32",
+    "kokoro-onnx==0.7.0",
+    "sounddevice>=0.5.6",
+    "numpy>=2.6.0",
+    "onnxruntime>=1.32.0,<1.33",
 ]
 # Image and document context for Ask AI and the Voice Agent.
 agent = [
-    "pillow>=11.0.0",
-    "pypdf>=5.0.0",
+    "pillow>=13.0.0",
+    "pypdf>=7.4.2",
 ]
 # macOS native integrations (NSPasteboard clipboard, permissions diagnostics).
 macos = [
-    "pyobjc-framework-Cocoa>=10.0; sys_platform == 'darwin'",
+    "pyobjc-framework-Cocoa>=13.1; sys_platform == 'darwin'",
 ]
 # Phonon-2 worker runtime: install into .venv-phonon only (see scripts/setup-phonon-dev.ps1).
 # Never add to the main .venv, `all` or `build` extras (pulls in torch).
 phonon = [
-    "fermion-research==0.2.12",
+    "fermion-research==0.3.36",
 ]
 all = [
     "groundcontrol[speech,llm,downloads,audio,vad,hotkeys,agent,macos]",
 ]
 dev = [
     "groundcontrol[voice]",
-    "pytest>=8.3.0",
-    "pytest-asyncio>=0.25.0",
-    "pytest-cov>=6.0.0",
-    "pytest-mock>=3.14.0",
-    "httpx>=0.28.0",
-    "ruff>=0.8.0",
-    "pyright>=1.1.390",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.3.0",
+    "pytest-cov>=7.1.0",
+    "pytest-mock>=3.17.0",
+    "httpx>=0.29.0",
+    "ruff>=0.17.8",
+    "pyright>=1.1.414",
 ]
 packaging = [
-    "pyinstaller>=6.11.0",
+    "pyinstaller>=6.22.3",
 ]
 build = [
     "groundcontrol[all,dev,packaging,cuda]",
@@ -110,6 +110,7 @@ environments = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 addopts = [
     "--strict-markers",
     "--strict-config",

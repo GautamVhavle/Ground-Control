@@ -3,6 +3,7 @@
 //! Pure logic (URL building, version validation, mapping, progress throttling, error
 //! classification) sits at the top and is unit-tested; the Tauri-bound commands are at the bottom.
 
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
@@ -13,6 +14,10 @@ use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_updater::{Update, UpdaterExt};
 
 use crate::sidecar::SidecarSlot;
+
+mod backup;
+mod policy;
+mod staging;
 
 /// Releases page of the provisional release host (decision D5).
 ///
@@ -28,6 +33,9 @@ pub const EVENT_UPDATE_PROGRESS: &str = "update://progress";
 /// Event emitted once the download finished and the installer is about to start.
 pub const EVENT_UPDATE_INSTALLING: &str = "update://installing";
 
+/// Event emitted immediately before the relaunched app replaces the current process.
+pub const EVENT_UPDATE_RESTARTING: &str = "update://restarting";
+
 /// Longest accepted version string.
 const MAX_VERSION_LEN: usize = 64;
 
@@ -39,8 +47,11 @@ const MSG_ALREADY_INSTALLING: &str = "An update is already being installed.";
 const MSG_CHECK_FAILED: &str = "The update check failed. Check your connection and try again.";
 const MSG_DOWNLOAD_FAILED: &str =
     "The update could not be downloaded. Check your connection and try again.";
-const MSG_VERIFY_FAILED: &str = "The downloaded update could not be verified and was not installed.";
+const MSG_VERIFY_FAILED: &str =
+    "The downloaded update could not be verified and was not installed.";
 const MSG_INSTALL_FAILED: &str = "The update could not be installed. Please try again later.";
+const MSG_NOT_DOWNLOADED: &str = "The update has not finished downloading. Try again.";
+const MSG_STAGE_FAILED: &str = "The downloaded update could not be saved. Please try again.";
 const MSG_INVALID_VERSION: &str = "Invalid version.";
 const MSG_OPEN_FAILED: &str = "The release page could not be opened.";
 
@@ -127,8 +138,8 @@ impl UpdateInfo {
     /// Map an update source; an unsafe announced version falls back to the releases page.
     pub fn from_source(source: &impl UpdateSource) -> Self {
         let version = source.version();
-        let release_url = release_target_url(Some(version))
-            .unwrap_or_else(|_| RELEASES_PAGE_URL.to_string());
+        let release_url =
+            release_target_url(Some(version)).unwrap_or_else(|_| RELEASES_PAGE_URL.to_string());
         Self {
             version: version.to_string(),
             current_version: source.current_version().to_string(),
@@ -163,7 +174,12 @@ impl ProgressTracker {
 
     /// Record a chunk; returns progress for the first chunk, the final chunk, and at most
     /// one event per [`PROGRESS_EMIT_INTERVAL`] in between.
-    pub fn record(&mut self, chunk: usize, total: Option<u64>, now: Instant) -> Option<DownloadProgress> {
+    pub fn record(
+        &mut self,
+        chunk: usize,
+        total: Option<u64>,
+        now: Instant,
+    ) -> Option<DownloadProgress> {
         self.downloaded = self.downloaded.saturating_add(chunk as u64);
         let finished = total.is_some_and(|t| self.downloaded >= t);
         let due = self
@@ -173,7 +189,10 @@ impl ProgressTracker {
             return None;
         }
         self.last_emit = Some(now);
-        Some(DownloadProgress { downloaded: self.downloaded, total })
+        Some(DownloadProgress {
+            downloaded: self.downloaded,
+            total,
+        })
     }
 }
 
@@ -198,7 +217,16 @@ pub fn install_error_message(error: &tauri_plugin_updater::Error) -> &'static st
 /// The update found by the last successful check, plus a guard against concurrent installs.
 pub struct PendingUpdate<U = Update> {
     update: Mutex<Option<U>>,
+    prepared: Mutex<Option<PreparedUpdate>>,
     installing: AtomicBool,
+}
+
+/// A fully downloaded archive whose digest has already been checked once.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PreparedUpdate {
+    archive_path: PathBuf,
+    sha256: String,
+    size: u64,
 }
 
 /// Released when dropped so a failed install can be retried.
@@ -221,7 +249,11 @@ impl<U: Clone> Default for PendingUpdate<U> {
 impl<U: Clone> PendingUpdate<U> {
     /// Create an empty state.
     pub fn new() -> Self {
-        Self { update: Mutex::new(None), installing: AtomicBool::new(false) }
+        Self {
+            update: Mutex::new(None),
+            prepared: Mutex::new(None),
+            installing: AtomicBool::new(false),
+        }
     }
 
     fn lock(&self) -> MutexGuard<'_, Option<U>> {
@@ -230,12 +262,50 @@ impl<U: Clone> PendingUpdate<U> {
 
     /// Replace the stored update.
     pub fn set(&self, update: Option<U>) {
+        let clear_prepared = update.is_none();
         *self.lock() = update;
+        if clear_prepared {
+            self.clear_prepared();
+        }
     }
 
     /// Clone the stored update so the lock is never held across an await.
     pub fn snapshot(&self) -> Option<U> {
         self.lock().clone()
+    }
+
+    /// Store a verified archive; a previous staged archive is removed first.
+    pub fn set_prepared(&self, prepared: Option<PreparedUpdate>) {
+        let mut guard = self.prepared.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(previous) = guard.take() {
+            let keep = prepared
+                .as_ref()
+                .is_some_and(|next| next.archive_path == previous.archive_path);
+            if !keep {
+                staging::remove_staged(&previous.archive_path);
+            }
+        }
+        *guard = prepared;
+    }
+
+    /// Snapshot the verified archive metadata without holding a lock across an await.
+    pub fn prepared(&self) -> Option<PreparedUpdate> {
+        self.prepared
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// Remove a staged archive and forget that it exists.
+    pub fn clear_prepared(&self) {
+        if let Some(previous) = self
+            .prepared
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take()
+        {
+            staging::remove_staged(&previous.archive_path);
+        }
     }
 
     /// Claim the install slot; `None` when another install is running.
@@ -281,6 +351,10 @@ pub async fn check_for_update(
 
     match updater.check().await {
         Ok(Some(update)) => {
+            if !policy::is_newer_version(&update.current_version, &update.version) {
+                pending.set(None);
+                return Ok(None);
+            }
             let info = UpdateInfo::from_source(&update);
             pending.set(Some(update));
             Ok(Some(info))
@@ -297,13 +371,12 @@ pub async fn check_for_update(
     }
 }
 
-/// Download, verify and install the update found by [`check_for_update`].
+/// Download and signature-verify the update found by [`check_for_update`].
 ///
-/// Emits [`EVENT_UPDATE_PROGRESS`] while downloading and [`EVENT_UPDATE_INSTALLING`] when the
-/// download is complete. On Windows the sidecar is stopped, the passive NSIS installer starts
-/// and the app exits, so this only returns `Ok` on other platforms.
+/// The verified archive is staged on disk. Installation stays a separate user action so
+/// automatic downloads never close the app unexpectedly.
 #[tauri::command]
-pub async fn install_update(
+pub async fn download_update(
     app: AppHandle,
     pending: State<'_, PendingUpdate>,
 ) -> Result<(), String> {
@@ -313,30 +386,87 @@ pub async fn install_update(
     let Some(_guard) = pending.begin_install() else {
         return Err(MSG_ALREADY_INSTALLING.to_string());
     };
+    if pending.prepared().is_some() {
+        return Ok(());
+    }
 
-    // The check timeout would also cap the installer download.
     update.timeout = None;
-
     let mut tracker = ProgressTracker::new();
     let progress_app = app.clone();
-    let installing_app = app.clone();
-
-    update
-        .download_and_install(
+    let bytes = update
+        .download(
             move |chunk, total| {
                 if let Some(progress) = tracker.record(chunk, total, Instant::now()) {
                     let _ = progress_app.emit(EVENT_UPDATE_PROGRESS, progress);
                 }
             },
-            move || {
-                let _ = installing_app.emit(EVENT_UPDATE_INSTALLING, ());
-            },
+            || {},
         )
         .await
-        .map_err(|e| {
-            eprintln!("[updater] install failed: {e}");
-            install_error_message(&e).to_string()
-        })
+        .map_err(|error| {
+            eprintln!("[updater] download failed: {error}");
+            install_error_message(&error).to_string()
+        })?;
+
+    let root = backup::data_roots().local.join("updates");
+    staging::cleanup_stale(&root, Duration::from_secs(24 * 60 * 60));
+    let staged = staging::stage_archive(&root, &update.version, &bytes).map_err(|error| {
+        eprintln!("[updater] could not stage archive: {error}");
+        MSG_STAGE_FAILED.to_string()
+    })?;
+    pending.set_prepared(Some(PreparedUpdate {
+        archive_path: staged.path,
+        sha256: staged.sha256,
+        size: staged.size,
+    }));
+    Ok(())
+}
+
+/// Install the staged update, create a user-data backup, stop the sidecar and relaunch.
+///
+/// Emits [`EVENT_UPDATE_INSTALLING`] before replacing the app and [`EVENT_UPDATE_RESTARTING`]
+/// immediately before relaunch on macOS. A failed install leaves the current app bundle in
+/// place; the backend supervisor restarts the sidecar if it had already been stopped.
+#[tauri::command]
+pub async fn install_update(
+    app: AppHandle,
+    pending: State<'_, PendingUpdate>,
+) -> Result<(), String> {
+    let Some(update) = pending.snapshot() else {
+        return Err(MSG_NO_PENDING_UPDATE.to_string());
+    };
+    let Some(prepared) = pending.prepared() else {
+        return Err(MSG_NOT_DOWNLOADED.to_string());
+    };
+    let Some(_guard) = pending.begin_install() else {
+        return Err(MSG_ALREADY_INSTALLING.to_string());
+    };
+
+    let bytes = match staging::verify_staged(&prepared.archive_path, &prepared.sha256) {
+        Ok(bytes) => bytes,
+        Err(message) => {
+            pending.clear_prepared();
+            return Err(message);
+        }
+    };
+
+    let _ = app.emit(EVENT_UPDATE_INSTALLING, ());
+    app.state::<SidecarSlot>().terminate_current();
+
+    let label = format!("{}-to-{}", update.current_version, update.version);
+    if let Err(error) = backup::backup_before_update(&backup::data_roots(), &label) {
+        eprintln!("[updater] could not back up user data before install: {error}");
+        return Err(MSG_INSTALL_FAILED.to_string());
+    }
+
+    if let Err(error) = update.install(&bytes) {
+        eprintln!("[updater] install failed: {error}");
+        return Err(install_error_message(&error).to_string());
+    }
+
+    pending.clear_prepared();
+    let _ = app.emit(EVENT_UPDATE_RESTARTING, ());
+    app.restart();
 }
 
 /// Open the releases page, or the page of `version`, in the default browser.
@@ -462,8 +592,12 @@ pub mod e2e {
         let contents = match (request.action, checked) {
             (Action::Check, Ok(info)) => check_json(&info),
             (Action::Install, Ok(Some(_))) => {
-                match install_update(app.clone(), app.state::<PendingUpdate>()).await {
-                    Ok(()) => serde_json::json!({ "installed": true }).to_string(),
+                match download_update(app.clone(), app.state::<PendingUpdate>()).await {
+                    Ok(()) => match install_update(app.clone(), app.state::<PendingUpdate>()).await
+                    {
+                        Ok(()) => serde_json::json!({ "installed": true }).to_string(),
+                        Err(message) => error_json(&message),
+                    },
                     Err(message) => error_json(&message),
                 }
             }
@@ -502,22 +636,38 @@ pub mod e2e {
 
         #[test]
         fn check_flag_with_out_file_is_a_check_request() {
-            let parsed = parse_args(&args(&["app.exe", FLAG_CHECK, FLAG_OUT, "C:\\t\\check.json"]));
+            let parsed = parse_args(&args(&[
+                "app.exe",
+                FLAG_CHECK,
+                FLAG_OUT,
+                "C:\\t\\check.json",
+            ]));
 
             assert_eq!(
                 parsed,
-                Some(Request { action: Action::Check, out: PathBuf::from("C:\\t\\check.json") })
+                Some(Request {
+                    action: Action::Check,
+                    out: PathBuf::from("C:\\t\\check.json")
+                })
             );
         }
 
         #[test]
         fn install_flag_wins_over_check_and_flag_order_does_not_matter() {
-            let parsed =
-                parse_args(&args(&["app.exe", FLAG_OUT, "C:\\t\\o.json", FLAG_CHECK, FLAG_INSTALL]));
+            let parsed = parse_args(&args(&[
+                "app.exe",
+                FLAG_OUT,
+                "C:\\t\\o.json",
+                FLAG_CHECK,
+                FLAG_INSTALL,
+            ]));
 
             assert_eq!(
                 parsed,
-                Some(Request { action: Action::Install, out: PathBuf::from("C:\\t\\o.json") })
+                Some(Request {
+                    action: Action::Install,
+                    out: PathBuf::from("C:\\t\\o.json")
+                })
             );
         }
 
@@ -525,15 +675,29 @@ pub mod e2e {
         fn action_without_a_usable_out_file_is_ignored() {
             assert_eq!(parse_args(&args(&["app.exe", FLAG_CHECK])), None);
             assert_eq!(parse_args(&args(&["app.exe", FLAG_CHECK, FLAG_OUT])), None);
-            assert_eq!(parse_args(&args(&["app.exe", FLAG_CHECK, FLAG_OUT, ""])), None);
-            assert_eq!(parse_args(&args(&["app.exe", FLAG_INSTALL, FLAG_OUT, FLAG_CHECK])), None);
+            assert_eq!(
+                parse_args(&args(&["app.exe", FLAG_CHECK, FLAG_OUT, ""])),
+                None
+            );
+            assert_eq!(
+                parse_args(&args(&["app.exe", FLAG_INSTALL, FLAG_OUT, FLAG_CHECK])),
+                None
+            );
         }
 
         #[test]
         fn relative_out_file_is_rejected() {
             for out in ["o.json", ".\\o.json", "..\\o.json", "dir\\o.json"] {
-                assert_eq!(parse_args(&args(&["app.exe", FLAG_CHECK, FLAG_OUT, out])), None, "{out}");
-                assert_eq!(parse_args(&args(&["app.exe", FLAG_INSTALL, FLAG_OUT, out])), None, "{out}");
+                assert_eq!(
+                    parse_args(&args(&["app.exe", FLAG_CHECK, FLAG_OUT, out])),
+                    None,
+                    "{out}"
+                );
+                assert_eq!(
+                    parse_args(&args(&["app.exe", FLAG_INSTALL, FLAG_OUT, out])),
+                    None,
+                    "{out}"
+                );
             }
         }
 
@@ -552,13 +716,19 @@ pub mod e2e {
 
             assert_eq!(
                 parsed,
-                Some(Request { action: Action::Check, out: PathBuf::from("C:\\t\\o.json") })
+                Some(Request {
+                    action: Action::Check,
+                    out: PathBuf::from("C:\\t\\o.json")
+                })
             );
         }
 
         #[test]
         fn out_file_alone_is_not_a_request() {
-            assert_eq!(parse_args(&args(&["app.exe", FLAG_OUT, "C:\\t\\o.json"])), None);
+            assert_eq!(
+                parse_args(&args(&["app.exe", FLAG_OUT, "C:\\t\\o.json"])),
+                None
+            );
         }
 
         #[test]
@@ -590,14 +760,18 @@ pub mod e2e {
 
         #[test]
         fn write_result_replaces_the_file_atomically() {
-            let dir = std::env::temp_dir().join(format!("ground-control-e2e-test-{}", std::process::id()));
+            let dir = std::env::temp_dir()
+                .join(format!("ground-control-e2e-test-{}", std::process::id()));
             std::fs::create_dir_all(&dir).expect("create temp dir");
             let out = dir.join("result.json");
 
             write_result(&out, "null").expect("first write");
             write_result(&out, "{\"installed\":true}").expect("second write");
 
-            assert_eq!(std::fs::read_to_string(&out).expect("read"), "{\"installed\":true}");
+            assert_eq!(
+                std::fs::read_to_string(&out).expect("read"),
+                "{\"installed\":true}"
+            );
             assert!(!dir.join("result.json.tmp").exists());
             std::fs::remove_dir_all(&dir).expect("cleanup");
         }
@@ -646,10 +820,19 @@ mod tests {
 
     #[test]
     fn valid_versions_are_accepted() {
-        for v in ["0.1.0", "10.20.30", "1.0.0-rc.1", "1.0.0+build.5", "2.0.0-alpha-1"] {
+        for v in [
+            "0.1.0",
+            "10.20.30",
+            "1.0.0-rc.1",
+            "1.0.0+build.5",
+            "2.0.0-alpha-1",
+        ] {
             assert!(is_valid_version(v), "{v} should be valid");
         }
-        assert!(is_valid_version(&format!("1{}", "0".repeat(MAX_VERSION_LEN - 1))));
+        assert!(is_valid_version(&format!(
+            "1{}",
+            "0".repeat(MAX_VERSION_LEN - 1)
+        )));
     }
 
     #[test]
@@ -675,14 +858,21 @@ mod tests {
         ];
         for v in cases {
             assert!(!is_valid_version(v), "{v:?} should be rejected");
-            assert_eq!(release_target_url(Some(v)), Err(MSG_INVALID_VERSION), "{v:?}");
+            assert_eq!(
+                release_target_url(Some(v)),
+                Err(MSG_INVALID_VERSION),
+                "{v:?}"
+            );
         }
     }
 
     #[test]
     fn no_or_empty_version_opens_the_releases_page() {
         assert_eq!(release_target_url(None).as_deref(), Ok(RELEASES_PAGE_URL));
-        assert_eq!(release_target_url(Some("")).as_deref(), Ok(RELEASES_PAGE_URL));
+        assert_eq!(
+            release_target_url(Some("")).as_deref(),
+            Ok(RELEASES_PAGE_URL)
+        );
     }
 
     #[test]
@@ -715,7 +905,11 @@ mod tests {
 
     #[test]
     fn update_info_keeps_missing_notes_and_date_as_none() {
-        let info = UpdateInfo::from_source(&FakeSource { version: "0.2.0", notes: None, pub_date: None });
+        let info = UpdateInfo::from_source(&FakeSource {
+            version: "0.2.0",
+            notes: None,
+            pub_date: None,
+        });
 
         assert_eq!(info.notes, None);
         assert_eq!(info.pub_date, None);
@@ -723,25 +917,51 @@ mod tests {
 
     #[test]
     fn update_info_falls_back_to_releases_page_for_unsafe_version() {
-        let info = UpdateInfo::from_source(&FakeSource { version: "1.0.0/../x", notes: None, pub_date: None });
+        let info = UpdateInfo::from_source(&FakeSource {
+            version: "1.0.0/../x",
+            notes: None,
+            pub_date: None,
+        });
 
         assert_eq!(info.release_url, RELEASES_PAGE_URL);
     }
 
     #[test]
     fn update_info_serialises_with_snake_case_fields() {
-        let info = UpdateInfo::from_source(&FakeSource { version: "0.2.0", notes: None, pub_date: None });
+        let info = UpdateInfo::from_source(&FakeSource {
+            version: "0.2.0",
+            notes: None,
+            pub_date: None,
+        });
         let json = serde_json::to_value(&info).expect("serialise");
 
-        let mut keys: Vec<&str> = json.as_object().expect("object").keys().map(String::as_str).collect();
+        let mut keys: Vec<&str> = json
+            .as_object()
+            .expect("object")
+            .keys()
+            .map(String::as_str)
+            .collect();
         keys.sort_unstable();
-        assert_eq!(keys, ["current_version", "notes", "pub_date", "release_url", "version"]);
+        assert_eq!(
+            keys,
+            [
+                "current_version",
+                "notes",
+                "pub_date",
+                "release_url",
+                "version"
+            ]
+        );
         assert!(json["notes"].is_null());
     }
 
     #[test]
     fn download_progress_serialises_downloaded_and_total() {
-        let json = serde_json::to_value(DownloadProgress { downloaded: 5, total: None }).expect("serialise");
+        let json = serde_json::to_value(DownloadProgress {
+            downloaded: 5,
+            total: None,
+        })
+        .expect("serialise");
 
         assert_eq!(json, serde_json::json!({ "downloaded": 5, "total": null }));
     }
@@ -755,9 +975,21 @@ mod tests {
         let skipped = tracker.record(10, Some(100), start + Duration::from_millis(10));
         let due = tracker.record(10, Some(100), start + PROGRESS_EMIT_INTERVAL);
 
-        assert_eq!(first, Some(DownloadProgress { downloaded: 10, total: Some(100) }));
+        assert_eq!(
+            first,
+            Some(DownloadProgress {
+                downloaded: 10,
+                total: Some(100)
+            })
+        );
         assert_eq!(skipped, None);
-        assert_eq!(due, Some(DownloadProgress { downloaded: 30, total: Some(100) }));
+        assert_eq!(
+            due,
+            Some(DownloadProgress {
+                downloaded: 30,
+                total: Some(100)
+            })
+        );
     }
 
     #[test]
@@ -768,7 +1000,13 @@ mod tests {
 
         let last = tracker.record(40, Some(100), start + Duration::from_millis(1));
 
-        assert_eq!(last, Some(DownloadProgress { downloaded: 100, total: Some(100) }));
+        assert_eq!(
+            last,
+            Some(DownloadProgress {
+                downloaded: 100,
+                total: Some(100)
+            })
+        );
     }
 
     #[test]
@@ -776,8 +1014,17 @@ mod tests {
         let start = Instant::now();
         let mut tracker = ProgressTracker::new();
 
-        assert_eq!(tracker.record(7, None, start), Some(DownloadProgress { downloaded: 7, total: None }));
-        assert_eq!(tracker.record(7, None, start + Duration::from_millis(1)), None);
+        assert_eq!(
+            tracker.record(7, None, start),
+            Some(DownloadProgress {
+                downloaded: 7,
+                total: None
+            })
+        );
+        assert_eq!(
+            tracker.record(7, None, start + Duration::from_millis(1)),
+            None
+        );
     }
 
     #[test]
@@ -785,10 +1032,22 @@ mod tests {
         use tauri_plugin_updater::Error;
 
         let secret = "C:\\Users\\someone\\AppData\\secret.exe";
-        assert_eq!(install_error_message(&Error::Network(secret.to_string())), MSG_DOWNLOAD_FAILED);
-        assert_eq!(install_error_message(&Error::ReleaseNotFound), MSG_DOWNLOAD_FAILED);
-        assert_eq!(install_error_message(&Error::MissingSignedVersion), MSG_VERIFY_FAILED);
-        assert_eq!(install_error_message(&Error::SignatureUtf8(secret.to_string())), MSG_VERIFY_FAILED);
+        assert_eq!(
+            install_error_message(&Error::Network(secret.to_string())),
+            MSG_DOWNLOAD_FAILED
+        );
+        assert_eq!(
+            install_error_message(&Error::ReleaseNotFound),
+            MSG_DOWNLOAD_FAILED
+        );
+        assert_eq!(
+            install_error_message(&Error::MissingSignedVersion),
+            MSG_VERIFY_FAILED
+        );
+        assert_eq!(
+            install_error_message(&Error::SignatureUtf8(secret.to_string())),
+            MSG_VERIFY_FAILED
+        );
         assert_eq!(
             install_error_message(&Error::Io(std::io::Error::other(secret))),
             MSG_INSTALL_FAILED
@@ -826,17 +1085,26 @@ mod tests {
 
     #[test]
     fn tauri_conf_matches_the_release_scripts_and_preflight() {
-        let conf: serde_json::Value =
-            serde_json::from_str(include_str!("../tauri.conf.json")).expect("tauri.conf.json parses");
+        let conf: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json"))
+            .expect("tauri.conf.json parses");
         let updater = &conf["plugins"]["updater"];
 
-        assert_eq!(conf["bundle"]["createUpdaterArtifacts"], serde_json::json!(true));
-        assert!(updater["pubkey"].as_str().is_some_and(|k| !k.trim().is_empty()));
+        assert_eq!(
+            conf["bundle"]["createUpdaterArtifacts"],
+            serde_json::json!(true)
+        );
+        assert!(updater["pubkey"]
+            .as_str()
+            .is_some_and(|k| !k.trim().is_empty()));
+        assert_eq!(updater["requireSignedVersion"], serde_json::json!(true));
         assert_eq!(
             updater["endpoints"],
             serde_json::json!(["https://github.com/GautamVhavle/Ground-Control/releases/latest/download/latest.json"])
         );
         assert!(updater.get("dangerousInsecureTransportProtocol").is_none());
-        assert_eq!(updater["windows"]["installMode"], serde_json::json!("passive"));
+        assert_eq!(
+            updater["windows"]["installMode"],
+            serde_json::json!("passive")
+        );
     }
 }

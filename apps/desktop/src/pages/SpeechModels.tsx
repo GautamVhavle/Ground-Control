@@ -20,7 +20,6 @@ import {
 } from "lucide-react";
 
 import type {
-  EngineInfoResponse,
   ModelInfoResponse,
   SpeechModelLoadedPayload,
   WebSocketMessage,
@@ -30,6 +29,7 @@ import { useSpeechStatus } from "@/hooks/useSpeechStatus";
 import {
   deleteModel,
   downloadModel,
+  fetchAppleFoundationStatus,
   fetchCorrectionStatus,
   fetchDiskUsage,
   fetchDownloads,
@@ -44,6 +44,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { PageShell } from "@/components/layout/PageShell";
 import { LanguageSupportWarning } from "@/components/speech/LanguageSupportWarning";
 import { cn } from "@/lib/utils";
 import { summarizeModelDownloads } from "@/lib/modelDownloads";
@@ -111,6 +113,11 @@ export function SpeechModels(): React.JSX.Element {
     queryKey: ["correction-status", backendUrl],
     queryFn: () => fetchCorrectionStatus(backendUrl),
   });
+  const { data: appleStatus } = useQuery({
+    queryKey: ["apple-foundation-status", backendUrl],
+    queryFn: () => fetchAppleFoundationStatus(false, backendUrl),
+    staleTime: 60_000,
+  });
   const { data: diskUsage } = useQuery({
     queryKey: ["disk-usage", backendUrl],
     queryFn: () => fetchDiskUsage(backendUrl),
@@ -123,7 +130,6 @@ export function SpeechModels(): React.JSX.Element {
   });
 
   const speechModels = models.filter((model) => SPEECH_ENGINES.includes(model.engine));
-  const correctionModels = models.filter((model) => CORRECTION_ENGINES.includes(model.engine));
   const voiceModels = models.filter((model) => VOICE_ENGINES.includes(model.engine));
   const llmModels = models.filter((model) => model.engine === "llama_cpp");
   const selectedImportEngine = engines.find((engine) => engine.id === importEngine);
@@ -201,7 +207,7 @@ export function SpeechModels(): React.JSX.Element {
   const selectMutation = useMutation({
     mutationFn: (model: ModelInfoResponse) => {
       if (model.engine === "correction") {
-        return patchSettings({ corrections: { model_id: model.id } }, backendUrl);
+        return patchSettings({ corrections: { model_id: model.id, provider: "auto" } }, backendUrl);
       }
       return patchSettings(
         { llm: { provider: "llama_cpp", active_model_id: model.path } },
@@ -449,27 +455,32 @@ export function SpeechModels(): React.JSX.Element {
     title: string,
     description: string | null,
     items: ModelInfoResponse[],
+    leading?: React.ReactNode,
   ): React.JSX.Element | null =>
-    items.length === 0 ? null : (
+    items.length === 0 && !leading ? null : (
       <section aria-labelledby={id}>
         <div className="mb-1.5 flex items-baseline gap-2 px-1">
           <h2 id={id} className="section-label !mb-0">{title}</h2>
           {description && <p className="text-[10.5px] text-zinc-500">{description}</p>}
         </div>
-        <div className="settings-group">{items.map(renderModelRow)}</div>
+        <div className="settings-group">{leading}{items.map(renderModelRow)}</div>
       </section>
     );
 
+  const appleAvailable = appleStatus?.model_available === true;
+  const engineModelInstalled = (engineId: string): boolean => {
+    if (engineId === "correction") {
+      return correctionStatus?.installed === true || appleAvailable;
+    }
+    return models.some((model) => model.is_installed && model.engine === engineId);
+  };
   return (
-    <div className="mx-auto flex w-full max-w-[900px] flex-col gap-5 py-4">
-      <header className="flex items-center justify-between gap-4 px-1">
-        <div>
-          <h1 className="text-[22px] font-semibold tracking-[-0.025em]">Models</h1>
-          <p className="mt-0.5 text-[13px] text-muted-foreground">
-            Download only what you use. Nothing ships inside the app.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+    <PageShell>
+      <PageHeader
+        title="Models"
+        description="Download only what you use. Nothing ships inside the app."
+        actions={
+          <>
           {diskUsage && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.045] px-2.5 py-1 text-[11px] tabular-nums text-zinc-400">
               <HardDrive className="h-3 w-3" aria-hidden />
@@ -492,32 +503,51 @@ export function SpeechModels(): React.JSX.Element {
             <Upload className="h-3.5 w-3.5" aria-hidden />
             Import model
           </Button>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       {engines.length > 0 && (
-        <section aria-labelledby="engines-heading">
-          <div className="mb-1.5 flex items-baseline gap-2 px-1">
-            <h2 id="engines-heading" className="section-label !mb-0">LOCAL ENGINES</h2>
-            <p className="text-[10.5px] text-zinc-500">Runtimes available to this installation</p>
+        <section aria-labelledby="engines-heading" aria-label="Model engines">
+          <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 px-1">
+            <h2 id="engines-heading" className="section-label !mb-0">MODEL ENGINES</h2>
+            <p className="text-[10.5px] text-zinc-500">
+              Installed means a usable model is ready. Supported means the runtime is present.
+            </p>
           </div>
-          <div className="grid gap-2 md:grid-cols-2">
-            {engines.map((engine: EngineInfoResponse) => (
-              <div key={engine.id} className="flex items-start gap-3 rounded-[12px] border border-white/[0.065] bg-white/[0.025] px-3 py-2.5">
-                <span className={cn(
-                  "mt-0.5 h-2 w-2 shrink-0 rounded-full",
-                  engine.available ? "bg-[#30D158]" : "bg-zinc-600",
-                )} aria-hidden />
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[11.5px] font-medium text-zinc-200">{engine.name}</span>
-                    <span className="text-[9.5px] text-zinc-500">{engine.runtime}</span>
-                    {!engine.available && <BadgePill tone="amber">Unavailable</BadgePill>}
-                  </div>
-                  <p className="mt-0.5 text-[10px] leading-[1.4] text-zinc-500">{engine.formats[0]}</p>
-                </div>
-              </div>
-            ))}
+          <div className="flex flex-wrap gap-2">
+            {engines.map((engine) => {
+              const installed = engine.available && engineModelInstalled(engine.id);
+              const state = !engine.available ? "unavailable" : installed ? "installed" : "supported";
+              return (
+                <span
+                  key={engine.id}
+                  title={`${engine.runtime}. ${engine.formats[0]}`}
+                  className={cn(
+                    "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px]",
+                    state === "installed"
+                      ? "border-[#30D158]/20 bg-[#30D158]/[0.07] text-zinc-100"
+                      : "border-white/[0.065] bg-white/[0.025] text-zinc-400",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "h-1.5 w-1.5 rounded-full",
+                      state === "installed"
+                        ? "bg-[#30D158]"
+                        : state === "unavailable"
+                          ? "bg-amber-400"
+                          : "bg-zinc-600",
+                    )}
+                    aria-hidden
+                  />
+                  <span className="font-medium text-zinc-200">{engine.name}</span>
+                  <span className="text-[10px] text-zinc-500">
+                    {state === "installed" ? "Installed" : state === "supported" ? "Supported" : "Unavailable"}
+                  </span>
+                </span>
+              );
+            })}
           </div>
         </section>
       )}
@@ -590,7 +620,7 @@ export function SpeechModels(): React.JSX.Element {
           <Spinner size={18} />
           Loading models…
         </div>
-      ) : speechModels.length === 0 && correctionModels.length === 0 && voiceModels.length === 0 && llmModels.length === 0 ? (
+      ) : speechModels.length === 0 && voiceModels.length === 0 && llmModels.length === 0 ? (
         <div className="flex flex-col items-center gap-3 py-16 text-center">
           <Cpu className="h-9 w-9 text-zinc-600" />
           <p className="text-sm text-muted-foreground">No speech models found</p>
@@ -598,11 +628,10 @@ export function SpeechModels(): React.JSX.Element {
       ) : (
         <div className="flex flex-col gap-5">
           {renderSection("speech-recognition-heading", "SPEECH RECOGNITION", null, speechModels)}
-          {renderSection("local-polish-heading", "LOCAL POLISH", "Private grammar and tone", correctionModels)}
           {renderSection("local-language-heading", "LOCAL LANGUAGE", "Imported GGUF models for llama.cpp", llmModels)}
           {renderSection("voice-models-heading", "Voice", "Reads Voice Agent answers aloud", voiceModels)}
         </div>
       )}
-    </div>
+    </PageShell>
   );
 }

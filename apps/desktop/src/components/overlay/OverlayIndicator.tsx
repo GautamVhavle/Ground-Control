@@ -73,7 +73,7 @@ export function OverlayIndicator({ client }: OverlayIndicatorProps): React.JSX.E
         const probability = msg.payload.probability;
         if (typeof probability === "number") {
           const next = Math.min(1, Math.max(0, probability));
-          setLevel((previous) => previous * 0.48 + next * 0.52);
+          setLevel((previous) => previous * 0.18 + next * 0.82);
         }
         return;
       }

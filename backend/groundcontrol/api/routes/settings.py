@@ -130,7 +130,7 @@ async def patch_settings_endpoint(
         import json as _json
 
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=_json.loads(exc.json()),
         ) from exc
 
@@ -167,7 +167,9 @@ async def patch_settings_endpoint(
     # disabling, and thread-count changes unload the loaded GGUF so memory is released
     # (and the next run reloads with the new model/threads).
     _corrections_changed = body.corrections is not None and (
-        "model_id" in body.corrections or body.corrections.get("enabled") is False
+        "model_id" in body.corrections
+        or "provider" in body.corrections
+        or body.corrections.get("enabled") is False
     )
     _threads_changed = body.advanced is not None and bool(
         {"cpu_threads", "gpu_enabled"} & body.advanced.keys()
@@ -176,18 +178,23 @@ async def patch_settings_endpoint(
         from groundcontrol.corrections import reset_correction_runtime
 
         await asyncio.to_thread(reset_correction_runtime)
-    if body.corrections is not None and body.corrections.get("enabled") is True:
+    if body.corrections is not None and new_settings.corrections.enabled:
         from groundcontrol.corrections import get_correction_runtime
 
         runtime = get_correction_runtime()
-        if runtime.resolve_model() is not None:
-            import threading
+        import threading
 
-            threading.Thread(
-                target=runtime.warm_up,
-                daemon=True,
-                name="correction-enable-warm",
-            ).start()
+        def _warm_correction_runtime() -> None:
+            try:
+                runtime.warm_up()
+            except Exception:
+                logger.exception("Failed to warm the selected correction runtime")
+
+        threading.Thread(
+            target=_warm_correction_runtime,
+            daemon=True,
+            name="correction-enable-warm",
+        ).start()
 
     # Warn once if the new language is not supported by the already-loaded model.
     if body.speech is not None and "language" in body.speech:

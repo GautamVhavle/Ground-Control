@@ -59,6 +59,7 @@ def test_result_is_published_before_persisting() -> None:
             "total_latency_seconds": 0.0,
             "copied_to_clipboard": False,
             "pasted": False,
+            "paste_deferred": False,
             "context_summary": None,
             "mode_id": None,
         }

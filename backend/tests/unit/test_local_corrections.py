@@ -144,6 +144,18 @@ class TestPromptAndSanitizer:
                 "Hey, can you remind me to call mom at seven?",
             ),
             (
+                "Hello. Um let's meet tomorrow.",
+                "Hello. Let's meet tomorrow.",
+            ),
+            (
+                "I, um, think this haa works ahh",
+                "I think this works.",
+            ),
+            (
+                "uhh, umm, aaah hello there",
+                "Hello there.",
+            ),
+            (
                 "we need to make sure the the build is is finished before launch",
                 "We need to make sure the build is finished before launch.",
             ),
@@ -154,6 +166,10 @@ class TestPromptAndSanitizer:
             (
                 "Let's do it today around uh 7 p.m. Okay, not 7 p.m. around 8 p.m. okay, 8 pm we I will be ready to do this.",
                 "Let's do it today around 8 pm. I will be ready to do this.",
+            ),
+            (
+                "Hey, let's work on it on seven o'clock today. Uh okay, not seven. Actually it yeah, let's work on it on eight o'clock today.",
+                "Hey, let's work on it on 8 o'clock today.",
             ),
             ("I had had enough", "I had had enough."),
             ("very very good", "Very very good."),
@@ -198,6 +214,7 @@ class TestSpokenCorrectionResolver:
             "this is fine, no wait",
             "no wait",
             "we need to leave soon",
+            "meet at seven. Actually we can leave soon.",
         ],
     )
     def test_ambiguous_or_unrelated_text_is_left_untouched(self, raw: str) -> None:
@@ -256,18 +273,26 @@ class TestLocalCorrectionService:
         assert calls[0]["messages"][1]["content"] == "Clean: um so basically send it friday"
         assert service.is_ready
 
-    def test_default_mode_is_instant_and_never_loads_the_model(
+    def test_default_mode_uses_the_model_for_real_corrections(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         model_file = tmp_path / "model.gguf"
         model_file.write_bytes(b"GGUF")
-        monkeypatch.delitem(sys.modules, "llama_cpp", raising=False)
+
+        class FakeLlama:
+            def __init__(self, **_kwargs: Any) -> None:
+                pass
+
+            def create_chat_completion(self, **_kwargs: Any) -> dict[str, Any]:
+                return {"choices": [{"message": {"content": "Send the report tomorrow."}}]}
+
+        monkeypatch.setitem(sys.modules, "llama_cpp", types.SimpleNamespace(Llama=FakeLlama))
         service = LocalCorrectionService(model_file)
         assert (
             service.correct("um send the report tomorrow", mode_id="default")
             == "Send the report tomorrow."
         )
-        assert not service.is_ready
+        assert service.is_ready
 
     def test_missing_model_returns_none(self, tmp_path: Path) -> None:
         service = LocalCorrectionService(tmp_path / "missing.gguf")
@@ -316,13 +341,14 @@ class TestMlxCorrectionService:
         assert 32 <= kwargs["max_tokens"] <= 1024
         assert service.is_ready
 
-    def test_default_mode_bypasses_the_mlx_model(self, tmp_path: Path) -> None:
+    def test_default_mode_uses_the_mlx_model_for_real_corrections(self, tmp_path: Path) -> None:
         model_dir = self._mlx_dir(tmp_path)
         fake_engine = MagicMock()
+        fake_engine.polish.return_value = "Hello there."
         service = MlxCorrectionService(model_dir)
         with patch("groundcontrol.speech.get_speech_engine", return_value=fake_engine):
             assert service.correct("um hello there", mode_id="default") == "Hello there."
-        fake_engine.polish.assert_not_called()
+        fake_engine.polish.assert_called_once()
 
     def test_correct_returns_none_when_no_engine_loaded(self, tmp_path: Path) -> None:
         model_dir = self._mlx_dir(tmp_path)
@@ -435,6 +461,79 @@ class TestCorrectionRuntime:
             temperature=0.1,
             max_tokens=64,
         )
+
+    def test_default_fallback_always_removes_fillers(self, tmp_path: Path) -> None:
+        settings = Settings()
+        settings.corrections.provider = "apple"
+        override_settings(settings)
+        runtime = CorrectionRuntime()
+        model_file = tmp_path / "m.gguf"
+        model_file.write_bytes(b"GGUF")
+        info = self._installed(DEFAULT_CORRECTION_MODEL_ID, str(model_file))
+        apple = MagicMock()
+        apple.is_ready = True
+        apple.correct.side_effect = TimeoutError("Apple Foundation Models timed out")
+        fallback = MagicMock()
+        fallback.is_ready = True
+        fallback.correct.side_effect = lambda text, **_: text
+        with (
+            patch.object(
+                runtime,
+                "apple_status",
+                return_value=types.SimpleNamespace(available=True),
+            ),
+            patch.object(runtime, "_ensure_apple_service", return_value=apple),
+            patch.object(runtime, "resolve_model", return_value=info),
+            patch.object(runtime, "_ensure_service", return_value=fallback),
+        ):
+            result = runtime.correct("Hello. Um let's meet tomorrow.")
+
+        assert result == "Hello. Let's meet tomorrow."
+        assert fallback.correct.call_args.args[0] == "Hello. Let's meet tomorrow."
+
+    def test_cooling_apple_selection_uses_ready_fast_fallback(self, tmp_path: Path) -> None:
+        settings = Settings()
+        settings.corrections.provider = "apple"
+        override_settings(settings)
+        runtime = CorrectionRuntime()
+        model_file = tmp_path / "m.gguf"
+        model_file.write_bytes(b"GGUF")
+        info = self._installed(DEFAULT_CORRECTION_MODEL_ID, str(model_file))
+        apple = MagicMock()
+        apple.is_ready = False
+        fallback = MagicMock()
+        fallback.is_ready = True
+        fallback.correct.return_value = "I think this is correct."
+        with (
+            patch.object(
+                runtime,
+                "apple_status",
+                return_value=types.SimpleNamespace(available=True),
+            ),
+            patch.object(runtime, "_ensure_apple_service", return_value=apple),
+            patch.object(runtime, "_start_background_warm"),
+            patch.object(runtime, "resolve_model", return_value=info),
+            patch.object(runtime, "_ensure_service", return_value=fallback),
+        ):
+            result = runtime.correct("I haa think this is ahh corect", allow_load=True)
+
+        assert result == "I think this is correct."
+        apple.warm_up.assert_not_called()
+        fallback.correct.assert_called_once()
+
+    def test_status_state_reports_apple_fallback_and_ready(self) -> None:
+        settings = Settings()
+        settings.corrections.provider = "apple"
+        override_settings(settings)
+        runtime = CorrectionRuntime()
+        runtime._apple_status = types.SimpleNamespace(available=True)
+        runtime._apple_service = MagicMock(is_ready=False)
+        runtime._service = MagicMock(is_ready=True)
+        assert runtime.status_state() == "fallback"
+        assert runtime.is_ready() is True
+
+        runtime._apple_service.is_ready = True
+        assert runtime.status_state() == "ready"
 
 
 class TestPipelineCorrectionRouting:
@@ -564,6 +663,7 @@ class TestCorrectionRoutes:
             is_installed=True,
         )
         runtime.is_ready.return_value = True
+        runtime.status_state.return_value = "ready"
         runtime.correct.return_value = "Cleaned."
         set_correction_runtime(runtime)
         settings = Settings()
@@ -573,6 +673,8 @@ class TestCorrectionRoutes:
         assert status.enabled is True
         assert status.installed is True
         assert status.ready is True
+        assert status.state == "ready"
+        assert status.fallback_ready is False
         assert status.model_id == LIGHT_CORRECTION_MODEL_ID
 
         response = asyncio.run(

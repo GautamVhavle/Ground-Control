@@ -19,8 +19,8 @@ use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 use core_foundation::runloop::CFRunLoop;
 #[cfg(target_os = "macos")]
 use core_graphics::event::{
-    CallbackResult, CGEvent, CGEventFlags, CGEventTap, CGEventTapLocation,
-    CGEventTapOptions, CGEventTapPlacement, CGEventType, EventField,
+    CGEvent, CGEventFlags, CGEventTap, CGEventTapLocation, CGEventTapOptions, CGEventTapPlacement,
+    CGEventType, CallbackResult, EventField,
 };
 
 #[cfg(target_os = "macos")]
@@ -31,7 +31,9 @@ extern "C" {
 
 /// Small disambiguation window. Long enough to reject Option+key symbols, short enough to
 /// feel immediate when the user holds Option to dictate.
-const OPTION_ARM_DELAY: Duration = Duration::from_millis(20);
+const OPTION_ARM_DELAY: Duration = Duration::from_millis(12);
+const RECORDING_REQUEST_TIMEOUT: Duration = Duration::from_secs(4);
+const RECORDING_CONNECT_RETRIES: u32 = 5;
 const OPTION_LEFT_KEYCODE: i64 = 58;
 const OPTION_RIGHT_KEYCODE: i64 = 61;
 
@@ -51,6 +53,49 @@ enum InputEvent {
     CancelPressed,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+struct ShortcutError {
+    action: &'static str,
+    message: String,
+    retry: bool,
+}
+
+fn shortcut_error(action: &'static str, status: Option<u16>) -> ShortcutError {
+    match status {
+        None => ShortcutError {
+            action,
+            message: "Ground Control's local service did not respond. Wait a moment and try again."
+                .to_string(),
+            retry: true,
+        },
+        Some(503) => ShortcutError {
+            action,
+            message: "Ground Control is still starting its audio service. Try again in a moment."
+                .to_string(),
+            retry: true,
+        },
+        Some(500) if action == "start" => ShortcutError {
+            action,
+            message: "Ground Control could not open your microphone. Open Audio & Mic and test the input."
+                .to_string(),
+            retry: true,
+        },
+        Some(500) => ShortcutError {
+            action,
+            message: "Ground Control captured the recording but could not finalize it. Try again."
+                .to_string(),
+            retry: true,
+        },
+        Some(code) => ShortcutError {
+            action,
+            message: format!(
+                "The recording request was rejected (HTTP {code}). Open Audio & Mic to review your setup."
+            ),
+            retry: true,
+        },
+    }
+}
+
 #[derive(Default, Clone, Copy, PartialEq)]
 struct Bindings {
     record: Option<HotKey>,
@@ -67,7 +112,10 @@ pub struct MacHotkeys {
 fn parse(input: Option<String>) -> Result<Option<HotKey>, String> {
     input
         .map(|combo| {
-            let key = combo.replace("win+", "cmd+").parse::<HotKey>().map_err(|e| e.to_string())?;
+            let key = combo
+                .replace("win+", "cmd+")
+                .parse::<HotKey>()
+                .map_err(|e| e.to_string())?;
             if key.mods.is_empty() {
                 return Err("Choose a shortcut with a modifier key.".into());
             }
@@ -354,19 +402,55 @@ async fn post_action(app: &AppHandle, action: HoldAction) -> bool {
         HoldAction::Stop => "stop",
         HoldAction::Cancel => "cancel",
     };
-    let url = format!("http://127.0.0.1:{}/api/recording/{path}", super::BACKEND_PORT);
-    // Tell the floating indicator immediately so it reacts on the trigger rather than
-    // waiting for the microphone to open and the WebSocket status to travel back.
-    let _ = app.emit_to("overlay", "recording-intent", path);
-    let success = super::http_client()
-        .post(url)
-        .send()
-        .await
-        .is_ok_and(|response| response.status().is_success());
-    if !success {
-        let _ = app.emit("shortcut-error", "Check the microphone and local service.");
+    let url = format!(
+        "http://127.0.0.1:{}/api/recording/{path}",
+        super::BACKEND_PORT
+    );
+    // Update both the floating indicator and the main dashboard immediately, before
+    // waiting for microphone startup or the backend WebSocket round trip.
+    let _ = app.emit("recording-intent", path);
+    let client = super::http_client();
+    let mut attempt = 0;
+    let response = loop {
+        let result = client
+            .post(&url)
+            .timeout(RECORDING_REQUEST_TIMEOUT)
+            .send()
+            .await;
+        match result {
+            Err(error) if error.is_connect() && attempt < RECORDING_CONNECT_RETRIES => {
+                attempt += 1;
+                tokio::time::sleep(Duration::from_millis(120)).await;
+            }
+            other => break other,
+        }
+    };
+    match response {
+        Ok(response) if response.status().is_success() => true,
+        Ok(response) => {
+            let error = shortcut_error(path, Some(response.status().as_u16()));
+            let _ = app.emit("shortcut-error", error);
+            false
+        }
+        Err(error) => {
+            eprintln!("[hotkeys] recording {path} request failed: {error}");
+            // A timed-out start request may still have reached the sidecar. Cancel it
+            // best-effort so a missed response can never leave the microphone open.
+            if action == HoldAction::Start {
+                let cancel_url = format!(
+                    "http://127.0.0.1:{}/api/recording/cancel",
+                    super::BACKEND_PORT
+                );
+                let _ = client
+                    .post(cancel_url)
+                    .timeout(Duration::from_secs(1))
+                    .send()
+                    .await;
+            }
+            let _ = app.emit("shortcut-error", shortcut_error(path, None));
+            false
+        }
     }
-    success
 }
 
 async fn run_hotkey_loop(app: AppHandle, mut receive: UnboundedReceiver<InputEvent>) {
@@ -441,7 +525,11 @@ pub fn setup(app: &AppHandle) -> Result<(), String> {
     tauri::async_runtime::spawn(async move {
         run_hotkey_loop(app_handle, receive).await;
     });
-    app.manage(MacHotkeys { manager, bindings, option_hold_enabled });
+    app.manage(MacHotkeys {
+        manager,
+        bindings,
+        option_hold_enabled,
+    });
     Ok(())
 }
 
@@ -460,13 +548,19 @@ pub fn configure_hotkeys(
     };
     let mut current = state.bindings.lock().map_err(|e| e.to_string())?;
     if *current == next {
-        state.option_hold_enabled.store(next.option_hold, Ordering::Relaxed);
+        state
+            .option_hold_enabled
+            .store(next.option_hold, Ordering::Relaxed);
         return Ok(());
     }
     let old = [current.record, current.cancel];
     let new = [next.record, next.cancel];
     let mut added = Vec::new();
-    for key in new.into_iter().flatten().filter(|key| !old.contains(&Some(*key))) {
+    for key in new
+        .into_iter()
+        .flatten()
+        .filter(|key| !old.contains(&Some(*key)))
+    {
         if let Err(error) = state.manager.register(key) {
             for registered in added {
                 let _ = state.manager.unregister(registered);
@@ -475,11 +569,17 @@ pub fn configure_hotkeys(
         }
         added.push(key);
     }
-    for key in old.into_iter().flatten().filter(|key| !new.contains(&Some(*key))) {
+    for key in old
+        .into_iter()
+        .flatten()
+        .filter(|key| !new.contains(&Some(*key)))
+    {
         state.manager.unregister(key).map_err(|e| e.to_string())?;
     }
     *current = next;
-    state.option_hold_enabled.store(next.option_hold, Ordering::Relaxed);
+    state
+        .option_hold_enabled
+        .store(next.option_hold, Ordering::Relaxed);
     Ok(())
 }
 
@@ -545,7 +645,10 @@ mod tests {
             None
         );
         // A later isolated hold still works.
-        assert_eq!(machine.option_changed(true, start + Duration::from_millis(200)), None);
+        assert_eq!(
+            machine.option_changed(true, start + Duration::from_millis(200)),
+            None
+        );
         assert_eq!(
             machine.tick(start + Duration::from_millis(300)),
             Some(HoldAction::Start)
@@ -593,5 +696,23 @@ mod tests {
         assert_eq!(machine.combo_released(), None);
         assert_eq!(machine.combo_pressed(), Some(HoldAction::Start));
         assert_eq!(machine.cancel_pressed(), Some(HoldAction::Cancel));
+    }
+
+    #[test]
+    fn shortcut_errors_name_the_real_failure_instead_of_a_generic_message() {
+        let offline = shortcut_error("start", None);
+        assert!(offline.message.contains("local service"));
+        assert!(!offline
+            .message
+            .contains("Check your microphone and connection"));
+
+        let microphone = shortcut_error("start", Some(500));
+        assert!(microphone.message.contains("open your microphone"));
+
+        let stop = shortcut_error("stop", Some(500));
+        assert!(stop.message.contains("captured the recording"));
+
+        let starting = shortcut_error("start", Some(503));
+        assert!(starting.message.contains("still starting"));
     }
 }

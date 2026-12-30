@@ -20,8 +20,8 @@ jobs:
       run:
         working-directory: landing-page
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -31,28 +31,33 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  desktop-macos:
-    name: Desktop app (macOS)
-    runs-on: macos-15
+  macos:
+    name: macOS app and backend
+    runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
         with:
           version: 9.15.0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: apps/desktop/src-tauri -> target
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @ground-control/desktop typecheck
-      - run: pnpm --filter @ground-control/desktop lint
-      - run: pnpm --filter @ground-control/desktop test
-      - run: pnpm --filter @ground-control/desktop build
-      - name: Stage placeholder bundle inputs for cargo
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/pyproject.toml
+      - name: Install JavaScript and Python dependencies
+        run: |
+          pnpm install --frozen-lockfile
+          uv venv .venv --python 3.12
+          uv pip install --python .venv/bin/python -e "backend[all,dev]"
+      - name: Stage placeholder bundle inputs and build the frontend
         run: |
           mkdir -p apps/desktop/src-tauri/binaries apps/desktop/src-tauri/_internal \
             apps/desktop/src-tauri/phonon-worker apps/desktop/src-tauri/voice-worker
@@ -61,20 +66,39 @@ jobs:
           touch apps/desktop/src-tauri/_internal/.placeholder \
             apps/desktop/src-tauri/phonon-worker/.placeholder \
             apps/desktop/src-tauri/voice-worker/.placeholder
-      - run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
+          # The production build runs tsc -b before Vite, so a separate typecheck duplicates it.
+          pnpm --filter @ground-control/desktop build
+      - name: Run independent verification tracks in parallel
+        shell: bash
+        run: |
+          set -uo pipefail
+          log_dir="$RUNNER_TEMP/ground-control-checks"
+          rm -rf "$log_dir"
+          mkdir -p "$log_dir"
+          pids=()
+          names=()
+          start_track() {
+            local name="$1"
+            shift
+            "$@" >"$log_dir/$name.log" 2>&1 &
+            pids+=("$!")
+            names+=("$name")
+          }
 
-  backend-macos:
-    name: Backend (macOS)
-    runs-on: macos-15
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv venv ../.venv --python 3.12
-      - run: uv pip install --python ../.venv/bin/python -e ".[all,dev]"
-      - run: ../.venv/bin/python -m ruff check .
-      - run: ../.venv/bin/python -m ruff format --check .
-      - run: ../.venv/bin/python -m pyright
-      - run: ../.venv/bin/python -m pytest tests/unit -q
+          start_track frontend-lint pnpm --filter @ground-control/desktop lint
+          start_track frontend-tests pnpm --filter @ground-control/desktop test
+          start_track rust-tests cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
+          start_track backend bash -c 'cd backend && ../.venv/bin/python -m ruff check . && ../.venv/bin/python -m ruff format --check . && ../.venv/bin/python -m pyright && ../.venv/bin/python -m pytest tests/unit -q'
+
+          failed=0
+          for i in "${!pids[@]}"; do
+            if wait "${pids[$i]}"; then
+              status="passed"
+            else
+              status="failed"
+              failed=1
+            fi
+            printf '\n===== %s: %s =====\n' "${names[$i]}" "$status"
+            cat "$log_dir/${names[$i]}.log"
+          done
+          exit "$failed"

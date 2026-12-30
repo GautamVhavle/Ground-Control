@@ -12,6 +12,8 @@ pipeline session hands to the agent. Nothing is copied or pasted.
 
 from __future__ import annotations
 
+import os
+import sys
 import threading
 import time
 from typing import TYPE_CHECKING, Final
@@ -38,6 +40,8 @@ if TYPE_CHECKING:
     from groundcontrol.vad._types import VoiceActivityDetector
 
 _MIN_AUDIO_RMS: Final[float] = 1e-4
+_SHORT_CLIP_MAX_SECONDS: Final[float] = 1.4
+_SHORT_CLIP_MIN_RMS: Final[float] = 0.0025
 _UNKNOWN_LABEL: Final[str] = "unknown"
 
 
@@ -169,10 +173,12 @@ class DefaultTranscriptionPipeline:
         # Stage 1: VAD filtering
         # ------------------------------------------------------------------
         vad_start = time.perf_counter()
-        if (
-            len(audio_data) == 0
-            or np.sqrt(np.mean(np.square(audio_data, dtype=np.float64))) < _MIN_AUDIO_RMS
-        ):
+        audio_rms = (
+            float(np.sqrt(np.mean(np.square(audio_data, dtype=np.float64))))
+            if len(audio_data) > 0
+            else 0.0
+        )
+        if len(audio_data) == 0 or audio_rms < _MIN_AUDIO_RMS:
             # A silent hold-to-talk clip has no speech to locate. Avoid loading or
             # invoking Silero for an answer RMS already knows.
             latency.vad_seconds = time.perf_counter() - vad_start
@@ -194,6 +200,18 @@ class DefaultTranscriptionPipeline:
             raise PipelineError(f"VAD filtering failed: {exc}") from exc
         finally:
             latency.vad_seconds = time.perf_counter() - vad_start
+
+        if len(filtered_audio) == 0:
+            duration_seconds = len(audio_data) / sample_rate
+            if duration_seconds <= _SHORT_CLIP_MAX_SECONDS and audio_rms >= _SHORT_CLIP_MIN_RMS:
+                # Silero needs enough context and can reject a very short but clearly
+                # audible word such as "yes" or "no". Keep the complete clip for STT.
+                filtered_audio = audio_data
+                logger.info(
+                    "Short non-silent clip bypassed VAD rejection",
+                    duration_seconds=round(duration_seconds, 3),
+                    rms=round(audio_rms, 4),
+                )
 
         total_samples = len(audio_data)
         speech_samples = len(filtered_audio)
@@ -415,6 +433,7 @@ class DefaultTranscriptionPipeline:
         clipboard_start = time.perf_counter()
         copied = False
         pasted = False
+        deferred_paste = False
         try:
             from groundcontrol.system.clipboard import (
                 copy_text,
@@ -432,17 +451,33 @@ class DefaultTranscriptionPipeline:
             copy_text(final_text)
             copied = True
 
-            if auto_paste and not suppress_paste:
+            native_shell_paste = (
+                auto_paste
+                and not suppress_paste
+                and sys.platform == "darwin"
+                and os.environ.get("GROUNDCONTROL_NATIVE_PASTE") == "1"
+            )
+            if native_shell_paste:
+                # The transcript is on NSPasteboard. The Tauri process owns the app's
+                # Accessibility grant and sends Command+V as soon as it receives the result.
+                deferred_paste = True
+            elif auto_paste and not suppress_paste:
                 paste_text(delay_seconds=self._paste_delay_ms / 1000)
                 pasted = True
-                if snapshot is not None:
-                    timer = threading.Timer(
-                        0.18,
-                        _restore_clipboard_snapshot,
-                        args=(snapshot, final_text),
-                    )
-                    timer.daemon = True
-                    timer.start()
+            if snapshot is not None and deferred_paste:
+                # Wait for the Tauri shell to acknowledge Command+V. The deferred
+                # registry also has a fallback timer if the app disappears.
+                from groundcontrol.system.clipboard import defer_clipboard_restore
+
+                defer_clipboard_restore(snapshot, final_text)
+            elif snapshot is not None and pasted:
+                timer = threading.Timer(
+                    0.18,
+                    _restore_clipboard_snapshot,
+                    args=(snapshot, final_text),
+                )
+                timer.daemon = True
+                timer.start()
         except Exception as exc:
             logger.warning("Clipboard operation failed", error=str(exc))
         finally:
@@ -475,6 +510,7 @@ class DefaultTranscriptionPipeline:
             latency=latency,
             copied_to_clipboard=copied,
             pasted=pasted,
+            paste_deferred=deferred_paste,
             context_summary=context_summary,
         )
 

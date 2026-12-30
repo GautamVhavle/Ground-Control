@@ -1,5 +1,5 @@
 /**
- * Updates store - state machine for the manual in-app update flow.
+ * Updates store - state machine for background checks, staged downloads and restart.
  *
  * @module stores/updates
  */
@@ -20,11 +20,12 @@ export type UpdateStatus =
   | "checking"
   | "available"
   | "downloading"
+  | "ready"
   | "installing"
   | "error";
 
 /** Which action produced the current error, so "Retry" repeats the right one. */
-export type UpdateFailedAction = "check" | "install";
+export type UpdateFailedAction = "check" | "download" | "install";
 
 /** Dependencies of the update check action. */
 export interface UpdateDeps {
@@ -44,9 +45,13 @@ export interface UpdatesState {
   failedAction: UpdateFailedAction | null;
   /** True after a manual check found nothing new. */
   upToDate: boolean;
+  /** Epoch milliseconds of the last completed check, when known. */
+  lastCheckedAt: number | null;
   /** Checks for an update after an explicit user request. */
-  check: (deps: UpdateDeps) => Promise<void>;
-  /** Downloads and installs the available update. */
+  check: (deps: UpdateDeps, options?: { silent?: boolean }) => Promise<void>;
+  /** Downloads and verifies the available update. */
+  download: (service: UpdaterService) => Promise<void>;
+  /** Installs the verified update and restarts. */
   install: (service: UpdaterService) => Promise<void>;
   /** Restores the initial state. */
   reset: () => void;
@@ -60,6 +65,7 @@ const INITIAL_STATE = {
   progress: null,
   errorMessage: null,
   failedAction: null,
+  lastCheckedAt: null,
   upToDate: false,
 };
 
@@ -71,28 +77,40 @@ function messageOf(reason: unknown): string {
 export const useUpdatesStore = create<UpdatesState>((set, get) => ({
   ...INITIAL_STATE,
 
-  async check(deps) {
+  async check(deps, options) {
     const { status } = get();
-    if (status === "checking" || status === "downloading" || status === "installing") return;
-    set({
-      status: "checking",
-      info: null,
-      progress: null,
-      errorMessage: null,
-      failedAction: null,
-      upToDate: false,
-    });
+    if (
+      status === "checking" ||
+      status === "downloading" ||
+      status === "ready" ||
+      status === "installing"
+    ) {
+      return;
+    }
+    const silent = options?.silent === true;
+    if (!silent) {
+      set({
+        status: "checking",
+        info: null,
+        progress: null,
+        errorMessage: null,
+        failedAction: null,
+        upToDate: false,
+      });
+    }
 
     let info: UpdateInfo | null;
     try {
       info = await deps.service.checkForUpdate();
     } catch (reason) {
-      set({ status: "error", errorMessage: messageOf(reason), failedAction: "check" });
+      if (!silent) {
+        set({ status: "error", errorMessage: messageOf(reason), failedAction: "check" });
+      }
       return;
     }
 
     const current = get().status;
-    if (current === "downloading" || current === "installing") return;
+    if (current === "downloading" || current === "ready" || current === "installing") return;
 
     if (info === null) {
       set({
@@ -102,6 +120,7 @@ export const useUpdatesStore = create<UpdatesState>((set, get) => ({
         errorMessage: null,
         failedAction: null,
         upToDate: true,
+        lastCheckedAt: Date.now(),
       });
       return;
     }
@@ -113,12 +132,14 @@ export const useUpdatesStore = create<UpdatesState>((set, get) => ({
       errorMessage: null,
       failedAction: null,
       upToDate: false,
+      lastCheckedAt: Date.now(),
     });
   },
 
-  async install(service) {
-    const { status, info } = get();
-    if (info === null || (status !== "available" && status !== "error")) return;
+  async download(service) {
+    const { status, info, failedAction } = get();
+    const retryDownload = status === "error" && failedAction === "download";
+    if (info === null || (status !== "available" && !retryDownload)) return;
 
     set({
       status: "downloading",
@@ -135,16 +156,35 @@ export const useUpdatesStore = create<UpdatesState>((set, get) => ({
           if (get().status === "downloading") set({ progress });
         }),
       );
-      unsubscribers.push(await service.onInstalling(() => set({ status: "installing" })));
-      await service.installUpdate();
-      if (get().status === "downloading") set({ status: "installing" });
+      await service.downloadUpdate();
+      if (get().status === "downloading") {
+        set({ status: "ready", errorMessage: null, failedAction: null });
+      }
     } catch (reason) {
       set({
         status: "error",
         errorMessage: messageOf(reason),
-        failedAction: "install",
+        failedAction: "download",
         progress: null,
       });
+    } finally {
+      for (const unsubscribe of unsubscribers) unsubscribe();
+    }
+  },
+
+  async install(service) {
+    const { status, info, failedAction } = get();
+    const retryInstall = status === "error" && failedAction === "install";
+    if (info === null || (status !== "ready" && !retryInstall)) return;
+
+    set({ status: "installing", errorMessage: null, failedAction: null });
+    const unsubscribers: Unsubscribe[] = [];
+    try {
+      unsubscribers.push(await service.onInstalling(() => set({ status: "installing" })));
+      unsubscribers.push(await service.onRestarting(() => set({ status: "installing" })));
+      await service.installUpdate();
+    } catch (reason) {
+      set({ status: "error", errorMessage: messageOf(reason), failedAction: "install" });
     } finally {
       for (const unsubscribe of unsubscribers) unsubscribe();
     }

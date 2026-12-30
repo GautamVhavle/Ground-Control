@@ -202,6 +202,12 @@ def load_settings_from_db(db_path: Path, base: Settings | None = None) -> Settin
     if sys.platform == "darwin" and result.hotkeys.record_combination == "alt+space":
         result.hotkeys = result.hotkeys.model_copy(update={"record_combination": "alt"})
 
+    # Apple's native Foundation Models are the preferred zero-download polish engine
+    # on eligible Macs. Older automatic settings migrate in memory; ineligible Macs fall
+    # back to the installed Qwen model at runtime.
+    if sys.platform == "darwin" and result.corrections.provider == "auto":
+        result.corrections = result.corrections.model_copy(update={"provider": "apple"})
+
     return result
 
 

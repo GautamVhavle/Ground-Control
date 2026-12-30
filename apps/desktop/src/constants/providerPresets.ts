@@ -161,3 +161,8 @@ export function providerPresetFor(key: string | null, backendProvider: string, b
     (backendProvider === "openai_compatible" ? OPENAI_PROVIDER_PRESET : LOCAL_PROVIDER_PRESET)
   );
 }
+
+/** Whether a general AI provider runs on this computer rather than a hosted service. */
+export function isLocalBackendProvider(backendProvider: string | null | undefined): boolean {
+  return backendProvider === "ollama" || backendProvider === "lm_studio" || backendProvider === "llama_cpp";
+}

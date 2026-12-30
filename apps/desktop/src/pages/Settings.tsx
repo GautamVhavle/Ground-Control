@@ -1,17 +1,22 @@
 /**
- * Settings page - tabbed configuration interface for all app preferences.
+ * Settings page - one focused, scrollable page for macOS preferences.
  */
 
 import { useCallback, useState, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { fetchSettings, patchSettings, updateHotkey, deleteHotkey } from "@/services/http";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import {
+  deleteHotkey,
+  fetchAppleFoundationStatus,
+  fetchCorrectionStatus,
+  fetchSettings,
+  patchSettings,
+  updateHotkey,
+} from "@/services/http";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { Separator } from "@/components/ui/separator";
 import {
   Select,
   SelectContent,
@@ -23,8 +28,10 @@ import { LanguagePicker } from "@/components/LanguagePicker";
 import { LanguageSupportWarning } from "@/components/speech/LanguageSupportWarning";
 import { useSpeechStatus } from "@/hooks/useSpeechStatus";
 import { useAppVersion } from "@/hooks/useAppVersion";
-import { useUpdateActions } from "@/hooks/useUpdateCheck";
+import { UpdateCard } from "@/components/updates/UpdateCard";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { PageShell } from "@/components/layout/PageShell";
 import { RotateCcw, PictureInPicture2, Mic2, BrainCircuit, ChartNoAxesColumn, Code2 } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { MacPermissionsCard } from "@/components/settings/MacPermissionsCard";
@@ -49,6 +56,32 @@ function SettingRow({ label, description, children }: SettingRowProps) {
       </div>
       <div className="shrink-0">{children}</div>
     </div>
+  );
+}
+
+function SettingsSection({
+  title,
+  description,
+  children,
+  className,
+}: {
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+  className?: string;
+}): React.JSX.Element {
+  return (
+    <section className={className}>
+      <div className="mb-2 px-1">
+        <h2 className="text-[11px] font-semibold uppercase tracking-[0.11em] text-muted-foreground">
+          {title}
+        </h2>
+        {description && (
+          <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground/75">{description}</p>
+        )}
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -209,39 +242,24 @@ interface UpdatesGroupProps {
   installedVersion: string | null;
   /** Whether the installed version is still loading. */
   versionLoading: boolean;
+  autoCheck: boolean;
+  onAutoCheckChange: (enabled: boolean) => void;
 }
 
-/** Displays the installed version and opens browser-managed releases. */
-function UpdatesGroup({ installedVersion, versionLoading }: UpdatesGroupProps) {
-  const { openReleasePage } = useUpdateActions();
+/** Displays the installed version with production update controls. */
+function UpdatesGroup({
+  installedVersion,
+  versionLoading,
+  autoCheck,
+  onAutoCheckChange,
+}: UpdatesGroupProps) {
   return (
-    <section aria-labelledby="settings-updates-heading" className="mt-6 space-y-2">
-      <h2 id="settings-updates-heading" className="text-sm font-medium text-foreground">
-        Updates
-      </h2>
-      <Card>
-        <CardContent className="divide-y divide-border px-4 py-0">
-          <SettingRow label="Installed version">
-            <span className="font-mono text-sm text-foreground" aria-live="polite">
-              {versionLoading ? "Loading…" : installedVersion ? `v${installedVersion}` : "Unavailable"}
-            </span>
-          </SettingRow>
-          <SettingRow
-            label="Software update"
-            description="Review releases and download the installer in your browser."
-          >
-            <Button
-              variant="outline"
-              size="sm"
-              className="min-h-11"
-              onClick={() => void openReleasePage()}
-            >
-              Check for updates
-            </Button>
-          </SettingRow>
-        </CardContent>
-      </Card>
-    </section>
+    <UpdateCard
+      installedVersion={installedVersion}
+      versionLoading={versionLoading}
+      autoCheck={autoCheck}
+      onAutoCheckChange={onAutoCheckChange}
+    />
   );
 }
 
@@ -258,6 +276,19 @@ export function Settings() {
 
   const { data: speechStatus } = useSpeechStatus();
   const { version: appVersion, isLoading: versionLoading } = useAppVersion();
+  const { data: correctionStatus } = useQuery({
+    queryKey: ["correction-status", backendUrl],
+    queryFn: () => fetchCorrectionStatus(backendUrl),
+    refetchInterval: (query) => {
+      const current = query.state.data;
+      return current?.enabled && current.state === "warming" ? 2_000 : false;
+    },
+    refetchIntervalInBackground: true,
+  });
+  const { data: appleStatus } = useQuery({
+    queryKey: ["apple-foundation-status", backendUrl],
+    queryFn: () => fetchAppleFoundationStatus(false, backendUrl),
+  });
 
   const mutation = useMutation({
     mutationFn: (patch: SettingsPatch) => patchSettings(patch, backendUrl),
@@ -289,23 +320,23 @@ export function Settings() {
 
   if (isLoading || !settings) {
     return (
-      <div className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold text-foreground">Settings</h1>
+      <PageShell>
+        <PageHeader title="Settings" description="Application preferences" />
         <div className="flex items-center gap-3 py-8">
           <Spinner size={20} />
-          <p className="text-sm text-muted-foreground">Loading settings…</p>
+          <p className="text-sm text-muted-foreground">Loading settings...</p>
         </div>
-      </div>
+      </PageShell>
     );
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[900px] flex-col gap-5 py-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-[22px] font-semibold tracking-[-0.025em] text-foreground">Settings</h1>
-          <div className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
-            <p>Application preferences</p>
+    <PageShell>
+      <PageHeader
+        title="Settings"
+        description={
+          <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
+            <span>Application preferences</span>
             <span aria-hidden>·</span>
             {versionLoading ? (
               <span
@@ -320,29 +351,22 @@ export function Settings() {
                 {appVersion ? `v${appVersion}` : "v-"}
               </span>
             )}
-          </div>
-        </div>
-        {mutation.isPending && (
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Spinner size={12} />
-            Saving…
-          </div>
-        )}
-      </div>
+          </span>
+        }
+        actions={
+          mutation.isPending ? (
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Spinner size={12} />
+              Saving...
+            </div>
+          ) : undefined
+        }
+      />
 
-      <Tabs defaultValue="general">
-        <TabsList className="h-9 w-full justify-start rounded-[10px] border border-white/[0.065] bg-white/[0.035] p-1">
-          <TabsTrigger value="general">General</TabsTrigger>
-          <TabsTrigger value="speech">Speech</TabsTrigger>
-          <TabsTrigger value="llm">LLM</TabsTrigger>
-          <TabsTrigger value="clipboard">Clipboard</TabsTrigger>
-          <TabsTrigger value="advanced">Advanced</TabsTrigger>
-        </TabsList>
-
-        {/* General */}
-        <TabsContent value="general">
+      <div className="flex flex-col gap-6">
           <MacPermissionsCard />
-          <Card className="mt-4">
+          <SettingsSection title="Application">
+          <Card>
             <CardContent className="divide-y divide-border px-4 py-0">
               <SettingRow
                 label="Start on login"
@@ -372,7 +396,13 @@ export function Settings() {
                   aria-label="Start minimized"
                 />
               </SettingRow>
-              <Separator />
+            </CardContent>
+          </Card>
+          </SettingsSection>
+
+          <SettingsSection title="Dictation shortcuts">
+          <Card>
+            <CardContent className="divide-y divide-border px-4 py-0">
               <SettingRow
                 label="Record hotkey"
                 description={
@@ -393,7 +423,7 @@ export function Settings() {
               <SettingRow label="Cancel hotkey" description="Global shortcut to cancel recording">
                 <HotkeyRecorder
                   action="cancel"
-                  currentCombination={settings.hotkeys.cancel_combination ?? null}
+                  currentCombination={settings.hotkeys.cancel_combination}
                   backendUrl={backendUrl}
                   onUpdated={() =>
                     void queryClient.invalidateQueries({ queryKey: ["settings", backendUrl] })
@@ -444,11 +474,12 @@ export function Settings() {
               </SettingRow>
             </CardContent>
           </Card>
-          <UpdatesGroup installedVersion={appVersion} versionLoading={versionLoading} />
-        </TabsContent>
+          </SettingsSection>
 
-        {/* Speech */}
-        <TabsContent value="speech">
+        <SettingsSection
+          title="Dictation"
+          description="Language, silence handling, and microphone input."
+        >
           <Card>
             <CardContent className="divide-y divide-border px-4 py-0">
               <div>
@@ -506,25 +537,43 @@ export function Settings() {
               </SettingRow>
             </CardContent>
           </Card>
-        </TabsContent>
+        </SettingsSection>
 
-        {/* LLM */}
-        <TabsContent value="llm">
+        <SettingsSection
+          title="Local AI"
+          description="Private post-processing on this Mac. Apple Foundation Models runs through Apple Intelligence when available."
+        >
           <Card>
+            <CardContent className="px-4 py-0">
+              <SettingRow
+                label="Local Polish engine"
+                description={
+                  appleStatus?.model_available
+                    ? correctionStatus?.ready
+                      ? `${correctionStatus.model_name ?? "Apple Foundation Models"} is loaded and ready on this Mac.`
+                      : correctionStatus?.state === "fallback"
+                        ? "Qwen fallback is ready because Apple Foundation Models was slow to respond. Apple retries automatically."
+                        : "Apple Foundation Models is eligible on this Mac and warming in the background."
+                    : (correctionStatus?.model_name ?? "Choose an installed model")
+                }
+              >
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="rounded-lg"
+                  onClick={() => navigate("speech-models")}
+                >
+                  <BrainCircuit className="h-3.5 w-3.5" aria-hidden />
+                  Choose engine
+                </Button>
+              </SettingRow>
+            </CardContent>
+          </Card>
+          <Card className="mt-3">
             <CardContent className="divide-y divide-border px-4 py-0">
               <SettingRow
-                label="Enable LLM correction"
-                description="Apply post-processing to transcripts using an LLM"
-              >
-                <Switch
-                  checked={settings.llm.enabled}
-                  onCheckedChange={(v) => patch({ llm: { enabled: v } })}
-                  aria-label="Enable LLM"
-                />
-              </SettingRow>
-              <SettingRow
-                label="Temperature"
-                description="Sampling temperature (0 = deterministic)"
+                label="AI temperature"
+                description="Controls variation for provider-backed Ask AI and Voice Agent responses."
               >
                 <Input
                   type="number"
@@ -540,7 +589,10 @@ export function Settings() {
                   aria-label="LLM temperature"
                 />
               </SettingRow>
-              <SettingRow label="Max tokens" description="Maximum tokens in LLM response">
+              <SettingRow
+                label="Maximum response tokens"
+                description="Caps the length of provider-backed answers and rewrites."
+              >
                 <Input
                   type="number"
                   min={1}
@@ -566,25 +618,17 @@ export function Settings() {
               AI Providers
             </Button>
           </div>
-        </TabsContent>
+        </SettingsSection>
 
-        {/* Clipboard */}
-        <TabsContent value="clipboard">
+        <SettingsSection
+          title="Paste"
+          description="How completed transcripts are delivered and whether your previous clipboard is restored."
+        >
           <Card>
             <CardContent className="divide-y divide-border px-4 py-0">
               <SettingRow
-                label="Auto-copy"
-                description="Copy transcription to clipboard automatically"
-              >
-                <Switch
-                  checked={settings.clipboard.auto_copy}
-                  onCheckedChange={(v) => patch({ clipboard: { auto_copy: v } })}
-                  aria-label="Auto-copy"
-                />
-              </SettingRow>
-              <SettingRow
                 label="Auto-paste"
-                description="Paste transcription into the active window"
+                description="Send the completed transcript to the app where your cursor is active"
               >
                 <Switch
                   checked={settings.clipboard.auto_paste}
@@ -602,42 +646,48 @@ export function Settings() {
                   aria-label="Put my clipboard back"
                 />
               </SettingRow>
-              <SettingRow
-                label="Paste delay (ms)"
-                description="Wait before pasting to allow clipboard to settle"
-              >
-                <Input
-                  type="number"
-                  min={0}
-                  max={5000}
-                  step={50}
-                  defaultValue={settings.clipboard.paste_delay_ms}
-                  onBlur={(e) => {
-                    const v = parseInt(e.currentTarget.value, 10);
-                    if (!isNaN(v)) patch({ clipboard: { paste_delay_ms: v } });
-                  }}
-                  className="w-24"
-                  aria-label="Paste delay"
-                />
-              </SettingRow>
+              {!isMacOS() && (
+                <SettingRow
+                  label="Paste delay (ms)"
+                  description="Wait before pasting to allow clipboard to settle"
+                >
+                  <Input
+                    type="number"
+                    min={0}
+                    max={5000}
+                    step={50}
+                    defaultValue={settings.clipboard.paste_delay_ms}
+                    onBlur={(e) => {
+                      const v = parseInt(e.currentTarget.value, 10);
+                      if (!isNaN(v)) patch({ clipboard: { paste_delay_ms: v } });
+                    }}
+                    className="w-24"
+                    aria-label="Paste delay"
+                  />
+                </SettingRow>
+              )}
             </CardContent>
           </Card>
-        </TabsContent>
+        </SettingsSection>
 
-        {/* Advanced */}
-        <TabsContent value="advanced">
+        <SettingsSection
+          title="Advanced"
+          description="Performance and diagnostics for local runtimes."
+        >
           <Card>
             <CardContent className="divide-y divide-border px-4 py-0">
-              <SettingRow
-                label="GPU acceleration"
-                description="Use CUDA/GPU for inference when available"
-              >
-                <Switch
-                  checked={settings.advanced.gpu_enabled}
-                  onCheckedChange={(v) => patch({ advanced: { gpu_enabled: v } })}
-                  aria-label="GPU acceleration"
-                />
-              </SettingRow>
+              {!isMacOS() && (
+                <SettingRow
+                  label="GPU acceleration"
+                  description="Use CUDA for Whisper or llama.cpp when available"
+                >
+                  <Switch
+                    checked={settings.advanced.gpu_enabled}
+                    onCheckedChange={(v) => patch({ advanced: { gpu_enabled: v } })}
+                    aria-label="GPU acceleration"
+                  />
+                </SettingRow>
+              )}
               <SettingRow
                 label="CPU threads"
                 description="Number of threads for CPU inference (0 = auto)"
@@ -685,9 +735,16 @@ export function Settings() {
               Developer diagnostics
             </Button>
           </div>
-        </TabsContent>
-      </Tabs>
-    </div>
+        </SettingsSection>
+
+        <UpdatesGroup
+          installedVersion={appVersion}
+          versionLoading={versionLoading}
+          autoCheck={settings.updates.auto_check}
+          onAutoCheckChange={(enabled) => patch({ updates: { auto_check: enabled } })}
+        />
+      </div>
+    </PageShell>
   );
 }
 

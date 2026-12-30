@@ -25,7 +25,7 @@ export function useWebSocketMessages(
   useEffect(() => {
     if (!client) return;
 
-    const unsubscribe = client.onMessage((msg: WebSocketMessage) => {
+    const unsubscribe = client.onMessage((msg) => {
       if (type === "*" || msg.type === type) {
         handler(msg);
       }

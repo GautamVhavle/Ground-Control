@@ -8,6 +8,8 @@ import { deleteTranscript, fetchHistory, updateFavorite } from "@/services/http"
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { PageShell } from "@/components/layout/PageShell";
 import {
   Dialog,
   DialogContent,
@@ -113,15 +115,11 @@ export function History(): React.JSX.Element {
   const totalPages = data?.total_pages ?? 1;
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-56px)] w-full max-w-[980px] flex-col gap-4 py-4">
-      <header className="flex shrink-0 items-end justify-between gap-4 px-1">
-        <div>
-          <h1 className="text-[22px] font-semibold tracking-[-0.025em] text-foreground">History</h1>
-          <p className="mt-0.5 text-[13px] text-muted-foreground">
-            Browse and search past transcriptions{data && ` · ${data.total} total`}
-          </p>
-        </div>
-      </header>
+    <PageShell width="history" spacing="compact" fill>
+      <PageHeader
+        title="History"
+        description={<>Browse and search past transcriptions{data && ` · ${data.total} total`}</>}
+      />
 
       <div className="flex shrink-0 items-center gap-2">
         <div className="relative flex-1">
@@ -354,6 +352,6 @@ export function History(): React.JSX.Element {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </PageShell>
   );
 }

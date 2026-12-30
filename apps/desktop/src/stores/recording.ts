@@ -35,10 +35,10 @@ export const useRecordingStore = create<RecordingStore>((set, get) => ({
     try {
       set({ error: null });
       const result = await startRecording(backendUrl);
-      set({ isRecording: result.is_recording });
+      set({ isRecording: result.is_recording, isProcessing: false });
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to start recording";
-      set({ error: message });
+      set({ isRecording: false, isProcessing: false, error: message });
       throw err;
     }
   },
@@ -47,10 +47,10 @@ export const useRecordingStore = create<RecordingStore>((set, get) => ({
     try {
       set({ error: null });
       const result = await stopRecording(backendUrl);
-      set({ isRecording: result.is_recording });
+      set({ isRecording: result.is_recording, isProcessing: !result.is_recording });
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to stop recording";
-      set({ error: message, isProcessing: false });
+      set({ isRecording: false, isProcessing: false, error: message });
       throw err;
     }
   },

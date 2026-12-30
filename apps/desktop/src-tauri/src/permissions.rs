@@ -338,7 +338,10 @@ mod tests {
         // prompting disabled, so the test never shows a system dialog or registers the
         // test binary in the Accessibility list.
         let trusted = macos::accessibility_without_prompt();
-        assert!(!trusted || trusted, "call returned a value without crashing");
+        assert!(
+            !trusted || trusted,
+            "call returned a value without crashing"
+        );
         assert!(macos::prompt_option_symbol_is_available());
     }
 

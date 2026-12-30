@@ -1,0 +1,27 @@
+[
+  {
+    "id": "fillers-professional",
+    "mode": "professional",
+    "text": "uh so lets meet on friday at three pm"
+  },
+  {
+    "id": "request-friendly",
+    "mode": "friendly",
+    "text": "hey can you um send me the report tomorrow"
+  },
+  {
+    "id": "self-correction",
+    "mode": "professional",
+    "text": "send it to john no wait to sarah"
+  },
+  {
+    "id": "technical-casual",
+    "mode": "casual",
+    "text": "deploy the api to staging then check the logs"
+  },
+  {
+    "id": "meeting-notes",
+    "mode": "professional",
+    "text": "we need to review the budget first then uh schedule the launch for next week"
+  }
+]

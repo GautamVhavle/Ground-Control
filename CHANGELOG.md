@@ -135,6 +135,30 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [1.3.0] - 2026-12-30
+
+### Added - production updates and optional Apple polish
+
+- **Background software updates.** Ground Control checks signed GitHub Releases after launch and every six hours, downloads and verifies a newer release automatically, and waits for one click on **Restart to update**. Settings includes manual checks, release notes, progress, automatic-check control, and retry states.
+- **Safe update installation.** Staged archives use private permissions and a retained SHA-256 digest. Before replacing the app, Ground Control rehashes the archive, snapshots the database, SQLite WAL files, and imported-model manifest, stops the Python sidecar tree, installs the verified bundle, and relaunches. Only three recent backups are retained and model weights are never copied.
+- **Signed macOS release pipeline.** Tagged releases build on Apple silicon, sign the final `.app.tar.gz`, generate and validate `latest.json`, enforce signed-version matching, and publish the DMG, archive, signature, and manifest to GitHub Releases.
+- **Apple Foundation Models as Local Polish.** Eligible Macs running macOS 26 use Apple Foundation Models by default for correction of grammar, spelling, punctuation, and spoken self-corrections with no model download. Qwen2.5 MLX remains selectable as the fastest measured option. Local Polish engine selection now lives in AI Providers.
+- **Measured polish comparison.** The fixed five-case benchmark measured Qwen2.5 0.5B MLX at 115.9 ms median and 193.1 ms p95 versus Apple Foundation Models at 516.6 ms median and 594.5 ms p95 on an 8 GB M1. Apple corrected every deliberate error test and handled one spoken self-correction better; Qwen remains faster.
+
+### Fixed - paste reliability, responsive voice meter, and page frames
+
+- **Auto-paste now runs in the main app process.** The Python sidecar copies the transcript and defers Command+V to the Tauri shell, which owns the macOS Accessibility grant. This removes nested-helper permission confusion and unnecessary post-transcription modifier delay.
+- **The five-bar voice meter updates at 20 Hz.** VAD sampling runs twice as often, the smoothing window reacts faster, and compositor-only bar transitions are shorter while idle remains completely static.
+- **Translation no longer spins forever.** Load failures and disconnected settings now show an accessible retry panel inside the standard page frame.
+- **One consistent content frame.** Primary pages now share a 900 px standard shell, aligned headers, and shared loading skeletons. History keeps its intentional wider scrollable frame.
+- **Clearer Settings.** General settings are split into Application and Dictation Shortcuts groups, tabs use plain labels, and Software update has a dedicated card.
+- **Single-page macOS Settings.** All preferences now live on one scrollable page. Redundant Enable LLM correction, Auto-copy, macOS Paste delay, and CUDA controls were removed from the Mac interface.
+- **Reliable dictation recovery.** PortAudio stop and abort are bounded daemon operations. Hotkey requests have an eight-second limit, structured errors replace the generic microphone message, and optimized recording intents reconcile against the backend so the dashboard cannot stay stuck in Recording.
+- **Short speech and intentional corrections.** Audible clips under 1.4 seconds bypass false Silero rejection, spoken time restatements are cleaned deterministically, and Default Local Polish uses the selected on-device LLM after warmup. Apple requests are bounded to 0.9 seconds with a warm Qwen or deterministic fallback.
+- **AI Providers organization.** Apple Foundation Models, Qwen polish models, and cloud or local general providers are selected in one place. Ask AI, Voice Agent, and local-model dictation always show a clear local-model capability warning before continuing.
+- **24-hour debug logs.** Developer diagnostics now merge recent rotating logs, filter by level and text, and copy the visible entries for faster support.
+- **README and release docs.** The README now documents the update flow, Apple model eligibility, benchmark verdict, architecture, and development commands.
+
 ## [1.2.0] - 2026-11-02
 
 ### Added - Ground Control Voice Agent

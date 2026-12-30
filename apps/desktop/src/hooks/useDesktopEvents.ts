@@ -12,6 +12,29 @@ import { notify } from "@/stores/notifications";
 import { useRecordingStore } from "@/stores/recording";
 import type { SettingsResponse, WebSocketMessage } from "@/types/api";
 
+/** Whether a completed transcript must be pasted by the native Tauri process. */
+export function shouldRequestNativePaste(
+  type: WebSocketMessage["type"],
+  payload: WebSocketMessage["payload"],
+  tauriAvailable: boolean = isTauri(),
+): boolean {
+  return (
+    tauriAvailable &&
+    type === "transcription_result" &&
+    payload.paste_deferred === true
+  );
+}
+
+/** Extract a safe user-facing message from a Rust shortcut-error event payload. */
+export function shortcutErrorMessage(payload: unknown): string {
+  if (typeof payload === "string" && payload.trim()) return payload;
+  if (typeof payload === "object" && payload !== null) {
+    const message = (payload as { message?: unknown }).message;
+    if (typeof message === "string" && message.trim()) return message;
+  }
+  return "Ground Control could not start recording. Try again in a moment.";
+}
+
 /** Keep the tray, hotkeys and recording controls synchronized across navigation. */
 export function useDesktopEvents(settings: SettingsResponse | undefined) {
   const llmEnabled = settings?.llm.enabled;
@@ -46,7 +69,18 @@ export function useDesktopEvents(settings: SettingsResponse | undefined) {
     } else if (type === "pipeline_started") {
       useRecordingStore.setState({ isProcessing: true });
     } else if (type === "transcription_result" || type === "pipeline_skipped" || type === "error") {
+      if (shouldRequestNativePaste(type, payload)) {
+        void invoke<void>("paste_clipboard").catch((err: unknown) => {
+          notify.error(
+            "Could not paste the transcript",
+            err instanceof Error ? err.message : String(err),
+          );
+        });
+      }
       useRecordingStore.setState({ isProcessing: false });
+      // Apple can fall back to Qwen after the startup warm-up looked healthy. Refresh
+      // the engine badge after every completed or skipped dictation so it stays honest.
+      void queryClient.invalidateQueries({ queryKey: ["correction-status", backendUrl] });
       if (type === "error")
         notify.error(
           "Transcription failed",
@@ -58,7 +92,7 @@ export function useDesktopEvents(settings: SettingsResponse | undefined) {
         );
       }
     }
-  }, []);
+  }, [backendUrl, queryClient]);
   useWebSocketMessages("*", handleEvent);
 
   useEffect(() => {
@@ -90,15 +124,37 @@ export function useDesktopEvents(settings: SettingsResponse | undefined) {
     if (!isTauri()) return;
     let disposed = false;
     const cleanups: (() => void)[] = [];
-    const subscribe = (event: string, handler: () => void) => {
-      void listen(event, handler)
+    const subscribe = (event: string, handler: (payload: unknown) => void) => {
+      void listen(event, (message) => handler(message.payload))
         .then((unlisten) => {
           if (disposed) unlisten();
           else cleanups.push(unlisten);
         })
         .catch(console.error);
     };
-    subscribe("shortcut-error", () => notify.error("Could not record", "Check your microphone and connection."));
+    subscribe("recording-intent", (payload) => {
+      const intent = typeof payload === "string" ? payload : "";
+      if (intent === "start") {
+        useRecordingStore.setState({ isRecording: true, isProcessing: false, error: null });
+      } else if (intent === "stop") {
+        useRecordingStore.setState({ isRecording: false, isProcessing: true, error: null });
+      } else if (intent === "cancel") {
+        useRecordingStore.setState({ isRecording: false, isProcessing: false, error: null });
+      }
+    });
+    subscribe("shortcut-error", (payload) => {
+      // The optimistic intent must never leave the dashboard stuck in Recording.
+      useRecordingStore.setState({ isRecording: false, isProcessing: false });
+      notify.error("Could not record", shortcutErrorMessage(payload));
+      void fetchRecordingStatus(backendUrl)
+        .then((result) => {
+          useRecordingStore.setState({
+            isRecording: result.is_recording,
+            isProcessing: false,
+          });
+        })
+        .catch(() => {});
+    });
     subscribe("navigate", () => useNavigationStore.getState().navigate("settings"));
     subscribe("llm-mode-changed", () => {
       void queryClient.invalidateQueries({ queryKey: ["llm-modes"] });

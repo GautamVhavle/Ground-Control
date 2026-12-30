@@ -28,6 +28,8 @@ import { ModeDialog } from "@/components/llm/ModeDialog";
 import { ASK_AI_MODE_ID, mergeWithBuiltinModes } from "@/constants/builtin-modes";
 import type { LLMMode } from "@/types/api";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { PageShell } from "@/components/layout/PageShell";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { useConnectionStore } from "@/stores/connection";
@@ -59,10 +61,13 @@ export function Modes() {
   const { data: correctionStatus } = useQuery({
     queryKey: ["correction-status", backendUrl],
     queryFn: () => fetchCorrectionStatus(backendUrl),
-    refetchInterval: (query) =>
-      query.state.data?.installed && query.state.data.enabled && !query.state.data.ready
-        ? 2000
-        : false,
+    refetchInterval: (query) => {
+      const current = query.state.data;
+      if (!current?.installed || !current.enabled) return false;
+      const warming = current.state ? current.state === "warming" : !current.ready;
+      return warming ? 2_000 : false;
+    },
+    refetchIntervalInBackground: true,
   });
 
   const invalidateModes = () => {
@@ -197,32 +202,29 @@ export function Modes() {
 
   // ── render ────────────────────────────────────────────────────────────────
   return (
-    <div className="mx-auto flex w-full max-w-[900px] flex-col gap-5 py-4">
+    <PageShell>
       {/* ── Header ─────────────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between gap-4 px-1">
-        <div>
-          <h1 className="text-[22px] font-semibold tracking-[-0.025em]">Transformations</h1>
-          <p className="mt-0.5 text-[13px] text-muted-foreground">
-            Shape how your dictation reads. Everything runs on this Mac.
-          </p>
-        </div>
-
-        <Button
-          size="sm"
-          onClick={handleOpenCreate}
-          disabled={customCount >= 10}
-          title={customCount >= 10 ? "Maximum 10 custom modes reached" : "Create a new custom mode"}
-          className="h-8 shrink-0 rounded-lg"
-        >
-          <Plus className="mr-1.5 h-4 w-4" />
-          New mode
-          {customCount > 0 && (
-            <span className="ml-1.5 rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-medium">
-              {customCount}/10
-            </span>
-          )}
-        </Button>
-      </div>
+      <PageHeader
+        title="Transformations"
+        description="Shape how your dictation reads. Everything runs on this Mac."
+        actions={
+          <Button
+            size="sm"
+            onClick={handleOpenCreate}
+            disabled={customCount >= 10}
+            title={customCount >= 10 ? "Maximum 10 custom modes reached" : "Create a new custom mode"}
+            className="h-8 shrink-0 rounded-lg"
+          >
+            <Plus className="mr-1.5 h-4 w-4" />
+            New mode
+            {customCount > 0 && (
+              <span className="ml-1.5 rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-medium">
+                {customCount}/10
+              </span>
+            )}
+          </Button>
+        }
+      />
 
       {/* ── Smart Corrections (on-device Local Polish) ─────────────────── */}
       <section
@@ -337,7 +339,7 @@ export function Modes() {
         onSave={() => undefined}
         onUseAsTemplate={handleUseAsTemplate}
       />
-    </div>
+    </PageShell>
   );
 }
 

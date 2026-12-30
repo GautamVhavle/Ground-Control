@@ -5,7 +5,7 @@
  * post-processing page (enable toggle, status, test panel).
  */
 
-import { test, expect, type Request } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 import {
   MOCK_LLM_STATUS,
   MOCK_WHISPER_BASE_MODEL,
@@ -75,7 +75,7 @@ test.describe("LLM post-processing", () => {
     );
     await page.goto("/");
     await navigateTo(page, "LLMs");
-    const toggled: Promise<Request> = page.waitForRequest(
+    const toggled = page.waitForRequest(
       (req) => req.url().endsWith("/api/llm/toggle") && req.method() === "POST",
     );
 
@@ -107,7 +107,7 @@ test.describe("LLM post-processing", () => {
     );
     await page.goto("/");
     await navigateTo(page, "LLMs");
-    const generated: Promise<Request> = page.waitForRequest(
+    const generated = page.waitForRequest(
       (req) => req.url().endsWith("/api/llm/generate") && req.method() === "POST",
     );
 
@@ -132,7 +132,7 @@ test.describe("LLM post-processing", () => {
     );
     await page.goto("/");
     await navigateTo(page, "LLMs");
-    const initialised: Promise<Request> = page.waitForRequest(
+    const initialised = page.waitForRequest(
       (req) => req.url().endsWith("/api/llm/initialize") && req.method() === "POST",
     );
 

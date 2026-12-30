@@ -78,7 +78,7 @@ export function OverlayMenu() {
         modes: LLMMode[];
         active_mode_id: string | null;
       };
-      setActiveModeId(modesData.active_mode_id ?? null);
+      setActiveModeId(modesData.active_mode_id);
       setModes(
         modesData.modes.filter(
           (mode) => mode.is_pinned && !GENERAL_LLM_ONLY_MODES.has(mode.id),

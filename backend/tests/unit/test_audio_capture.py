@@ -274,6 +274,42 @@ class TestCaptureEngineStop:
         stream.abort.assert_called_once()
         assert engine.is_recording() is False
 
+    def test_stop_returns_when_stop_and_abort_both_hang(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import threading
+        import time
+
+        from groundcontrol.audio import _capture
+        from groundcontrol.audio._capture import SounddeviceCaptureEngine
+
+        release = threading.Event()
+        abort_entered = threading.Event()
+        sd_mock = MagicMock()
+        stream = _make_mock_stream()
+        stream.stop.side_effect = lambda: release.wait(timeout=1)
+
+        def blocking_abort() -> None:
+            abort_entered.set()
+            release.wait(timeout=1)
+
+        stream.abort.side_effect = blocking_abort
+        sd_mock.InputStream.return_value = stream
+        monkeypatch.setattr(_capture, "_STREAM_CLOSE_TIMEOUT_S", 0.02)
+
+        with patch.dict("sys.modules", {"sounddevice": sd_mock}):
+            engine = SounddeviceCaptureEngine()
+            engine.start()
+            started = time.perf_counter()
+            engine.stop()
+            elapsed = time.perf_counter() - started
+            assert abort_entered.wait(timeout=0.2)
+            assert engine.is_recording() is False
+            release.set()
+
+        assert elapsed < 0.25
+        stream.abort.assert_called_once()
+
 
 # ---------------------------------------------------------------------------
 # drain()

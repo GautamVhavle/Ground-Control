@@ -1,4 +1,4 @@
-/** Opens the browser-managed release page through the injected updater service. */
+/** Access to the injected updater service and its manual release-page action. */
 
 import { createContext, useContext, useMemo } from "react";
 
@@ -13,7 +13,7 @@ export function useUpdater(): UpdaterService {
   return useContext(UpdaterContext);
 }
 
-/** Browser release-page action exposed to Settings. */
+/** User-initiated update action exposed to Settings. */
 export interface UpdateActions {
   /** Opens the releases page in the default browser. */
   openReleasePage: () => Promise<void>;

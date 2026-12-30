@@ -133,6 +133,7 @@ class PipelineSession:
                         "total_latency_seconds": result.latency.total_seconds,
                         "copied_to_clipboard": result.copied_to_clipboard,
                         "pasted": result.pasted,
+                        "paste_deferred": result.paste_deferred,
                         "context_summary": result.context_summary,
                         "mode_id": _VOICE_AGENT if is_agent_turn else None,
                     },

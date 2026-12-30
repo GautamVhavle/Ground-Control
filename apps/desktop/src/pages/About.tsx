@@ -3,7 +3,7 @@
  */
 
 import { useQuery } from "@tanstack/react-query";
-import { m } from "framer-motion";
+import { m, type Variants } from "framer-motion";
 import {
   Shield,
   Cpu,
@@ -25,12 +25,14 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { PageShell } from "@/components/layout/PageShell";
 import { GithubMark } from "@/components/GithubMark";
 import { LOGO_SRC } from "@/lib/assets";
 import { useConnectionStore } from "@/stores/connection";
 import type { SystemInfoResponse } from "@/types/api";
 
-const CARD_VARIANTS = {
+const CARD_VARIANTS: Variants = {
   hidden: { opacity: 0, y: 12 },
   visible: (i: number) => ({
     opacity: 1,
@@ -168,14 +170,9 @@ export function About(): React.JSX.Element {
   const versionMismatch = !!appVersion && !!health && appVersion !== health.version;
 
   return (
-    <div className="flex flex-col gap-6 pb-8">
+    <PageShell spacing="relaxed">
       {/* Page header */}
-      <div>
-        <h1 className="text-2xl font-semibold text-foreground">About</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Product information and system diagnostics
-        </p>
-      </div>
+      <PageHeader title="About" description="Product information and system diagnostics" />
 
       {/* Hero identity card */}
       <m.div custom={0} initial="hidden" animate="visible" variants={CARD_VARIANTS}>
@@ -449,7 +446,7 @@ export function About(): React.JSX.Element {
         </div>
       </m.div>
 
-    </div>
+    </PageShell>
   );
 }
 

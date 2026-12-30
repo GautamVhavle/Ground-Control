@@ -58,6 +58,24 @@ require_file "$TAURI_DIR/resources/THIRD_PARTY_NOTICES.txt"
 if [[ ! -d "$TAURI_DIR/phonon-worker" ]]; then
   mkdir -p "$TAURI_DIR/phonon-worker"
 fi
+if [[ ! -x "$TAURI_DIR/apple-polish/ground-control-apple-polish" ]] && [[ "$(uname -s)" == "Darwin" ]]; then
+  if bash "$MACOS_SCRIPT_DIR/build-apple-polish.sh"; then
+    :
+  else
+    log_warn "Apple Foundation Models helper unavailable on this SDK; Qwen Local Polish remains enabled"
+  fi
+fi
+
+log_step "Verifying the installer contains no bundled model weights"
+model_weights="$(find "$TAURI_DIR/binaries" "$TAURI_DIR/_internal" \
+  "$TAURI_DIR/phonon-worker" "$TAURI_DIR/voice-worker" "$TAURI_DIR/apple-polish" \
+  -type f \( -name '*.fermion' -o -name '*.safetensors' -o -name '*.gguf' \
+  -o -name 'model.bin' -o -name 'model_q8f16.onnx' -o -name 'voices-v1.0.bin' \) \
+  2>/dev/null | sed -n '1p')"
+if [[ -n "$model_weights" ]]; then
+  fail "Model weight found in bundle inputs: $model_weights. Installers must download models on demand."
+fi
+log_ok "No speech, polish, or voice model weights in bundle inputs"
 
 if [[ "$INSTALL_DEPS" -eq 1 ]]; then
   log_step "Installing frontend dependencies"
@@ -175,7 +193,7 @@ log_ok "DMG written: $DMG_PATH ($(du -h "$DMG_PATH" | awk '{print $1}'))"
 
 if [[ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]]; then
   log_step "Creating and signing the updater archive"
-  TARBALL="$BUNDLE_DIR/macos/Ground Control.app.tar.gz"
+  TARBALL="$BUNDLE_DIR/macos/GROUNDCONTROL_${APP_VERSION}_aarch64.app.tar.gz"
   tar -czf "$TARBALL" -C "$BUNDLE_DIR/macos" Ground Control.app
   (cd "$REPO_ROOT" && pnpm --filter @ground-control/desktop tauri signer sign "$TARBALL") \
     || fail "tauri signer sign failed"

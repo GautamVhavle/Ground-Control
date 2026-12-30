@@ -4,11 +4,13 @@
 
 import { type ReactNode } from "react";
 import { describe, expect, it, beforeEach, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { SpeechModels } from "@/pages/SpeechModels";
 import { deleteModel, downloadModel, postSpeechLoad } from "@/services/http";
 import type {
   DownloadJobResponse,
+  AppleFoundationStatusResponse,
+  EngineInfoResponse,
   ModelInfoResponse,
   SpeechEngineStatus,
   WebSocketMessage,
@@ -66,6 +68,7 @@ vi.mock("@/stores/connection", () => ({
 // ---------------------------------------------------------------------------
 
 vi.mock("@/services/http", () => ({
+  fetchAppleFoundationStatus: vi.fn(),
   fetchCorrectionStatus: vi.fn(),
   fetchModels: vi.fn(),
   fetchSpeechStatus: vi.fn(),
@@ -75,6 +78,7 @@ vi.mock("@/services/http", () => ({
   postSpeechUnload: vi.fn(),
   downloadModel: vi.fn(),
   deleteModel: vi.fn(),
+  patchSettings: vi.fn(),
 }));
 
 let wsHandler: ((msg: WebSocketMessage) => void) | null = null;
@@ -135,6 +139,23 @@ function makePhononModel(overrides: Partial<ModelInfoResponse> = {}): ModelInfoR
   });
 }
 
+function makeEngine(overrides: Partial<EngineInfoResponse> = {}): EngineInfoResponse {
+  return {
+    id: "phonon",
+    name: "Phonon",
+    runtime: "MLX on Apple Silicon, CPU elsewhere",
+    description: "Phonon models",
+    model_types: ["phonon"],
+    formats: ["Phonon directory"],
+    source_kind: "directory",
+    importable: true,
+    downloadable: true,
+    requires_worker: "phonon",
+    available: true,
+    ...overrides,
+  };
+}
+
 const BASE_STATUS: SpeechEngineStatus = {
   is_loaded: false,
   is_loading: false,
@@ -168,17 +189,23 @@ function setupQueries({
   models = [] as ModelInfoResponse[],
   speechStatus = BASE_STATUS,
   downloads = [] as DownloadJobResponse[],
+  appleStatus = null as AppleFoundationStatusResponse | null,
+  engines = [] as EngineInfoResponse[],
   isLoading = false,
 }: {
   models?: ModelInfoResponse[];
   speechStatus?: SpeechEngineStatus | null;
   downloads?: DownloadJobResponse[];
+  appleStatus?: AppleFoundationStatusResponse | null;
+  engines?: EngineInfoResponse[];
   isLoading?: boolean;
 } = {}): void {
   mockUseQuery.mockImplementation(({ queryKey }: { queryKey: string[] }) => {
     if (queryKey[0] === "models") return { data: models, isLoading };
     if (queryKey[0] === "speech-status") return { data: speechStatus, isLoading };
     if (queryKey[0] === "downloads") return { data: downloads, isLoading: false };
+    if (queryKey[0] === "apple-foundation-status") return { data: appleStatus, isLoading: false };
+    if (queryKey[0] === "model-engines") return { data: engines, isLoading: false };
     return { data: undefined, isLoading: false };
   });
   mockUseMutation.mockReturnValue({ mutate: vi.fn(), isPending: false, variables: undefined });
@@ -217,6 +244,33 @@ describe("SpeechModels - heading", () => {
     setupQueries();
     render(<SpeechModels />);
     expect(screen.getByRole("heading", { name: /^models$/i })).toBeInTheDocument();
+  });
+});
+
+describe("SpeechModels - engine overview", () => {
+  it("distinguishes installed engines from runtimes with no model installed", () => {
+    setupQueries({
+      models: [makePhononModel()],
+      engines: [
+        makeEngine(),
+        makeEngine({ id: "whisper", name: "Whisper", runtime: "faster-whisper / CTranslate2" }),
+      ],
+    });
+    render(<SpeechModels />);
+
+    const phonon = screen.getByTitle(/MLX on Apple Silicon/);
+    const whisper = screen.getByTitle(/faster-whisper/);
+    expect(within(phonon).getByText("Installed")).toBeInTheDocument();
+    expect(within(whisper).getByText("Supported")).toBeInTheDocument();
+    expect(within(whisper).queryByText("Installed")).toBeNull();
+  });
+
+  it("labels a missing runtime as unavailable", () => {
+    setupQueries({ engines: [makeEngine({ available: false })] });
+    render(<SpeechModels />);
+
+    const engine = screen.getByTitle(/MLX on Apple Silicon/);
+    expect(within(engine).getByText("Unavailable")).toBeInTheDocument();
   });
 });
 

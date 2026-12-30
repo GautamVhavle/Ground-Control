@@ -129,7 +129,11 @@ pnpm tauri signer generate -w $HOME\.tauri\ground-control-updater.key
 
 Put the public key in `tauri.conf.json` → `plugins.updater.pubkey`. Keep the private key and its password out of the repository, logs and chat; scripts read them only from `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` and never echo them. `bundle.createUpdaterArtifacts` makes `tauri build` emit the installer signature that `scripts/new-update-manifest.ps1` puts into `latest.json`.
 
+For the macOS production workflow, store the same two values as repository Actions secrets named `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. The workflow uses `scripts/macos/build-update-manifest.py` and `scripts/macos/release-update.sh`, and fails if either secret is missing. `plugins.updater.requireSignedVersion` is enabled so the signature must carry the version announced by `latest.json`.
+
 Rotating the updater key strands existing installs: they only accept updates signed with the key whose public half they shipped with. Rotate only if the private key is compromised, and ship a release signed with the old key that carries the new public key first.
+
+Ground Control 1.2 never invoked its in-app updater and did not publish `latest.json`. The first updater-capable release therefore uses the production key configured in the repository and is installed manually once from the GitHub Release. Later releases can use the normal in-app update flow.
 
 Update artifacts are served over HTTPS from the release host named in `plugins.updater.endpoints`. The updater runs the installer in `passive` mode; the installer is per-user NSIS, so no administrator rights are involved.
 

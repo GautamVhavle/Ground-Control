@@ -1,5 +1,6 @@
 /** Ask AI - spoken questions answered with clipboard, screenshot or file context. */
 
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -22,6 +23,10 @@ import { ASK_AI_MODE_ID } from "@/constants/builtin-modes";
 import { VoiceBars } from "@/components/voice/VoiceBars";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { PageShell } from "@/components/layout/PageShell";
+import { LocalLlmConfirmDialog } from "@/components/llm/LocalLlmConfirmDialog";
+import { isLocalBackendProvider } from "@/constants/providerPresets";
 import { useConnectionStore } from "@/stores/connection";
 import { useNavigationStore } from "@/stores/navigation";
 import { notify } from "@/stores/notifications";
@@ -43,6 +48,7 @@ export function AskAI(): React.JSX.Element {
   const backendUrl = useConnectionStore((s) => s.backendUrl);
   const navigate = useNavigationStore((s) => s.navigate);
   const queryClient = useQueryClient();
+  const [confirmLocalOpen, setConfirmLocalOpen] = useState(false);
 
   const { data: modesData, isLoading: modesLoading } = useQuery({
     queryKey: ["llm-modes", backendUrl],
@@ -85,24 +91,27 @@ export function AskAI(): React.JSX.Element {
   });
 
   const providerName = llmStatus?.display_name || "your configured LLM";
+  const usesLocalModel = llmStatus?.is_local === true || isLocalBackendProvider(settings?.llm.provider);
+  const requestActivation = () => {
+    if (usesLocalModel) setConfirmLocalOpen(true);
+    else activate.mutate();
+  };
 
   return (
-    <div className="mx-auto flex w-full max-w-[900px] flex-col gap-5 py-4">
-      <header className="flex items-end justify-between gap-4 px-1">
-        <div>
-          <h1 className="text-[22px] font-semibold tracking-[-0.025em]">Ask AI</h1>
-          <p className="mt-0.5 text-[13px] text-muted-foreground">
-            Ask a question out loud. Ground Control answers in the app you are already using.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => navigate("llms")}
-          className="rounded-lg px-2 py-1.5 text-xs font-medium text-[#409cff] hover:bg-white/[0.045]"
-        >
-          AI settings
-        </button>
-      </header>
+    <PageShell>
+      <PageHeader
+        title="Ask AI"
+        description="Ask a question out loud. Ground Control answers in the app you are already using."
+        actions={
+          <button
+            type="button"
+            onClick={() => navigate("llms")}
+            className="rounded-lg px-2 py-1.5 text-xs font-medium text-[#409cff] hover:bg-white/[0.045]"
+          >
+            AI settings
+          </button>
+        }
+      />
 
       <section className="settings-group overflow-hidden" aria-labelledby="ask-ai-panel-title">
         <div className="flex flex-col gap-6 p-5 sm:p-6 lg:flex-row lg:items-center">
@@ -154,7 +163,7 @@ export function AskAI(): React.JSX.Element {
               </span>
             ) : llmEnabled ? (
               <Button
-                onClick={() => activate.mutate()}
+                onClick={requestActivation}
                 disabled={activate.isPending || modesLoading}
                 className="h-10 rounded-[10px] text-[13px] font-semibold"
               >
@@ -216,6 +225,13 @@ export function AskAI(): React.JSX.Element {
           ))}
         </ol>
       </section>
-    </div>
+
+      <LocalLlmConfirmDialog
+        open={confirmLocalOpen}
+        onOpenChange={setConfirmLocalOpen}
+        onConfirm={() => activate.mutate()}
+        feature="Ask AI"
+      />
+    </PageShell>
   );
 }

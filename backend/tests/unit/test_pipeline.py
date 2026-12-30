@@ -150,7 +150,9 @@ class TestPipelineVadStage:
     def test_returns_none_when_no_speech_detected(self) -> None:
         vad = _make_vad(filtered=np.empty(0, dtype=np.float32))
         pipeline = _make_pipeline(vad=vad)
-        result = pipeline.run(_make_audio_buffer())  # type: ignore[union-attr]
+        result = pipeline.run(
+            _make_audio_buffer(data=np.full(32000, 0.01, dtype=np.float32), duration_seconds=2.0)
+        )  # type: ignore[union-attr]
         assert result is None
 
     def test_calls_vad_filter_with_correct_args(self) -> None:
@@ -202,6 +204,18 @@ class TestPipelineVadStage:
 
         assert result is not None
         assert abs(result.speech_ratio - 0.5) < 0.01
+
+    def test_short_audible_clip_is_transcribed_when_vad_returns_empty(self) -> None:
+        audio_data = np.full(8000, 0.05, dtype=np.float32)
+        vad = _make_vad(filtered=np.empty(0, dtype=np.float32))
+        speech = _make_speech_engine(text="yes")
+        pipeline = _make_pipeline(vad=vad, speech=speech)
+
+        result = pipeline.run(_make_audio_buffer(data=audio_data, duration_seconds=0.5))  # type: ignore[union-attr]
+
+        assert result is not None
+        assert result.text == "yes"
+        speech.transcribe.assert_called_once_with(audio_data, 16000, language=None)
 
     def test_speech_ratio_is_zero_on_empty_audio(self) -> None:
         buf = _make_audio_buffer(data=np.empty(0, dtype=np.float32))
@@ -370,6 +384,57 @@ class TestPipelineClipboardStage:
         paste_mock.assert_not_called()
         assert result is not None
         assert result.pasted is False
+
+    def test_macos_shell_defers_paste_to_the_app_process(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import sys as _sys
+        import unittest.mock as _mock
+
+        monkeypatch.setattr(_sys, "platform", "darwin")
+        monkeypatch.setenv("GROUNDCONTROL_NATIVE_PASTE", "1")
+        pipeline = _make_pipeline()
+        paste_mock = _mock.MagicMock()
+
+        with _mock.patch("groundcontrol.system.clipboard.copy_text"):
+            with _mock.patch("groundcontrol.system.clipboard.paste_text", paste_mock):
+                result = pipeline.run(_make_audio_buffer(), auto_paste=True)  # type: ignore[union-attr]
+
+        assert result is not None
+        assert result.copied_to_clipboard is True
+        assert result.pasted is False
+        assert result.paste_deferred is True
+        paste_mock.assert_not_called()
+
+    def test_deferred_paste_waits_for_native_restore_acknowledgement(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import sys as _sys
+        import unittest.mock as _mock
+
+        from groundcontrol.pipeline._runner import DefaultTranscriptionPipeline
+
+        monkeypatch.setattr(_sys, "platform", "darwin")
+        monkeypatch.setenv("GROUNDCONTROL_NATIVE_PASTE", "1")
+        snapshot = ("pasteboard", [{"public.utf8-plain-text": b"old"}])
+        pipeline = DefaultTranscriptionPipeline(
+            vad=_make_vad(),
+            speech_engine=_make_speech_engine(text="hello"),
+            restore_clipboard=True,
+        )
+        with (
+            _mock.patch("groundcontrol.system.clipboard.snapshot_clipboard", return_value=snapshot),
+            _mock.patch("groundcontrol.system.clipboard.copy_text"),
+            _mock.patch("groundcontrol.system.clipboard.paste_text") as paste_mock,
+            _mock.patch("groundcontrol.system.clipboard.defer_clipboard_restore") as deferred,
+            _mock.patch("groundcontrol.pipeline._runner.threading.Timer") as timer,
+        ):
+            result = pipeline.run(_make_audio_buffer(), auto_paste=True)  # type: ignore[union-attr]
+
+        assert result is not None and result.paste_deferred is True
+        paste_mock.assert_not_called()
+        timer.assert_not_called()
+        deferred.assert_called_once_with(snapshot, "hello")
 
     def test_auto_paste_restores_previous_clipboard_when_enabled(self) -> None:
         from unittest.mock import MagicMock, patch

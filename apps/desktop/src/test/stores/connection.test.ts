@@ -17,13 +17,15 @@ const mockOnStatus = vi.fn();
 const mockOnMessage = vi.fn();
 
 vi.mock("@/services/websocket", () => ({
-  WebSocketClient: vi.fn().mockImplementation(() => ({
-    start: mockStart,
-    stop: mockStop,
-    send: vi.fn(),
-    onStatus: mockOnStatus.mockReturnValue(() => undefined),
-    onMessage: mockOnMessage.mockReturnValue(() => undefined),
-  })),
+  WebSocketClient: vi.fn(function FakeWebSocketClient() {
+    return {
+      start: mockStart,
+      stop: mockStop,
+      send: vi.fn(),
+      onStatus: mockOnStatus.mockReturnValue(() => undefined),
+      onMessage: mockOnMessage.mockReturnValue(() => undefined),
+    };
+  }),
   toWebSocketUrl: (backendUrl: string): string => `mock-ws:${backendUrl}`,
 }));
 

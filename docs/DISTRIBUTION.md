@@ -310,9 +310,15 @@ Matrix cases and current evidence:
 
 ## Auto-Update
 
-Updates are browser-managed: the app performs no startup, timed, or Settings-triggered feed checks and shows no automatic prompt. Settings displays the installed version and **Check for updates** opens the GitHub releases page (`https://github.com/GautamVhavle/Ground-Control/releases`) in the default browser. Browser authentication is user-managed; users review the release and download and run the per-machine MSI installer themselves. The app does not claim the installation is up to date and does not download or install updates.
+macOS production builds check the stable feed at `https://github.com/GautamVhavle/Ground-Control/releases/latest/download/latest.json` four seconds after launch and every six hours while the app stays open. A manual **Check for updates** action lives in **Settings → Software update**. Automatic network failures stay quiet; manual failures show a retry action and never claim the app is current.
 
-The release pipeline continues to produce signed Tauri-updater artifacts and `latest.json` for the isolated P5.4 signed-updater regression test; Settings does not consume that feed. Production UI does not invoke `check_for_update` or `install_update`; those Rust commands are not part of the browser-managed flow. Legacy `updates.auto_check` and `updates.dismissed_version` backend settings remain compatible and have no effect on Settings.
+When a newer semantic version is available, Ground Control starts the signed download automatically and shows progress in a compact floating card. `download_update` uses the Tauri updater plugin to verify the minisign signature, then writes the archive atomically under `~/Library/Caches/Ground Control/updates/` with mode `0600`. The verified SHA-256 is retained separately.
+
+Installation happens only after the user selects **Restart to update**. `install_update` rehashes the staged archive, stops the Python sidecar process tree, snapshots `groundcontrol.db`, its SQLite WAL files, and the imported-model manifest under `~/Library/Caches/Ground Control/update-backups/`, then calls the platform installer. On macOS it relaunches with `AppHandle::restart`. Only the `.app` bundle is replaced. Settings, history, imported model references, downloaded weights, provider credentials, and permissions remain in their existing directories.
+
+The release workflow at `.github/workflows/release.yml` runs for tags matching `v*`. It builds on an Apple silicon `macos-26` runner, compiles the optional FoundationModels helper, creates the signed app archive, writes and validates `latest.json`, and publishes the DMG, `.app.tar.gz`, `.sig`, and manifest to GitHub Releases. It requires the repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. `plugins.updater.requireSignedVersion` is enabled so a manifest cannot pair a newer version string with an older signed archive.
+
+Ground Control 1.2 predates this production UI and is not updater-capable. Installing the first release that contains this section is a one-time manual upgrade. Releases from that version forward update through the in-app flow.
 
 ## Code Signing
 

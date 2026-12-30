@@ -6,13 +6,17 @@ import { ArrowLeft } from "lucide-react";
 
 import { VoiceAgentCard } from "@/components/voice-agent/VoiceAgentCard";
 import { VoiceAgentSettingsDialog } from "@/components/voice-agent/VoiceAgentSettingsDialog";
+import { LocalLlmConfirmDialog } from "@/components/llm/LocalLlmConfirmDialog";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { PageShell } from "@/components/layout/PageShell";
 import { fetchLLMModes, fetchLLMStatus, fetchSettings, setActiveLLMMode } from "@/services/http";
 import { useConnectionStore } from "@/stores/connection";
 import { useNavigationStore } from "@/stores/navigation";
 import { notify } from "@/stores/notifications";
 import { VOICE_AGENT_MODE_ID } from "@/stores/voiceAgent";
 import { isMacOS } from "@/lib/platform";
+import { isLocalBackendProvider } from "@/constants/providerPresets";
 
 /** Dedicated Voice Agent page. */
 export function VoiceAgent(): React.JSX.Element {
@@ -20,6 +24,7 @@ export function VoiceAgent(): React.JSX.Element {
   const navigate = useNavigationStore((s) => s.navigate);
   const queryClient = useQueryClient();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [confirmLocalOpen, setConfirmLocalOpen] = useState(false);
 
   const { data: modesData } = useQuery({
     queryKey: ["llm-modes", backendUrl],
@@ -38,6 +43,7 @@ export function VoiceAgent(): React.JSX.Element {
   const isActive = activeModeId === VOICE_AGENT_MODE_ID;
   const llmEnabled = llmStatus?.llm_enabled ?? settings?.llm.enabled ?? false;
   const hotkey = settings?.hotkeys.record_combination ?? (isMacOS() ? "alt" : "ctrl+space");
+  const usesLocalModel = llmStatus?.is_local === true || isLocalBackendProvider(settings?.llm.provider);
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ["llm-modes"] });
@@ -63,15 +69,12 @@ export function VoiceAgent(): React.JSX.Element {
   });
 
   return (
-    <div className="mx-auto flex w-full max-w-[900px] flex-col gap-5 py-4">
-      <header className="flex items-center justify-between gap-4 px-1">
-        <div>
-          <h1 className="text-[22px] font-semibold tracking-[-0.025em]">Voice Agent</h1>
-          <p className="mt-0.5 text-[13px] text-muted-foreground">
-            Spoken answers, using your clipboard as context.
-          </p>
-        </div>
-        {isActive && (
+    <PageShell>
+      <PageHeader
+        title="Voice Agent"
+        description="Spoken answers, using your clipboard as context."
+        actions={
+          isActive ? (
           <Button
             variant="outline"
             size="sm"
@@ -82,20 +85,27 @@ export function VoiceAgent(): React.JSX.Element {
             <ArrowLeft className="h-3.5 w-3.5" />
             Default dictation
           </Button>
-        )}
-      </header>
+          ) : undefined
+        }
+      />
 
       <VoiceAgentCard
         isActive={isActive}
         llmEnabled={llmEnabled}
         activating={activate.isPending}
         hotkeyLabel={hotkey}
-        onActivate={() => activate.mutate()}
+        onActivate={() => (usesLocalModel ? setConfirmLocalOpen(true) : activate.mutate())}
         onOpenSettings={() => setSettingsOpen(true)}
         onEnableLlm={() => navigate("llms")}
       />
 
       <VoiceAgentSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
-    </div>
+      <LocalLlmConfirmDialog
+        open={confirmLocalOpen}
+        onOpenChange={setConfirmLocalOpen}
+        onConfirm={() => activate.mutate()}
+        feature="Voice Agent"
+      />
+    </PageShell>
   );
 }

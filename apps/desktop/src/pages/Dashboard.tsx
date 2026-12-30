@@ -5,6 +5,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Copy, ChevronRight, ShieldAlert } from "lucide-react";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { PageShell } from "@/components/layout/PageShell";
+import { LocalLlmConfirmDialog } from "@/components/llm/LocalLlmConfirmDialog";
+import { isLocalBackendProvider } from "@/constants/providerPresets";
 import { hotkeyLabels } from "@/lib/platform";
 import { useMacPermissions } from "@/hooks/useMacPermissions";
 import { toPlainSpeechText } from "@/components/voice-agent/agentFormat";
@@ -30,6 +34,8 @@ import { UNKNOWN_MODEL_ID, formatLatencyMs } from "@/hooks/useModelNames";
 import { notify } from "@/stores/notifications";
 import { cn } from "@/lib/utils";
 import type { PipelineResultPayload, WebSocketMessage } from "@/types/api";
+
+type ResultFeedback = "idle" | "done" | "skipped";
 
 /**
  * Build the `Phonon-2 · 118 ms` caption for a result; parts that are unknown are omitted.
@@ -59,12 +65,24 @@ export function Dashboard() {
   const [lastTranscript, setLastTranscript] = useState<string>("");
   const [lastResultInfo, setLastResultInfo] = useState<string | null>(null);
   const [voiceLevel, setVoiceLevel] = useState(0);
+  const [resultFeedback, setResultFeedback] = useState<ResultFeedback>("idle");
+  const [confirmLocalOpen, setConfirmLocalOpen] = useState(false);
   const permissions = useMacPermissions();
   const micMissing =
     permissions.isMac && !!permissions.status && permissions.status.microphone !== true;
   const shortcutMissing =
     (!permissions.nativeHotkeys && permissions.status?.accessibility === false) || permissions.shortcutUnavailable;
   const lastTranscriptTime = useRef<string | null>(null);
+  const resultFeedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showResultFeedback = useCallback((feedback: ResultFeedback) => {
+    if (resultFeedbackTimer.current) clearTimeout(resultFeedbackTimer.current);
+    setResultFeedback(feedback);
+    resultFeedbackTimer.current = setTimeout(() => {
+      setResultFeedback("idle");
+      resultFeedbackTimer.current = null;
+    }, feedback === "done" ? 1100 : 850);
+  }, []);
 
   const handleTranscriptMessage = useCallback((msg: WebSocketMessage) => {
     const payload = msg.payload as Partial<PipelineResultPayload>;
@@ -76,8 +94,9 @@ export function Dashboard() {
           : null;
       setLastResultInfo(describeResult(payload.model_name ?? payload.model_id, totalMs));
       lastTranscriptTime.current = new Date().toISOString();
+      showResultFeedback("done");
     }
-  }, []);
+  }, [showResultFeedback]);
   const handleVoiceLevel = useCallback((msg: WebSocketMessage) => {
     const probability = msg.payload.probability;
     if (typeof probability === "number") {
@@ -87,10 +106,23 @@ export function Dashboard() {
   }, []);
   useWebSocketMessages("transcription_result", handleTranscriptMessage);
   useWebSocketMessages("vad_result", handleVoiceLevel);
+  useWebSocketMessages("pipeline_skipped", () => showResultFeedback("skipped"));
+  useWebSocketMessages("error", () => showResultFeedback("skipped"));
 
   useEffect(() => {
     if (!isRecording) setVoiceLevel(0);
-  }, [isRecording]);
+    if (isRecording || isProcessing) {
+      if (resultFeedbackTimer.current) clearTimeout(resultFeedbackTimer.current);
+      setResultFeedback("idle");
+    }
+  }, [isRecording, isProcessing]);
+
+  useEffect(
+    () => () => {
+      if (resultFeedbackTimer.current) clearTimeout(resultFeedbackTimer.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (status !== "connected") return;
@@ -131,15 +163,6 @@ export function Dashboard() {
       .catch(() => notify.error("Could not copy the transcript"));
   }, [lastTranscript]);
 
-  const handleRecordToggle = useCallback(async () => {
-    try {
-      await toggleRecording(backendUrl);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Recording action failed";
-      notify.error("Recording error", message);
-    }
-  }, [toggleRecording, backendUrl]);
-
   // ── queries ──────────────────────────────────────────────────────────────
   const { isUp: systemOk, state: backendState } = useBackendHealth();
   // Degraded only once the backend was up and is now lost; never during the initial connect.
@@ -174,10 +197,13 @@ export function Dashboard() {
     queryKey: ["correction-status", backendUrl],
     queryFn: () => fetchCorrectionStatus(backendUrl),
     enabled: status === "connected",
-    refetchInterval: (query) =>
-      query.state.data?.installed && query.state.data.enabled && !query.state.data.ready
-        ? 2000
-        : false,
+    refetchInterval: (query) => {
+      const current = query.state.data;
+      if (!current?.installed || !current.enabled) return false;
+      const warming = current.state ? current.state === "warming" : !current.ready;
+      return warming ? 2_000 : false;
+    },
+    refetchIntervalInBackground: true,
   });
 
   // ── mutations ─────────────────────────────────────────────────────────────
@@ -197,11 +223,17 @@ export function Dashboard() {
     settings?.corrections.enabled ?? correctionStatus?.enabled ?? true;
   const activeModeId = modesData?.active_mode_id ?? "default";
   const polishActive = correctionStatus?.installed === true && correctionsEnabled;
-  // Default cleanup is deterministic and never needs the MLX rewrite model. Only show
-  // a warming state when a tone/custom mode actually depends on that model.
-  const polishWarming =
-    polishActive && activeModeId !== "default" && correctionStatus.ready === false;
   const polishInstalled = correctionStatus?.installed === true;
+  const polishState =
+    correctionStatus?.state ?? (correctionStatus?.ready ? "ready" : "warming");
+  const polishEngine = correctionStatus?.provider === "apple" ? "Apple" : "Qwen";
+  const polishReady = polishActive && polishState === "ready";
+  const polishFallback = polishActive && polishState === "fallback";
+  const polishDetail = polishFallback
+    ? "Qwen fallback ready"
+    : polishReady
+      ? `${polishEngine} ready`
+      : `${polishEngine} warming…`;
   const pinnedModes = allModes.filter(
     (mode) =>
       mode.is_pinned &&
@@ -209,6 +241,23 @@ export function Dashboard() {
       mode.id !== ASK_AI_MODE_ID,
   );
   const isAiMode = activeModeId === ASK_AI_MODE_ID || activeModeId === VOICE_AGENT_MODE_ID;
+  const usesLocalForAi =
+    isAiMode && settings ? isLocalBackendProvider(settings.llm.provider) : false;
+  const handleRecordToggle = useCallback(async () => {
+    try {
+      await toggleRecording(backendUrl);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Recording action failed";
+      notify.error("Recording error", message);
+    }
+  }, [toggleRecording, backendUrl]);
+  const requestRecordToggle = useCallback(() => {
+    if (!isRecording && usesLocalForAi) {
+      setConfirmLocalOpen(true);
+      return;
+    }
+    void handleRecordToggle();
+  }, [handleRecordToggle, isRecording, usesLocalForAi]);
   // Agent answers are raw LLM markdown; show them as plain text (copying keeps the original).
   const displayTranscript =
     activeModeId === VOICE_AGENT_MODE_ID ? toPlainSpeechText(lastTranscript) : lastTranscript;
@@ -229,6 +278,10 @@ export function Dashboard() {
     ? "Recording"
     : isProcessing
       ? "Transcribing…"
+      : resultFeedback === "done" && ready
+        ? "Done. Your text is ready"
+        : resultFeedback === "skipped"
+          ? "No speech detected"
       : !connected
         ? systemDegraded
           ? "Reconnecting…"
@@ -256,10 +309,11 @@ export function Dashboard() {
                           : "Ready to dictate";
 
   return (
-    <div className="mx-auto flex w-full max-w-[860px] flex-col gap-6 py-4">
-      <header className="flex min-h-9 items-center justify-between gap-4 px-1">
-        <div className="flex items-center gap-2.5">
-          <h1 className="text-[22px] font-semibold tracking-[-0.025em] text-white">Dashboard</h1>
+    <PageShell spacing="relaxed">
+      <PageHeader
+        title={
+          <span className="flex items-center gap-2.5">
+            Dashboard
           <span
             className={cn(
               "h-1.5 w-1.5 rounded-full",
@@ -267,14 +321,15 @@ export function Dashboard() {
             )}
           />
           {systemDegraded && <span className="text-xs text-red-400">System degraded</span>}
-        </div>
-        {connected && <VoicePlaybackWidget modeActive={activeModeId === VOICE_AGENT_MODE_ID} />}
-      </header>
+          </span>
+        }
+        actions={connected ? <VoicePlaybackWidget modeActive={activeModeId === VOICE_AGENT_MODE_ID} /> : undefined}
+      />
 
       <section className="dashboard-surface overflow-hidden rounded-[22px]">
         <div className="flex items-center gap-4 px-6 py-6">
           <button
-            onClick={() => void handleRecordToggle()}
+            onClick={requestRecordToggle}
             disabled={
               pending || (!isRecording && (isProcessing || !connected || !ready || micMissing))
             }
@@ -286,7 +341,17 @@ export function Dashboard() {
             )}
           >
             <VoiceBars
-              mode={pending || isProcessing ? "processing" : isRecording ? "recording" : "idle"}
+              mode={
+                pending || isProcessing
+                  ? "processing"
+                  : isRecording
+                    ? "recording"
+                    : resultFeedback === "done"
+                      ? "done"
+                      : resultFeedback === "skipped"
+                        ? "skipped"
+                        : "idle"
+              }
               level={voiceLevel}
               size={34}
             />
@@ -309,6 +374,10 @@ export function Dashboard() {
                 "Release the shortcut or click stop"
               ) : isProcessing ? (
                 "Preparing your transcript"
+              ) : resultFeedback === "done" ? (
+                "Transcript ready below"
+              ) : resultFeedback === "skipped" ? (
+                "Nothing was transcribed. Hold Option and try again."
               ) : needsReview ? (
                 <button
                   className="flex items-center gap-2 text-amber-200 hover:underline"
@@ -384,7 +453,9 @@ export function Dashboard() {
             aria-live="polite"
           >
             {displayTranscript || (
-              <p className="text-sm text-zinc-500">Your first recording will appear here.</p>
+              <p className="text-sm text-zinc-500">
+                Welcome. Hold Option and start speaking. Your words will appear here, ready to copy.
+              </p>
             )}
           </div>
           {lastResultInfo && (
@@ -436,7 +507,7 @@ export function Dashboard() {
       )}
 
       {connected && (
-        <div className="flex items-center justify-between gap-4 border-t border-white/[0.055] px-1 pt-4 text-[11px] text-zinc-500">
+        <div className="flex items-center justify-between gap-4 border-t border-white/[0.07] px-1 pt-4 text-[11px] text-zinc-300">
           <button
             type="button"
             onClick={() => navigate("speech-models")}
@@ -464,8 +535,11 @@ export function Dashboard() {
               <>
                 Polish{" "}
                 <span className={polishActive ? "text-[#0A84FF]" : undefined}>
-                  {polishWarming ? "warming…" : polishActive ? "On" : "Off"}
+                  {polishActive ? "On" : "Off"}
                 </span>
+                {polishActive && (
+                  <span className="ml-1.5 font-medium text-zinc-100">· {polishDetail}</span>
+                )}
               </>
             ) : (
               <span>Get Polish model</span>
@@ -473,6 +547,12 @@ export function Dashboard() {
           </button>
         </div>
       )}
-    </div>
+      <LocalLlmConfirmDialog
+        open={confirmLocalOpen}
+        onOpenChange={setConfirmLocalOpen}
+        onConfirm={() => void handleRecordToggle()}
+        feature={activeModeId === ASK_AI_MODE_ID ? "Ask AI" : "Voice Agent"}
+      />
+    </PageShell>
   );
 }
