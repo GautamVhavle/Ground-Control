@@ -1860,8 +1860,8 @@
     "semantic_hash": ""
   },
   "backend/tests/unit/test_hotkeys.py": {
-    "mtime": 1798598327.9670608,
-    "seen": 1798598348.489686,
+    "mtime": 1798598999.1872568,
+    "seen": 1798600480.764701,
     "ast_hash": "b98f807b7888abf6a8dc2ca6faa02cdc",
     "semantic_hash": ""
   },
@@ -2676,9 +2676,9 @@
     "semantic_hash": ""
   },
   "scripts/macos/build-app.sh": {
-    "mtime": 1798597484.5105436,
-    "seen": 1798597910.629847,
-    "ast_hash": "4969c7db9dba098aed7cf78ab9e96e57",
+    "mtime": 1798600308.483501,
+    "seen": 1798600480.764831,
+    "ast_hash": "1a93f34d4cf86f5ef618f6e1b6a137ff",
     "semantic_hash": ""
   },
   "scripts/macos/build-sidecar.sh": {
@@ -2688,8 +2688,8 @@
     "semantic_hash": ""
   },
   "scripts/macos/build-workers.sh": {
-    "mtime": 1798597887.1296494,
-    "seen": 1798597910.6298501,
+    "mtime": 1798598999.2170315,
+    "seen": 1798600480.7648342,
     "ast_hash": "f3917d63cfc9da203c32fda9874db56c",
     "semantic_hash": ""
   },
@@ -5508,8 +5508,8 @@
     "semantic_hash": ""
   },
   ".github/workflows/release.yml": {
-    "mtime": 1798597873.4185553,
-    "seen": 1798597910.629406,
+    "mtime": 1798598999.1866624,
+    "seen": 1798600480.764323,
     "ast_hash": "efd587a8851b9675175a8413de0272b6",
     "semantic_hash": ""
   },
