@@ -95,6 +95,10 @@ vi.mock("@/services/http", () => ({
   fetchHistory: vi.fn().mockResolvedValue({ items: [] }),
   fetchSpeechStatus: vi.fn(),
   fetchSettings: vi.fn(),
+  fetchLLMModes: vi.fn(),
+  fetchLLMStatus: vi.fn(),
+  fetchCorrectionStatus: vi.fn(),
+  setActiveLLMMode: vi.fn(),
 }));
 
 // ---------------------------------------------------------------------------
@@ -194,6 +198,20 @@ function setupQueries({
     if (queryKey[0] === "speech-status") return { data: speech, isLoading };
     if (queryKey[0] === "settings") return { data: settings, isLoading };
     if (queryKey[0] === "correction-status") return { data: correction, isLoading: false };
+    if (queryKey[0] === "llm-status") {
+      return {
+        data: {
+          provider_id: "opencode_go",
+          display_name: "OpenCode Go",
+          is_local: false,
+          model_id: "gpt-5",
+          model_name: "GPT-5",
+          is_available: true,
+          llm_enabled: true,
+        },
+        isLoading: false,
+      };
+    }
     return { data: undefined, isLoading: false };
   });
 }
@@ -444,10 +462,29 @@ describe("Dashboard - disconnected state", () => {
 
 
 describe("Dashboard - active transformation hints", () => {
-  function setupWithMode(activeModeId: string): void {
+  function setupWithMode(
+    activeModeId: string,
+    correction: CorrectionStatusResponse = BASE_CORRECTION,
+    settings: SettingsResponse = BASE_SETTINGS,
+  ): void {
     mockUseQuery.mockImplementation(({ queryKey }: { queryKey: string[] }) => {
       if (queryKey[0] === "speech-status") return { data: BASE_SPEECH, isLoading: false };
-      if (queryKey[0] === "settings") return { data: BASE_SETTINGS, isLoading: false };
+      if (queryKey[0] === "settings") return { data: settings, isLoading: false };
+      if (queryKey[0] === "correction-status") return { data: correction, isLoading: false };
+      if (queryKey[0] === "llm-status") {
+        return {
+          data: {
+            provider_id: "opencode_go",
+            display_name: "OpenCode Go",
+            is_local: false,
+            model_id: "gpt-5",
+            model_name: "GPT-5",
+            is_available: true,
+            llm_enabled: true,
+          },
+          isLoading: false,
+        };
+      }
       if (queryKey[0] === "llm-modes") {
         return { data: { modes: [], active_mode_id: activeModeId }, isLoading: false };
       }
@@ -464,6 +501,57 @@ describe("Dashboard - active transformation hints", () => {
     setupWithMode("voice_agent");
     render(<Dashboard />);
     expect(screen.getByRole("heading", { name: "Voice Agent ready" })).toBeInTheDocument();
+  });
+
+  it("shows both macOS shortcuts when Voice Agent uses a separate binding", () => {
+    setupWithMode("voice_agent", BASE_CORRECTION, {
+      ...BASE_SETTINGS,
+      hotkeys: {
+        ...BASE_SETTINGS.hotkeys,
+        record_combination: "alt",
+        voice_agent_combination: "alt+space",
+      },
+    });
+    render(<Dashboard />);
+    expect(
+      screen.getByRole("heading", { name: "Voice Agent ready" }).parentElement,
+    ).toHaveTextContent("Option to dictate. Option + Space for Voice Agent");
+  });
+
+  it("shows the active AI provider instead of Local Polish warming during Voice Agent", () => {
+    useVoiceAgentStore.setState({ engineState: "ready" });
+    setupWithMode("voice_agent", {
+      ...BASE_CORRECTION,
+      provider: "apple",
+      ready: false,
+      state: "warming",
+    });
+    render(<Dashboard />);
+    expect(
+      screen.getByRole("button", { name: /Voice Agent LLM on.*GPT-5 ready/i }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Qwen warming/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Apple warming/i)).not.toBeInTheDocument();
+  });
+
+  it("shows Cloud as the selected polish engine", () => {
+    setupQueries({
+      correction: {
+        ...BASE_CORRECTION,
+        provider: "cloud",
+        model_name: "GPT-5",
+        size_bytes: 0,
+      },
+    });
+    render(<Dashboard />);
+    expect(screen.getByRole("button", { name: /Polish On.*Cloud ready/i })).toBeInTheDocument();
+  });
+
+  it("does not render the old floating playback widget in the dashboard header", () => {
+    useVoiceAgentStore.setState({ phase: "speaking", answer: "A floating answer" });
+    setupWithMode("voice_agent");
+    render(<Dashboard />);
+    expect(screen.queryByText("A floating answer")).not.toBeInTheDocument();
   });
 
   it("shows the last Voice Agent answer as plain text instead of raw markdown", () => {

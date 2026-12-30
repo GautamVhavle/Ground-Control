@@ -1,59 +1,55 @@
-/**
- * About page - product identity and system diagnostics.
- */
+/** About page - product identity, privacy principles and system diagnostics. */
 
 import { useQuery } from "@tanstack/react-query";
 import { m, type Variants } from "framer-motion";
 import {
-  Shield,
+  BrainCircuit,
+  CheckCircle2,
+  Clock,
   Cpu,
+  ExternalLink,
+  Gauge,
   MemoryStick,
   MonitorCog,
-  WifiOff,
-  BrainCircuit,
-  Gauge,
-  Server,
-  ExternalLink,
-  Clock,
   Scale,
+  Server,
+  Shield,
+  Sparkles,
+  WifiOff,
 } from "lucide-react";
 
-import { useAppVersion } from "@/hooks/useAppVersion";
-import { fetchHealth, fetchSystemInfo } from "@/services/http";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { Progress } from "@/components/ui/progress";
-import { Spinner } from "@/components/ui/spinner";
+import { GithubMark } from "@/components/GithubMark";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PageShell } from "@/components/layout/PageShell";
-import { GithubMark } from "@/components/GithubMark";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Separator } from "@/components/ui/separator";
+import { Spinner } from "@/components/ui/spinner";
+import { useAppVersion } from "@/hooks/useAppVersion";
 import { LOGO_SRC } from "@/lib/assets";
+import { fetchHealth, fetchSystemInfo } from "@/services/http";
 import { useConnectionStore } from "@/stores/connection";
 import type { SystemInfoResponse } from "@/types/api";
 
 const CARD_VARIANTS: Variants = {
-  hidden: { opacity: 0, y: 12 },
+  hidden: { opacity: 0, y: 10 },
   visible: (i: number) => ({
     opacity: 1,
     y: 0,
-    transition: { delay: i * 0.06, duration: 0.25, ease: "easeOut" },
+    transition: { delay: i * 0.045, duration: 0.22, ease: "easeOut" },
   }),
 };
 
-/** One third-party component credited in the Licences & attributions section. */
+/** One third-party component credited in the Licences and attributions section. */
 interface LicenceEntry {
-  /** Component name. */
   name: string;
-  /** SPDX-style licence label shown as a badge. */
   licence: string;
-  /** Attribution and modification notice. */
   notice: string;
-  /** External links; the first one is the component's home. */
   links: readonly { label: string; href: string }[];
 }
 
-/** Project and third-party components shipped with the app; keep in sync with THIRD_PARTY_NOTICES.txt. */
+/** Project and third-party components shipped with the app. */
 const LICENCE_ENTRIES: readonly LicenceEntry[] = [
   {
     name: "Ground Control",
@@ -131,7 +127,6 @@ function formatUptime(seconds: number): string {
   return `${s}s`;
 }
 
-/** Stat row used inside diagnostic cards. */
 function StatRow({
   label,
   value,
@@ -142,14 +137,19 @@ function StatRow({
   accent?: boolean;
 }): React.JSX.Element {
   return (
-    <div className="flex items-center justify-between py-1">
+    <div className="flex items-center justify-between gap-4 py-1.5 text-[12px]">
       <span className="text-muted-foreground">{label}</span>
-      <span className={accent ? "font-medium text-accent" : "text-foreground"}>{value}</span>
+      <span
+        className={accent ? "font-semibold text-agent-cyan" : "font-medium text-foreground"}
+        title={value}
+      >
+        {value}
+      </span>
     </div>
   );
 }
 
-/** About page - product info, system diagnostics, license, and contact. */
+/** About page - product identity, principles, diagnostics, license, and community links. */
 export function About(): React.JSX.Element {
   const backendUrl = useConnectionStore((s) => s.backendUrl);
   const status = useConnectionStore((s) => s.status);
@@ -171,94 +171,138 @@ export function About(): React.JSX.Element {
 
   return (
     <PageShell spacing="relaxed">
-      {/* Page header */}
-      <PageHeader title="About" description="Product information and system diagnostics" />
+      <PageHeader
+        title="About"
+        description="Product details, local-first principles and system diagnostics."
+      />
 
-      {/* Hero identity card */}
       <m.div custom={0} initial="hidden" animate="visible" variants={CARD_VARIANTS}>
-        <Card className="overflow-hidden border-accent/20">
-          <div className="absolute inset-0 bg-gradient-to-br from-accent/5 via-transparent to-transparent pointer-events-none" />
-          <CardContent className="relative flex items-center gap-6 py-8 px-6">
-            <img
-              src={LOGO_SRC}
-              alt="Ground Control logo"
-              className="h-20 w-20 shrink-0 rounded-2xl shadow-lg shadow-accent/10"
-            />
-            <div className="flex-1 min-w-0">
-              <h2 className="text-2xl font-bold tracking-tight text-foreground">Ground Control</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Open-source, local-first AI transcription for Windows and macOS.
-                <br />
-                Speak anywhere. Instant results. Zero cloud.
-              </p>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Badge variant="secondary" className="font-mono text-xs">
-                  {appVersion ? `v${appVersion}` : "v-"}
-                </Badge>
-                {health && (
-                  <Badge variant="secondary" className="font-mono text-xs">
-                    Backend v{health.version}
-                  </Badge>
-                )}
-                <Badge variant="outline" className="flex items-center gap-1 text-xs">
-                  <Shield className="h-3 w-3" />
-                  Privacy-first
-                </Badge>
-                {health && (
-                  <Badge variant="outline" className="flex items-center gap-1 text-xs">
-                    <Clock className="h-3 w-3" />
-                    Uptime {formatUptime(health.uptime_seconds)}
-                  </Badge>
-                )}
+        <section className="relative overflow-hidden rounded-[24px] border border-white/[0.08] bg-[linear-gradient(135deg,rgba(255,255,255,0.06),rgba(255,255,255,0.018))] shadow-[0_24px_70px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.055)]">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-[#0A84FF]/[0.16] blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-28 left-1/4 h-56 w-56 rounded-full bg-[#8b7cf6]/[0.12] blur-3xl"
+          />
+          <div className="relative flex flex-col gap-7 px-6 py-7 sm:px-8 sm:py-8 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex min-w-0 items-center gap-4 sm:gap-5">
+              <div className="grid h-[76px] w-[76px] shrink-0 place-items-center rounded-[22px] border border-white/[0.09] bg-white/[0.055] shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_14px_36px_rgba(0,0,0,0.25)]">
+                <img
+                  src={LOGO_SRC}
+                  alt="Ground Control logo"
+                  className="h-14 w-14 object-contain"
+                />
               </div>
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-agent-cyan">
+                  Local-first voice workspace
+                </p>
+                <h2 className="mt-1 text-[28px] font-semibold tracking-[-0.035em] text-foreground sm:text-[32px]">
+                  Ground Control
+                </h2>
+                <p className="mt-1.5 max-w-xl text-[13px] leading-6 text-muted-foreground">
+                  Fast, private dictation and a focused voice agent in one native Mac workspace.
+                  Your audio and transcripts stay on your device.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid shrink-0 grid-cols-3 divide-x divide-white/[0.07] rounded-2xl border border-white/[0.07] bg-black/15 px-1 py-3 lg:w-[330px]">
+              <div className="px-4">
+                <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  App
+                </p>
+                <p className="mt-1 font-mono text-[12px] font-semibold text-foreground">
+                  {appVersion ? `v${appVersion}` : "v-"}
+                </p>
+              </div>
+              <div className="px-4">
+                <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  Service
+                </p>
+                <p className="mt-1 font-mono text-[11px] font-semibold text-foreground">
+                  {health ? `Backend v${health.version}` : "Offline"}
+                </p>
+              </div>
+              <div className="px-4">
+                <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  Status
+                </p>
+                <p className="mt-1 inline-flex items-center gap-1.5 text-[12px] font-semibold text-foreground">
+                  <CheckCircle2
+                    className={health ? "h-3.5 w-3.5 text-[#30D158]" : "h-3.5 w-3.5 text-zinc-500"}
+                    aria-hidden="true"
+                  />
+                  {health ? "Connected" : "Starting"}
+                </p>
+              </div>
+            </div>
+          </div>
+          {health && (
+            <div className="relative flex flex-wrap items-center gap-2 border-t border-white/[0.065] px-6 py-3 sm:px-8">
+              <Badge variant="outline" className="border-white/10 bg-white/[0.03] text-[10px]">
+                <Shield className="mr-1 h-3 w-3" aria-hidden="true" />
+                Privacy-first
+              </Badge>
+              <Badge variant="outline" className="border-white/10 bg-white/[0.03] text-[10px]">
+                <Clock className="mr-1 h-3 w-3" aria-hidden="true" />
+                Uptime {formatUptime(health.uptime_seconds)}
+              </Badge>
               {versionMismatch && (
-                <p role="status" className="mt-2 text-xs text-muted-foreground">
+                <p role="status" className="text-[11px] text-amber-200/90">
                   Version mismatch: app v{appVersion} and backend v{health.version} differ.
                 </p>
               )}
             </div>
-          </CardContent>
-        </Card>
+          )}
+        </section>
       </m.div>
 
-      {/* ── Product Principles ────────────────────────────────── */}
       <m.div custom={1} initial="hidden" animate="visible" variants={CARD_VARIANTS}>
-        <Card>
+        <Card className="border-white/[0.07] bg-white/[0.025] shadow-none">
           <CardHeader className="pb-3">
-            <CardTitle className="text-base">Product Principles</CardTitle>
+            <CardTitle className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.015em]">
+              <Sparkles className="h-4 w-4 text-agent-cyan" aria-hidden="true" />
+              Product Principles
+            </CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-3 text-sm">
+          <CardContent className="grid gap-2.5 sm:grid-cols-2">
             {(
               [
                 {
                   icon: Shield,
                   title: "Local-first",
-                  desc: "All processing happens on your device. Nothing leaves your machine.",
+                  desc: "Speech recognition and available local models run on this Mac.",
                 },
                 {
                   icon: WifiOff,
                   title: "Zero telemetry",
-                  desc: "No analytics, no crash reports, no data collection - ever.",
+                  desc: "No analytics, no crash reports and no background data collection.",
                 },
                 {
                   icon: BrainCircuit,
                   title: "LLM optional",
-                  desc: "The app works fully without any language model installed.",
+                  desc: "Dictation works without an LLM. Add a provider when you want more.",
                 },
                 {
                   icon: Gauge,
                   title: "Offline-capable",
-                  desc: "All core features work without an internet connection.",
+                  desc: "Core dictation and local polish keep working without internet.",
                 },
               ] as const
             ).map(({ icon: Icon, title, desc }) => (
-              <div key={title} className="flex items-start gap-3">
-                <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent/10">
-                  <Icon className="h-3.5 w-3.5 text-accent" />
+              <div
+                key={title}
+                className="flex items-start gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.022] px-4 py-3.5"
+              >
+                <div className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] border border-agent-cyan/15 bg-agent-cyan/10">
+                  <Icon className="h-4 w-4 text-agent-cyan" aria-hidden="true" />
                 </div>
                 <div>
-                  <span className="font-medium text-foreground">{title}</span>
-                  <span className="ml-1.5 text-muted-foreground">{desc}</span>
+                  <p className="text-[13px] font-semibold text-foreground">{title}</p>
+                  <p className="mt-0.5 text-[11.5px] leading-5 text-muted-foreground">{desc}</p>
                 </div>
               </div>
             ))}
@@ -266,12 +310,11 @@ export function About(): React.JSX.Element {
         </Card>
       </m.div>
 
-      {/* System Diagnostics */}
       <m.div custom={2} initial="hidden" animate="visible" variants={CARD_VARIANTS}>
-        <Card>
+        <Card className="border-white/[0.07] bg-white/[0.025] shadow-none">
           <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <MonitorCog className="h-4 w-4 text-accent" />
+            <CardTitle className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.015em]">
+              <MonitorCog className="h-4 w-4 text-agent-violet" aria-hidden="true" />
               System Diagnostics
             </CardTitle>
           </CardHeader>
@@ -282,24 +325,22 @@ export function About(): React.JSX.Element {
                 <span className="text-sm text-muted-foreground">Fetching system info…</span>
               </div>
             ) : sysInfo ? (
-              <div className="grid gap-4 sm:grid-cols-2">
-                {/* Platform info */}
-                <div className="space-y-1 rounded-lg border border-border/50 bg-surface/50 p-4">
-                  <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    <Cpu className="h-3.5 w-3.5" />
+              <div className="grid gap-3 lg:grid-cols-3">
+                <div className="rounded-2xl border border-white/[0.06] bg-black/15 p-4">
+                  <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
                     Platform
                   </div>
                   <StatRow label="OS" value={`${sysInfo.platform.os_name} ${sysInfo.platform.os_build}`} />
                   <StatRow label="Architecture" value={sysInfo.platform.architecture} />
-                  <StatRow label="Processor" value={sysInfo.platform.processor.substring(0, 40)} />
+                  <StatRow label="Processor" value={sysInfo.platform.processor.substring(0, 32)} />
                   <StatRow label="CPU Cores" value={String(sysInfo.platform.cpu_count)} />
                   <StatRow label="Hostname" value={sysInfo.platform.hostname} />
                 </div>
 
-                {/* Memory & storage */}
-                <div className="space-y-1 rounded-lg border border-border/50 bg-surface/50 p-4">
-                  <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    <MemoryStick className="h-3.5 w-3.5" />
+                <div className="rounded-2xl border border-white/[0.06] bg-black/15 p-4">
+                  <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    <MemoryStick className="h-3.5 w-3.5" aria-hidden="true" />
                     Memory & Storage
                   </div>
                   <StatRow label="Total RAM" value={`${sysInfo.platform.total_ram_gb} GB`} />
@@ -308,21 +349,20 @@ export function About(): React.JSX.Element {
                     value={`${sysInfo.process.memory_mb.toFixed(0)} MB`}
                     accent
                   />
-                  <Separator className="my-1.5" />
+                  <Separator className="my-2 bg-white/[0.06]" />
                   <StatRow label="Disk Free" value={`${sysInfo.disk.free_gb} GB`} />
                   <StatRow label="Disk Total" value={`${sysInfo.disk.total_gb} GB`} />
-                  <div className="pt-1">
+                  <div className="pt-2">
                     <Progress value={sysInfo.disk.used_percent} className="h-1.5" />
-                    <p className="mt-1 text-right text-xs text-muted-foreground">
+                    <p className="mt-1.5 text-right text-[10px] text-muted-foreground">
                       {sysInfo.disk.used_percent}% used
                     </p>
                   </div>
                 </div>
 
-                {/* Backend process */}
-                <div className="space-y-1 rounded-lg border border-border/50 bg-surface/50 p-4">
-                  <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    <Server className="h-3.5 w-3.5" />
+                <div className="rounded-2xl border border-white/[0.06] bg-black/15 p-4">
+                  <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    <Server className="h-3.5 w-3.5" aria-hidden="true" />
                     Backend Process
                   </div>
                   <StatRow label="PID" value={String(sysInfo.process.pid)} />
@@ -333,120 +373,113 @@ export function About(): React.JSX.Element {
                   />
                   <StatRow label="Python" value={sysInfo.platform.python_version} />
                   <StatRow label="App Version" value={sysInfo.app_version} />
-                  {health && (
-                    <StatRow label="Uptime" value={formatUptime(health.uptime_seconds)} />
-                  )}
+                  {health && <StatRow label="Uptime" value={formatUptime(health.uptime_seconds)} />}
                 </div>
               </div>
             ) : (
-              <p className="py-4 text-center text-sm text-muted-foreground">
+              <div className="rounded-2xl border border-dashed border-white/10 px-4 py-7 text-center text-sm text-muted-foreground">
                 Connect to the backend to view system diagnostics.
-              </p>
+              </div>
             )}
           </CardContent>
         </Card>
       </m.div>
 
-      {/* Open source and community */}
       <m.div custom={3} initial="hidden" animate="visible" variants={CARD_VARIANTS}>
-        <Card>
-          <CardContent className="py-6">
-            <div className="space-y-4">
-              <div className="flex items-center gap-3">
-                <GithubMark className="h-5 w-5 text-accent" />
-                <div>
-                  <p className="text-sm text-muted-foreground">Source code, issues and releases</p>
-                  <a
-                    href="https://github.com/GautamVhavle/Ground-Control"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-sm font-semibold text-accent hover:text-accent/80 transition-colors inline-flex items-center gap-1"
-                  >
-                    github.com/GautamVhavle/Ground-Control
-                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                  </a>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <ExternalLink className="h-5 w-5 text-accent" />
-                <div>
-                  <p className="text-sm text-muted-foreground">Website</p>
-                  <a
-                    href="https://gautamvhavle.github.io/Ground-Control/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-sm font-semibold text-accent hover:text-accent/80 transition-colors inline-flex items-center gap-1"
-                  >
-                    gautamvhavle.github.io/Ground-Control
-                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                  </a>
-                </div>
-              </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <a
+            href="https://github.com/GautamVhavle/Ground-Control"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group flex items-center gap-4 rounded-[20px] border border-white/[0.07] bg-white/[0.025] px-5 py-4 transition-colors hover:border-white/[0.14] hover:bg-white/[0.045]"
+          >
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.045]">
+              <GithubMark className="h-5 w-5 text-foreground" />
             </div>
-          </CardContent>
-        </Card>
+            <div className="min-w-0 flex-1">
+              <p className="text-[12px] font-semibold text-foreground">Source, issues and releases</p>
+              <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                github.com/GautamVhavle/Ground-Control
+              </p>
+            </div>
+            <ExternalLink className="h-3.5 w-3.5 text-muted-foreground transition-colors group-hover:text-foreground" aria-hidden="true" />
+          </a>
+          <a
+            href="https://gautamvhavle.github.io/Ground-Control/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group flex items-center gap-4 rounded-[20px] border border-white/[0.07] bg-white/[0.025] px-5 py-4 transition-colors hover:border-white/[0.14] hover:bg-white/[0.045]"
+          >
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.045]">
+              <ExternalLink className="h-5 w-5 text-foreground" aria-hidden="true" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-[12px] font-semibold text-foreground">Website</p>
+              <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                gautamvhavle.github.io/Ground-Control
+              </p>
+            </div>
+            <ExternalLink className="h-3.5 w-3.5 text-muted-foreground transition-colors group-hover:text-foreground" aria-hidden="true" />
+          </a>
+        </div>
       </m.div>
 
-      {/* Licences & attributions */}
       <m.div custom={4} initial="hidden" animate="visible" variants={CARD_VARIANTS}>
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Scale className="h-4 w-4 text-accent" />
+        <Card className="border-white/[0.07] bg-white/[0.025] shadow-none">
+          <CardHeader className="border-b border-white/[0.06] pb-4">
+            <CardTitle className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.015em]">
+              <Scale className="h-4 w-4 text-agent-amber" aria-hidden="true" />
               Licences &amp; attributions
             </CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-4 text-sm">
+          <CardContent className="grid gap-x-8 gap-y-6 px-5 py-5 md:grid-cols-2">
             {LICENCE_ENTRIES.map((entry) => (
-              <div key={entry.name} className="space-y-1">
+              <div key={entry.name} className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium text-foreground">{entry.name}</span>
-                  <Badge variant="outline" className="font-mono text-xs">
+                  <span className="text-[12.5px] font-semibold text-foreground">{entry.name}</span>
+                  <Badge variant="outline" className="border-white/10 px-1.5 py-0 font-mono text-[9px]">
                     {entry.licence}
                   </Badge>
                 </div>
-                <p className="text-muted-foreground">{entry.notice}</p>
-                <ul className="flex flex-wrap gap-x-4 gap-y-1">
+                <p className="mt-1.5 text-[11px] leading-5 text-muted-foreground">{entry.notice}</p>
+                <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
                   {entry.links.map((link) => (
                     <li key={link.href}>
                       <a
                         href={link.href}
                         target="_blank"
                         rel="noreferrer noopener"
-                        className="inline-flex min-h-11 items-center gap-1 rounded-sm text-accent transition-colors hover:text-accent/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                        className="inline-flex min-h-8 items-center gap-1 text-[11px] font-medium text-agent-cyan transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                       >
                         {link.label}
-                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
                       </a>
                     </li>
                   ))}
                 </ul>
               </div>
             ))}
-            <p className="text-xs text-muted-foreground">
-              The full text is in resources\THIRD_PARTY_NOTICES.txt in the install folder.
+            <p className="text-[10px] leading-5 text-muted-foreground md:col-span-2">
+              The full text is in resources/THIRD_PARTY_NOTICES.txt in the install folder.
             </p>
           </CardContent>
         </Card>
       </m.div>
 
-      {/* Open-source footer */}
       <m.div custom={5} initial="hidden" animate="visible" variants={CARD_VARIANTS}>
-        <div className="flex flex-col items-center gap-2 rounded-xl border border-border/30 bg-surface/40 py-5">
+        <div className="flex items-center justify-center gap-3 rounded-2xl border border-white/[0.055] bg-white/[0.018] px-4 py-4">
           <img
             src={LOGO_SRC}
             alt=""
             aria-hidden="true"
             draggable={false}
-            className="h-8 w-8 rounded-lg opacity-80"
+            className="h-6 w-6 rounded-lg opacity-75"
           />
-          <p className="text-xs text-muted-foreground/70">
+          <p className="text-[11px] text-muted-foreground">
             Ground Control is free and open source under the MIT License.
           </p>
         </div>
       </m.div>
-
     </PageShell>
   );
 }
-

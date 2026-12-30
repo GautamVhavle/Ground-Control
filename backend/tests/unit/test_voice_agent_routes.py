@@ -251,6 +251,16 @@ class TestPreview:
         assert response.status_code == 409
         assert response.json()["detail"] == "Still loading."
 
+    def test_missing_kokoro_model_is_412(self, client: TestClient, agent: FakeVoiceAgent) -> None:
+        agent.preview_error = VoiceAgentError(
+            "voice_unavailable", "The Kokoro-82M voice model is not installed."
+        )
+
+        response = client.post("/api/agent/voices/preview", json={"voice": "af_heart"})
+
+        assert response.status_code == 412
+        assert response.json()["detail"] == "The Kokoro-82M voice model is not installed."
+
 
 class TestAsk:
     def test_llm_disabled_is_409(self, client: TestClient, agent: FakeVoiceAgent) -> None:

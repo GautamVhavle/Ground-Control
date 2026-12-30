@@ -386,6 +386,15 @@ class CorrectionRuntime:
         """Whether a correction engine is currently ready to serve a request."""
         return self.status_state() in {"ready", "fallback"}
 
+    def warm_loaded(self) -> None:
+        """Page an already-loaded model back in without cold-loading a new one."""
+        with self._lock:
+            loaded = (self._service is not None and self._service.is_ready) or (
+                self._apple_service is not None and self._apple_service.is_ready
+            )
+        if loaded:
+            self.warm_up()
+
     def status_state(self) -> str:
         """Return the selected engine state used by the status endpoint and UI."""
         from groundcontrol.config.settings import get_settings
@@ -393,6 +402,12 @@ class CorrectionRuntime:
         cfg = get_settings().corrections
         if not cfg.enabled:
             return "disabled"
+        if cfg.provider == "cloud":
+            return "ready" if get_settings().llm.enabled else "unavailable"
+        if get_settings().llm.active_mode_id in {"ask_ai", "voice_agent"}:
+            # The local model is deliberately unloaded while the general LLM handles
+            # Ask AI or Voice Agent. Report that accurately instead of pretending to warm.
+            return "standby"
         apple_ready = self._apple_service is not None and self._apple_service.is_ready
         fallback_ready = self._service is not None and self._service.is_ready
         if cfg.provider == "apple":
@@ -411,6 +426,8 @@ class CorrectionRuntime:
 
         cfg = get_settings()
         if not cfg.corrections.enabled:
+            return
+        if cfg.corrections.provider == "cloud":
             return
         active_mode_id = cfg.llm.active_mode_id
         warm_mode_id = (
@@ -468,7 +485,10 @@ class CorrectionRuntime:
         cfg = get_settings().corrections
         if not cfg.enabled:
             return None
-        if mode_id == "default":
+        # A cloud model is strong enough to apply the selected tone and resolve
+        # spoken repairs in one request. Keep the two-pass path for the small local
+        # model, where split cleanup and rewriting are more reliable.
+        if mode_id == "default" or cfg.provider == "cloud":
             return self._correct_once(
                 text,
                 mode_id=mode_id,
@@ -510,6 +530,14 @@ class CorrectionRuntime:
         from groundcontrol.config.settings import get_settings
 
         cfg = get_settings().corrections
+        if cfg.provider == "cloud":
+            return self._correct_cloud(
+                text,
+                mode_id=mode_id,
+                mode_prompt=mode_prompt,
+                temperature=cfg.temperature,
+                max_tokens=cfg.max_tokens,
+            )
         if cfg.provider == "apple" and self.apple_status().available:
             try:
                 service = self._ensure_apple_service()
@@ -558,6 +586,40 @@ class CorrectionRuntime:
             return None
         except Exception as exc:
             logger.warning("Local correction unavailable - keeping raw transcript", error=str(exc))
+            return None
+
+    @staticmethod
+    def _correct_cloud(
+        text: str,
+        *,
+        mode_id: str,
+        mode_prompt: str | None,
+        temperature: float,
+        max_tokens: int,
+    ) -> str | None:
+        """Polish with the configured AI Provider when cloud polishing is selected."""
+        from groundcontrol.llm import get_llm_provider
+
+        try:
+            from groundcontrol.config.settings import get_settings
+
+            if not get_settings().llm.enabled:
+                return None
+            provider = get_llm_provider()
+            metadata = provider.metadata()
+            if metadata.is_local:
+                logger.warning("Cloud polish requires a non-local AI Provider")
+                return None
+            messages = build_messages(text, mode_id=mode_id, mode_prompt=mode_prompt)
+            prompt = "\n\n".join(message["content"] for message in messages)
+            raw = provider.generate(
+                prompt,
+                temperature=temperature,
+                max_tokens=max_tokens,
+            )
+            return sanitize_output(raw, text, mode_id)
+        except Exception as exc:
+            logger.warning("Cloud polish unavailable - keeping raw transcript", error=str(exc))
             return None
 
     def reset(self) -> None:

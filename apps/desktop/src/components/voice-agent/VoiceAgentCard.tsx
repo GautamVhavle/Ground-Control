@@ -1,21 +1,20 @@
 /** Minimal Voice Agent control surface. Uses the same five-bar meter as dictation. */
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
   AudioLines,
   BrainCircuit,
   Check,
   ClipboardCopy,
-  MessageSquarePlus,
   Mic,
   Play,
+  Power,
   Settings2,
 } from "lucide-react";
 import type * as React from "react";
 
 import {
-  describeError,
   engineStateLabel,
   engineStateTone,
   formatKeycap,
@@ -26,19 +25,21 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useVoicePreview } from "@/hooks/useVoicePreview";
 import { cn } from "@/lib/utils";
-import { fetchSettings, resetConversation } from "@/services/http";
+import { fetchSettings } from "@/services/http";
 import { useConnectionStore } from "@/stores/connection";
-import { notify } from "@/stores/notifications";
 import { useVoiceAgentStore, type AgentPhase } from "@/stores/voiceAgent";
 
 export interface VoiceAgentCardProps {
   isActive: boolean;
   llmEnabled: boolean;
   activating: boolean;
+  deactivating: boolean;
   hotkeyLabel: string;
   onActivate: () => void;
+  onDeactivate: () => void;
   onOpenSettings: () => void;
   onEnableLlm: () => void;
+  onManageVoiceModel: () => void;
 }
 
 const FOCUS_RING =
@@ -81,10 +82,13 @@ export function VoiceAgentCard({
   isActive,
   llmEnabled,
   activating,
+  deactivating,
   hotkeyLabel,
   onActivate,
+  onDeactivate,
   onOpenSettings,
   onEnableLlm,
+  onManageVoiceModel,
 }: VoiceAgentCardProps): React.JSX.Element {
   const backendUrl = useConnectionStore((s) => s.backendUrl);
   const phase = useVoiceAgentStore((s) => s.phase);
@@ -97,14 +101,10 @@ export function VoiceAgentCard({
   });
   const agentSettings = settingsQuery.data?.voice_agent;
   const { preview, pendingVoice } = useVoicePreview();
-  const resetMutation = useMutation({
-    mutationFn: () => resetConversation(backendUrl),
-    onSuccess: () =>
-      notify.success("New conversation started", "The Voice Agent forgot the previous exchanges."),
-    onError: (error) => notify.error("Couldn't start a new conversation", describeError(error)),
-  });
 
   const previewing = pendingVoice !== null;
+  const voiceUnavailable = engineState === "unavailable" || engineState === "error";
+  const activateDisabled = activating || !llmEnabled || voiceUnavailable;
   const tone = engineStateTone(engineState);
   const toneClass = {
     ok: "bg-[#30D158]",
@@ -168,17 +168,29 @@ export function VoiceAgentCard({
 
         <div className="flex w-full shrink-0 flex-col gap-2 lg:w-[272px]">
           {isActive ? (
-            <span
-              role="status"
-              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[10px] bg-[#30D158]/[0.12] text-[13px] font-semibold text-[#30D158]"
-            >
-              <Check className="h-4 w-4" aria-hidden />
-              Active
-            </span>
+            <div className="grid grid-cols-[1fr_auto] gap-1.5">
+              <span
+                role="status"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] bg-[#30D158]/[0.12] px-3 text-[13px] font-semibold text-[#30D158]"
+              >
+                <Check className="h-4 w-4" aria-hidden />
+                Active
+              </span>
+              <Button
+                variant="outline"
+                onClick={onDeactivate}
+                disabled={deactivating}
+                aria-busy={deactivating}
+                className={cn("h-10 rounded-[10px] px-3 text-xs", FOCUS_RING)}
+              >
+                {deactivating ? <Spinner size={14} aria-hidden /> : <Power className="h-3.5 w-3.5" aria-hidden />}
+                Turn off
+              </Button>
+            </div>
           ) : (
             <Button
               onClick={onActivate}
-              disabled={activating}
+              disabled={activateDisabled}
               aria-busy={activating}
               className={cn("h-10 w-full rounded-[10px] font-semibold", FOCUS_RING)}
             >
@@ -196,7 +208,7 @@ export function VoiceAgentCard({
             </Button>
           )}
 
-          <div className="grid grid-cols-[1fr_1fr_auto] gap-1.5">
+          <div className="grid grid-cols-2 gap-1.5">
             <Button
               variant="outline"
               onClick={onOpenSettings}
@@ -210,7 +222,7 @@ export function VoiceAgentCard({
               onClick={() => {
                 if (agentSettings) preview(agentSettings.voice, agentSettings.speed);
               }}
-              disabled={!agentSettings || previewing}
+              disabled={!agentSettings || previewing || voiceUnavailable}
               aria-busy={previewing || settingsQuery.isPending}
               className={cn("h-10 rounded-[10px] px-2.5 text-xs", FOCUS_RING)}
             >
@@ -220,21 +232,6 @@ export function VoiceAgentCard({
                 <Play className="h-3.5 w-3.5" aria-hidden />
               )}
               Preview voice
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => resetMutation.mutate()}
-              disabled={resetMutation.isPending}
-              aria-label="New conversation"
-              title="New conversation"
-              className={cn("h-10 w-10 rounded-[10px]", FOCUS_RING)}
-            >
-              {resetMutation.isPending ? (
-                <Spinner size={15} aria-hidden />
-              ) : (
-                <MessageSquarePlus className="h-4 w-4" aria-hidden />
-              )}
             </Button>
           </div>
         </div>
@@ -254,6 +251,28 @@ export function VoiceAgentCard({
             className={cn("h-8 rounded-lg", FOCUS_RING)}
           >
             Enable LLM
+          </Button>
+        </div>
+      )}
+
+      {voiceUnavailable && (
+        <div
+          role="note"
+          className="flex flex-wrap items-center gap-3 border-t border-white/[0.065] px-5 py-3 sm:px-6"
+        >
+          <AlertTriangle className="h-4 w-4 shrink-0 text-[#FFD60A]" aria-hidden />
+          <p className="flex-1 text-xs text-zinc-300">
+            {engineState === "unavailable"
+              ? "Download Kokoro-82M in Models to enable spoken answers."
+              : "Kokoro-82M could not load. Verify the model in Models."}
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onManageVoiceModel}
+            className={cn("h-8 rounded-lg", FOCUS_RING)}
+          >
+            Open Models
           </Button>
         </div>
       )}

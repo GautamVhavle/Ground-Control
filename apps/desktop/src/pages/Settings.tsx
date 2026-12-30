@@ -420,6 +420,23 @@ export function Settings() {
                   }
                 />
               </SettingRow>
+              <SettingRow
+                label="Voice Agent hotkey"
+                description={
+                  isMacOS()
+                    ? "Optional separate shortcut. Hold Option to dictate and Option+Space to talk to Voice Agent"
+                    : "Optional separate shortcut for Voice Agent. Leave empty to use the active mode"
+                }
+              >
+                <HotkeyRecorder
+                  action="voice_agent"
+                  currentCombination={settings.hotkeys.voice_agent_combination ?? null}
+                  backendUrl={backendUrl}
+                  onUpdated={() =>
+                    void queryClient.invalidateQueries({ queryKey: ["settings", backendUrl] })
+                  }
+                />
+              </SettingRow>
               <SettingRow label="Cancel hotkey" description="Global shortcut to cancel recording">
                 <HotkeyRecorder
                   action="cancel"
@@ -553,6 +570,8 @@ export function Settings() {
                       ? `${correctionStatus.model_name ?? "Apple Foundation Models"} is loaded and ready on this Mac.`
                       : correctionStatus?.state === "fallback"
                         ? "Qwen fallback is ready because Apple Foundation Models was slow to respond. Apple retries automatically."
+                        : correctionStatus?.state === "standby"
+                          ? "Selected for dictation. It loads automatically when you return to dictation."
                         : "Apple Foundation Models is eligible on this Mac and warming in the background."
                     : (correctionStatus?.model_name ?? "Choose an installed model")
                 }

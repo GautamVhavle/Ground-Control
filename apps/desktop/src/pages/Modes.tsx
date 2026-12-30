@@ -258,7 +258,11 @@ export function Modes() {
               />
               <span>
                 {correctionStatus.enabled ? "On" : "Off"} · {correctionStatus.model_name}
-                {correctionStatus.enabled && !correctionStatus.ready ? " · starting…" : ""}
+                {correctionStatus.enabled &&
+                (correctionStatus.state ?? (correctionStatus.ready ? "ready" : "warming")) ===
+                  "warming"
+                  ? " · warming…"
+                  : ""}
               </span>
             </p>
           ) : (

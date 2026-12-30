@@ -27,6 +27,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { PageShell } from "@/components/layout/PageShell";
 import { LocalLlmConfirmDialog } from "@/components/llm/LocalLlmConfirmDialog";
 import { isLocalBackendProvider } from "@/constants/providerPresets";
+import { llmStatusRefetchInterval } from "@/lib/llmStatus";
 import { useConnectionStore } from "@/stores/connection";
 import { useNavigationStore } from "@/stores/navigation";
 import { notify } from "@/stores/notifications";
@@ -57,6 +58,8 @@ export function AskAI(): React.JSX.Element {
   const { data: llmStatus } = useQuery({
     queryKey: ["llm-status", backendUrl],
     queryFn: () => fetchLLMStatus(backendUrl),
+    refetchInterval: (query) => llmStatusRefetchInterval(query.state.data),
+    refetchIntervalInBackground: true,
   });
   const { data: settings } = useQuery({
     queryKey: ["settings", backendUrl],

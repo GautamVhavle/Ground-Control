@@ -11,7 +11,7 @@ use std::io::{BufRead, BufReader};
 use std::path::PathBuf;
 use std::process::{Child, ChildStdout, Command, Stdio};
 use std::sync::{Arc, OnceLock};
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use serde::{Deserialize, Serialize};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
@@ -32,6 +32,9 @@ const MAX_RESTART_ATTEMPTS: u32 = 3;
 /// How many consecutive health-check failures before treating the backend as crashed.
 /// A single slow response or GC pause should not trigger a restart.
 const HEALTH_FAIL_THRESHOLD: u32 = 3;
+/// A normal poll wakes after five seconds. A much larger wall-clock gap means the
+/// machine slept, so loaded MLX/speech weights may need to be paged back in.
+const WAKE_GAP_THRESHOLD: Duration = Duration::from_secs(13);
 const SIDECAR_NAME: &str = "ground-control-backend";
 
 /// Prefix printed by the Python backend on stdout to announce its bound port.
@@ -112,6 +115,23 @@ async fn check_health(port: u16) -> bool {
         .await
         .map(|r| r.status().is_success())
         .unwrap_or(false)
+}
+
+fn is_wake_gap(elapsed: Duration) -> bool {
+    elapsed >= WAKE_GAP_THRESHOLD
+}
+
+async fn warm_backend_after_resume(port: u16, last_poll: &mut SystemTime) {
+    let now = SystemTime::now();
+    let elapsed = now.duration_since(*last_poll).unwrap_or_default();
+    *last_poll = now;
+    if !is_wake_gap(elapsed) {
+        return;
+    }
+    let url = format!("http://127.0.0.1:{port}/api/system/warm");
+    if let Err(error) = http_client().post(url).send().await {
+        eprintln!("[wake] model warm-up request failed: {error}");
+    }
 }
 
 /// Poll `/api/health` at 500 ms intervals until the backend responds or *timeout* elapses.
@@ -507,12 +527,14 @@ async fn run_dev_mode(
             let mut s = status.lock().await;
             transition_backend_state(&app, &mut s, BackendState::Running, None);
         }
+        let mut last_poll = SystemTime::now();
 
         // Monitor until health failure or manual restart request.
         loop {
             tokio::select! {
                 _ = restart_notify.notified() => break,
                 _ = sleep(HEALTH_POLL_INTERVAL) => {
+                    warm_backend_after_resume(port, &mut last_poll).await;
                     if !check_health(port).await {
                         let mut s = status.lock().await;
                         transition_backend_state(&app, &mut s, BackendState::Restarting, None);
@@ -630,6 +652,7 @@ async fn run_production_mode(
         let reason: ExitReason;
         let port = status.lock().await.port;
         let mut consecutive_health_failures: u32 = 0;
+        let mut last_poll = SystemTime::now();
 
         loop {
             tokio::select! {
@@ -644,6 +667,7 @@ async fn run_production_mode(
                     break;
                 }
                 _ = sleep(HEALTH_POLL_INTERVAL) => {
+                    warm_backend_after_resume(port, &mut last_poll).await;
                     if check_health(port).await {
                         consecutive_health_failures = 0;
                     } else {
@@ -1151,6 +1175,14 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn resume_gap_detection_ignores_normal_health_polls() {
+        assert!(!is_wake_gap(Duration::from_secs(5)));
+        assert!(!is_wake_gap(Duration::from_secs(12)));
+        assert!(is_wake_gap(WAKE_GAP_THRESHOLD));
+        assert!(is_wake_gap(Duration::from_secs(120)));
+    }
 
     #[test]
     fn privacy_settings_urls_cover_supported_panes() {

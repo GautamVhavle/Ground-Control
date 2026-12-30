@@ -213,7 +213,7 @@ export function VoicePicker({ voices, value, speed, onChange }: VoicePickerProps
                         <div
                           key={voice.id}
                           className={cn(
-                            "flex items-center gap-1 rounded-lg border",
+                            "flex items-center gap-1 overflow-hidden rounded-lg border pr-1",
                             checked
                               ? "border-accent/50 bg-accent/10"
                               : "border-transparent hover:bg-muted/60",
@@ -266,7 +266,7 @@ export function VoicePicker({ voices, value, speed, onChange }: VoicePickerProps
                             aria-label={`Preview ${voice.display_name}`}
                             title={`Preview ${voice.display_name}`}
                             className={cn(
-                              "h-11 w-11 shrink-0 text-muted-foreground hover:text-agent-cyan",
+                              "h-10 w-10 shrink-0 rounded-lg text-muted-foreground hover:bg-white/[0.07] hover:text-agent-cyan",
                               FOCUS_RING,
                             )}
                           >

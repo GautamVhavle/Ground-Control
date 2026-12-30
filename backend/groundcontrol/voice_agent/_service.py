@@ -156,6 +156,16 @@ class DefaultVoiceAgentService:
         """Speak a sample sentence; raises :class:`VoiceAgentError` when the voice is not ready."""
         self.interrupt("preview")
         self._voice.ensure_started()
+        if self._voice.state == "unavailable":
+            raise VoiceAgentError(
+                "voice_unavailable",
+                "The Kokoro-82M voice model is not installed. Download it in Models first.",
+            )
+        if self._voice.state == "error":
+            raise VoiceAgentError(
+                "voice_engine_error",
+                "The voice engine could not load. Open Models and verify the Kokoro-82M model.",
+            )
         if self._voice.state != "ready":
             raise VoiceAgentError(
                 "voice_not_ready", "The voice is still loading. Try again shortly."

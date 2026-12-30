@@ -36,6 +36,7 @@ const RECORDING_REQUEST_TIMEOUT: Duration = Duration::from_secs(4);
 const RECORDING_CONNECT_RETRIES: u32 = 5;
 const OPTION_LEFT_KEYCODE: i64 = 58;
 const OPTION_RIGHT_KEYCODE: i64 = 61;
+const SPACE_KEYCODE: i64 = 49;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum HoldAction {
@@ -48,7 +49,7 @@ enum HoldAction {
 enum InputEvent {
     OptionChanged(bool),
     OtherInput,
-    ComboPressed,
+    ComboPressed(bool),
     ComboReleased,
     CancelPressed,
 }
@@ -99,6 +100,7 @@ fn shortcut_error(action: &'static str, status: Option<u16>) -> ShortcutError {
 #[derive(Default, Clone, Copy, PartialEq)]
 struct Bindings {
     record: Option<HotKey>,
+    voice_agent: Option<HotKey>,
     cancel: Option<HotKey>,
     option_hold: bool,
 }
@@ -140,6 +142,7 @@ fn parse_record(input: Option<String>) -> Result<(Option<HotKey>, bool), String>
 struct OptionHoldMachine {
     option_down: bool,
     suppressed: bool,
+    combo_active: bool,
     armed_at: Option<Instant>,
     recording: bool,
     arm_delay: Duration,
@@ -150,6 +153,7 @@ impl OptionHoldMachine {
         Self {
             option_down: false,
             suppressed: false,
+            combo_active: false,
             armed_at: None,
             recording: false,
             arm_delay,
@@ -183,6 +187,7 @@ impl OptionHoldMachine {
             let was_suppressed = self.suppressed;
             self.recording = false;
             self.suppressed = false;
+            self.combo_active = false;
             if was_recording && !was_suppressed {
                 Some(HoldAction::Stop)
             } else {
@@ -192,7 +197,7 @@ impl OptionHoldMachine {
     }
 
     fn other_input(&mut self) -> Option<HoldAction> {
-        if !self.option_down {
+        if !self.option_down || self.combo_active {
             return None;
         }
         self.suppressed = true;
@@ -220,6 +225,8 @@ impl OptionHoldMachine {
     }
 
     fn combo_pressed(&mut self) -> Option<HoldAction> {
+        self.combo_active = true;
+        self.armed_at = None;
         if self.recording {
             None
         } else {
@@ -229,12 +236,23 @@ impl OptionHoldMachine {
     }
 
     fn combo_released(&mut self) -> Option<HoldAction> {
+        self.combo_active = false;
         if self.recording {
             self.recording = false;
             Some(HoldAction::Stop)
         } else {
             None
         }
+    }
+
+    fn voice_combo_pressed(&mut self) -> (Option<HoldAction>, Option<HoldAction>) {
+        let cancel = if self.recording {
+            self.recording = false;
+            Some(HoldAction::Cancel)
+        } else {
+            None
+        };
+        (cancel, self.combo_pressed())
     }
 
     fn cancel_pressed(&mut self) -> Option<HoldAction> {
@@ -283,7 +301,7 @@ fn handle_option_event(
                             != 0;
                         let held = held_keys
                             .lock()
-                            .map(|keys| !keys.is_empty())
+                            .map(|keys| keys.iter().any(|key| *key != SPACE_KEYCODE))
                             .unwrap_or(false);
                         if other_modifier || held {
                             let _ = sender.send(InputEvent::OtherInput);
@@ -308,7 +326,7 @@ fn handle_option_event(
                         != 0;
                     let held = held_keys
                         .lock()
-                        .map(|keys| !keys.is_empty())
+                        .map(|keys| keys.iter().any(|key| *key != SPACE_KEYCODE))
                         .unwrap_or(false);
                     if other_modifier || held {
                         let _ = sender.send(InputEvent::OtherInput);
@@ -320,7 +338,11 @@ fn handle_option_event(
                 keys.insert(keycode);
             }
             if option_down.load(Ordering::Relaxed) && enabled.load(Ordering::Relaxed) {
-                let _ = sender.send(InputEvent::OtherInput);
+                // Option+Space belongs to the Voice Agent shortcut. Other keys
+                // still suppress a bare Option hold so copy shortcuts stay untouched.
+                if keycode != SPACE_KEYCODE {
+                    let _ = sender.send(InputEvent::OtherInput);
+                }
             }
         }
         CGEventType::KeyUp => {
@@ -396,7 +418,61 @@ fn spawn_option_tap(sender: UnboundedSender<InputEvent>, enabled: Arc<AtomicBool
         });
 }
 
-async fn post_action(app: &AppHandle, action: HoldAction) -> bool {
+async fn activate_recording_mode(app: &AppHandle, mode: &str) -> bool {
+    let url = format!(
+        "http://127.0.0.1:{}/api/llm/modes/active?warm=false",
+        super::BACKEND_PORT
+    );
+    match super::http_client()
+        .post(url)
+        .json(&serde_json::json!({ "mode_id": mode }))
+        .timeout(RECORDING_REQUEST_TIMEOUT)
+        .send()
+        .await
+    {
+        Ok(response) if response.status().is_success() => {
+            // Keep every open window aligned with the mode selected by the shortcut.
+            let _ = app.emit("llm-mode-changed", mode);
+            true
+        }
+        Ok(response) => {
+            let status = response.status().as_u16();
+            let body = response.text().await.unwrap_or_default();
+            let detail = serde_json::from_str::<serde_json::Value>(&body)
+                .ok()
+                .and_then(|value| {
+                    value
+                        .get("detail")
+                        .and_then(|v| v.as_str())
+                        .map(str::to_owned)
+                })
+                .unwrap_or_else(|| shortcut_error("start", Some(status)).message);
+            let _ = app.emit(
+                "shortcut-error",
+                ShortcutError {
+                    action: "start",
+                    message: detail,
+                    retry: false,
+                },
+            );
+            false
+        }
+        Err(error) => {
+            eprintln!("[hotkeys] mode activation failed: {error}");
+            let _ = app.emit("shortcut-error", shortcut_error("start", None));
+            false
+        }
+    }
+}
+
+async fn post_action(app: &AppHandle, action: HoldAction, mode: Option<&str>) -> bool {
+    if action == HoldAction::Start {
+        if let Some(mode) = mode {
+            if !activate_recording_mode(app, mode).await {
+                return false;
+            }
+        }
+    }
     let path = match action {
         HoldAction::Start => "start",
         HoldAction::Stop => "stop",
@@ -453,16 +529,29 @@ async fn post_action(app: &AppHandle, action: HoldAction) -> bool {
     }
 }
 
-async fn run_hotkey_loop(app: AppHandle, mut receive: UnboundedReceiver<InputEvent>) {
+fn dictation_mode(bindings: &Arc<Mutex<Bindings>>) -> Option<&'static str> {
+    let separate_voice = bindings
+        .lock()
+        .map(|current| current.voice_agent.is_some())
+        .unwrap_or(false);
+    separate_voice.then_some("default")
+}
+
+async fn run_hotkey_loop(
+    app: AppHandle,
+    mut receive: UnboundedReceiver<InputEvent>,
+    bindings: Arc<Mutex<Bindings>>,
+) {
     let mut machine = OptionHoldMachine::new(OPTION_ARM_DELAY);
-    let (action_tx, mut action_rx) = tokio::sync::mpsc::unbounded_channel::<(u64, HoldAction)>();
+    let (action_tx, mut action_rx) =
+        tokio::sync::mpsc::unbounded_channel::<(u64, HoldAction, Option<&'static str>)>();
     let (result_tx, mut result_rx) = tokio::sync::mpsc::unbounded_channel::<(u64, bool)>();
     let action_app = app.clone();
     tokio::spawn(async move {
         // Keep HTTP operations ordered while the event loop remains free to consume
         // the Option release and the next press without waiting for audio startup.
-        while let Some((sequence, action)) = action_rx.recv().await {
-            let ok = post_action(&action_app, action).await;
+        while let Some((sequence, action, mode)) = action_rx.recv().await {
+            let ok = post_action(&action_app, action, mode).await;
             if result_tx.send((sequence, ok)).is_err() {
                 break;
             }
@@ -470,6 +559,8 @@ async fn run_hotkey_loop(app: AppHandle, mut receive: UnboundedReceiver<InputEve
     });
     let mut sequence = 0u64;
     let mut latest_start = 0u64;
+    let mut active_mode: Option<&'static str> = None;
+    let mut pending_start_mode: Option<&'static str> = None;
 
     loop {
         let deadline = machine.deadline();
@@ -482,19 +573,50 @@ async fn run_hotkey_loop(app: AppHandle, mut receive: UnboundedReceiver<InputEve
         tokio::select! {
             event = receive.recv() => {
                 let Some(event) = event else { break };
-                let action = match event {
-                    InputEvent::OptionChanged(down) => machine.option_changed(down, Instant::now()),
-                    InputEvent::OtherInput => machine.other_input(),
-                    InputEvent::ComboPressed => machine.combo_pressed(),
-                    InputEvent::ComboReleased => machine.combo_released(),
-                    InputEvent::CancelPressed => machine.cancel_pressed(),
+                if matches!(event, InputEvent::ComboPressed(true)) {
+                    // If Option was held long enough to arm dictation before Space
+                    // arrived, cancel that start and replace it with Voice Agent.
+                    let (cancel, start) = machine.voice_combo_pressed();
+                    if cancel.is_some() {
+                        sequence = sequence.wrapping_add(1);
+                        let _ = action_tx.send((sequence, HoldAction::Cancel, None));
+                    }
+                    if let Some(action) = start {
+                        sequence = sequence.wrapping_add(1);
+                        latest_start = sequence;
+                        let mode = (active_mode != Some("voice_agent"))
+                            .then_some("voice_agent");
+                        pending_start_mode = mode;
+                        let _ = action_tx.send((sequence, action, mode));
+                    }
+                    continue;
+                }
+                let (action, mode) = match event {
+                    InputEvent::OptionChanged(down) => {
+                        let action = machine.option_changed(down, Instant::now());
+                        let mode = if action == Some(HoldAction::Start) {
+                            let desired = dictation_mode(&bindings);
+                            (desired.is_some() && desired != active_mode).then_some(desired).flatten()
+                        } else {
+                            None
+                        };
+                        (action, mode)
+                    }
+                    InputEvent::OtherInput => (machine.other_input(), None),
+                    InputEvent::ComboPressed(voice) => (
+                        machine.combo_pressed(),
+                        if voice { Some("voice_agent") } else { dictation_mode(&bindings) },
+                    ),
+                    InputEvent::ComboReleased => (machine.combo_released(), None),
+                    InputEvent::CancelPressed => (machine.cancel_pressed(), None),
                 };
                 if let Some(action) = action {
                     sequence = sequence.wrapping_add(1);
                     if action == HoldAction::Start {
                         latest_start = sequence;
+                        pending_start_mode = mode;
                     }
-                    let _ = action_tx.send((sequence, action));
+                    let _ = action_tx.send((sequence, action, mode));
                 }
             }
             _ = timer => {
@@ -503,13 +625,26 @@ async fn run_hotkey_loop(app: AppHandle, mut receive: UnboundedReceiver<InputEve
                     if action == HoldAction::Start {
                         latest_start = sequence;
                     }
-                    let _ = action_tx.send((sequence, action));
+                    let mode = if action == HoldAction::Start {
+                        let desired = dictation_mode(&bindings);
+                        (desired.is_some() && desired != active_mode).then_some(desired).flatten()
+                    } else {
+                        None
+                    };
+                    if action == HoldAction::Start {
+                        pending_start_mode = mode;
+                    }
+                    let _ = action_tx.send((sequence, action, mode));
                 }
             }
             result = result_rx.recv() => {
                 let Some((start_sequence, ok)) = result else { break };
                 if !ok && start_sequence == latest_start && machine.recording {
                     machine.start_failed();
+                } else if ok && start_sequence == latest_start {
+                    if let Some(mode) = pending_start_mode {
+                        active_mode = Some(mode);
+                    }
                 }
             }
         }
@@ -531,7 +666,12 @@ pub fn setup(app: &AppHandle) -> Result<(), String> {
         let Ok(keys) = registered.lock() else { return };
         let input = if keys.record.is_some_and(|key| key.id() == event.id) {
             match event.state {
-                HotKeyState::Pressed => InputEvent::ComboPressed,
+                HotKeyState::Pressed => InputEvent::ComboPressed(false),
+                HotKeyState::Released => InputEvent::ComboReleased,
+            }
+        } else if keys.voice_agent.is_some_and(|key| key.id() == event.id) {
+            match event.state {
+                HotKeyState::Pressed => InputEvent::ComboPressed(true),
                 HotKeyState::Released => InputEvent::ComboReleased,
             }
         } else if keys.cancel.is_some_and(|key| key.id() == event.id)
@@ -546,8 +686,9 @@ pub fn setup(app: &AppHandle) -> Result<(), String> {
     }));
     spawn_option_tap(tap_send, Arc::clone(&option_hold_enabled));
     let app_handle = app.clone();
+    let loop_bindings = bindings.clone();
     tauri::async_runtime::spawn(async move {
-        run_hotkey_loop(app_handle, receive).await;
+        run_hotkey_loop(app_handle, receive, loop_bindings).await;
     });
     app.manage(MacHotkeys {
         manager,
@@ -561,12 +702,15 @@ pub fn setup(app: &AppHandle) -> Result<(), String> {
 pub fn configure_hotkeys(
     state: State<'_, MacHotkeys>,
     record: Option<String>,
+    voice_agent: Option<String>,
     cancel: Option<String>,
 ) -> Result<(), String> {
     let (record_key, option_hold) = parse_record(record)?;
+    let voice_key = parse(voice_agent)?;
     let cancel_key = parse(cancel)?;
     let next = Bindings {
         record: record_key,
+        voice_agent: voice_key,
         cancel: cancel_key,
         option_hold,
     };
@@ -577,8 +721,8 @@ pub fn configure_hotkeys(
             .store(next.option_hold, Ordering::Relaxed);
         return Ok(());
     }
-    let old = [current.record, current.cancel];
-    let new = [next.record, next.cancel];
+    let old = [current.record, current.voice_agent, current.cancel];
+    let new = [next.record, next.voice_agent, next.cancel];
     let mut added = Vec::new();
     for key in new
         .into_iter()
@@ -720,6 +864,38 @@ mod tests {
         assert_eq!(machine.combo_released(), None);
         assert_eq!(machine.combo_pressed(), Some(HoldAction::Start));
         assert_eq!(machine.cancel_pressed(), Some(HoldAction::Cancel));
+    }
+
+    #[test]
+    fn voice_combo_cancels_bare_option_and_starts_the_agent() {
+        let start = Instant::now();
+        let mut machine = OptionHoldMachine::new(Duration::from_millis(100));
+        machine.option_changed(true, start);
+        assert_eq!(
+            machine.tick(start + Duration::from_millis(100)),
+            Some(HoldAction::Start)
+        );
+
+        assert_eq!(
+            machine.voice_combo_pressed(),
+            (Some(HoldAction::Cancel), Some(HoldAction::Start))
+        );
+        // Space events from the active event tap must not cancel the voice combo.
+        assert_eq!(machine.other_input(), None);
+        assert_eq!(machine.combo_released(), Some(HoldAction::Stop));
+    }
+
+    #[test]
+    fn voice_combo_starts_when_space_arrives_before_option_arms() {
+        let start = Instant::now();
+        let mut machine = OptionHoldMachine::new(Duration::from_millis(100));
+        machine.option_changed(true, start);
+        assert_eq!(
+            machine.voice_combo_pressed(),
+            (None, Some(HoldAction::Start))
+        );
+        assert_eq!(machine.tick(start + Duration::from_millis(200)), None);
+        assert_eq!(machine.combo_released(), Some(HoldAction::Stop));
     }
 
     #[test]

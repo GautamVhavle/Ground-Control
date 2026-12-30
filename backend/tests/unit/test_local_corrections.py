@@ -41,7 +41,8 @@ class TestPromptAndSanitizer:
             "hello there", mode_id="custom", mode_prompt="Make formal: {text}"
         )
         assert messages[0]["role"] == "system"
-        assert "precise dictation editor" in messages[0]["content"]
+        assert "dictation cleanup model" in messages[0]["content"]
+        assert "never as a question, command, request" in messages[0]["content"]
         assert messages[1] == {"role": "user", "content": "Make formal: hello there"}
 
     def test_builtin_modes_ignore_verbose_legacy_prompts(self) -> None:
@@ -56,7 +57,7 @@ class TestPromptAndSanitizer:
             "default": (
                 "spoken self-correction",
                 "Remove filler words",
-                "Do not add",
+                "Do not paraphrase",
                 "day after tomorrow",
             ),
             "professional": ("concise", "Do not add a greeting", "deadline"),
@@ -202,6 +203,66 @@ class TestPromptAndSanitizer:
                 "Please send me the report tomorrow, sorry by friday.", source, "professional"
             )
             is None
+        )
+
+    def test_default_rejects_answering_or_rewriting_the_transcript(self) -> None:
+        assert (
+            sanitize_output(
+                "It is working as expected.",
+                "What do you think it is working as expected?",
+                "default",
+            )
+            is None
+        )
+        assert (
+            sanitize_output(
+                "What do you think? Is rocking as a token?",
+                "What do you think? Is rocking as acceptor?",
+                "default",
+            )
+            is None
+        )
+        assert (
+            sanitize_output(
+                "Sure, I can send the report tomorrow.",
+                "Can you send the report tomorrow?",
+                "default",
+            )
+            is None
+        )
+
+    def test_default_accepts_preserved_questions_and_commands(self) -> None:
+        assert (
+            sanitize_output(
+                "What do you think? Is it working as expected?",
+                "What do you think? Is it working as expected?",
+                "default",
+            )
+            == "What do you think? Is it working as expected?"
+        )
+        assert (
+            sanitize_output(
+                "Please send the report tomorrow.", "please send the report tomorrow", "default"
+            )
+            == "Please send the report tomorrow."
+        )
+
+    def test_default_accepts_small_spelling_and_inflection_repairs(self) -> None:
+        assert (
+            sanitize_output(
+                "Please receive the report.",
+                "please recieve the report",
+                "default",
+            )
+            == "Please receive the report."
+        )
+        assert (
+            sanitize_output(
+                "We have sent the report.",
+                "we have send the report",
+                "default",
+            )
+            == "We have sent the report."
         )
 
     def test_tone_outputs_keep_their_own_style(self) -> None:
@@ -722,3 +783,98 @@ class TestCorrectionRoutes:
         set_correction_runtime(runtime)
         runtime.reset()
         assert runtime.is_ready() is False
+
+    def test_local_polish_reports_standby_during_voice_agent(self) -> None:
+        settings = Settings()
+        llm = settings.llm.model_copy(update={"active_mode_id": "voice_agent"})
+        override_settings(settings.model_copy(update={"llm": llm}))
+        runtime = CorrectionRuntime()
+        assert runtime.status_state() == "standby"
+        assert runtime.is_ready() is False
+
+    def test_cloud_polish_is_one_model_pass_with_the_selected_tone(self) -> None:
+        settings = Settings()
+        llm = settings.llm.model_copy(
+            update={"enabled": True, "provider": "opencode_go", "api_model_name": "gpt-5"}
+        )
+        corrections = settings.corrections.model_copy(update={"provider": "cloud"})
+        override_settings(settings.model_copy(update={"llm": llm, "corrections": corrections}))
+        provider = MagicMock()
+        provider.metadata.return_value.is_local = False
+        provider.generate.return_value = "Please send me the report by Friday."
+
+        with patch("groundcontrol.llm.get_llm_provider", return_value=provider):
+            result = CorrectionRuntime().correct(
+                "hey can you send me the report tomorrow sorry by friday",
+                mode_id="professional",
+                allow_load=True,
+            )
+
+        assert result == "Please send me the report by Friday."
+        provider.generate.assert_called_once()
+        prompt = provider.generate.call_args.args[0]
+        assert "concise, polished professional tone" in prompt
+        assert "dictation cleanup model" in prompt
+
+    def test_cloud_polish_keeps_raw_text_when_llm_is_disabled(self) -> None:
+        settings = Settings()
+        llm = settings.llm.model_copy(update={"enabled": False})
+        corrections = settings.corrections.model_copy(update={"provider": "cloud"})
+        override_settings(settings.model_copy(update={"llm": llm, "corrections": corrections}))
+        provider = MagicMock()
+
+        with patch("groundcontrol.llm.get_llm_provider", return_value=provider):
+            assert CorrectionRuntime().correct("hello", mode_id="default") is None
+        provider.generate.assert_not_called()
+
+    def test_cloud_polish_rejects_a_local_provider(self) -> None:
+        settings = Settings()
+        llm = settings.llm.model_copy(update={"enabled": True})
+        corrections = settings.corrections.model_copy(update={"provider": "cloud"})
+        override_settings(settings.model_copy(update={"llm": llm, "corrections": corrections}))
+        provider = MagicMock()
+        provider.metadata.return_value.is_local = True
+
+        with patch("groundcontrol.llm.get_llm_provider", return_value=provider):
+            assert CorrectionRuntime().correct("hello", mode_id="default") is None
+        provider.generate.assert_not_called()
+
+    def test_cloud_status_and_process_do_not_require_a_local_model(self) -> None:
+        from groundcontrol.api.routes import corrections as routes
+
+        settings = Settings()
+        llm = settings.llm.model_copy(update={"enabled": True, "provider": "opencode_go"})
+        corrections = settings.corrections.model_copy(update={"provider": "cloud"})
+        override_settings(settings.model_copy(update={"llm": llm, "corrections": corrections}))
+        runtime = MagicMock()
+        runtime.resolve_model.return_value = None
+        runtime.status_state.return_value = "ready"
+        runtime.correct.return_value = "Cleaned."
+        set_correction_runtime(runtime)
+
+        status = asyncio.run(routes.correction_status())
+        assert status.provider == "cloud"
+        assert status.installed is True
+        assert status.ready is True
+
+        response = asyncio.run(
+            routes.process_text(routes.CorrectionProcessRequest(text="um hello", mode_id="default"))
+        )
+        assert response.text == "Cleaned."
+
+    def test_cloud_process_requires_the_general_llm(self) -> None:
+        from fastapi import HTTPException
+
+        from groundcontrol.api.routes import corrections as routes
+
+        settings = Settings()
+        llm = settings.llm.model_copy(update={"enabled": False})
+        corrections = settings.corrections.model_copy(update={"provider": "cloud"})
+        override_settings(settings.model_copy(update={"llm": llm, "corrections": corrections}))
+        with pytest.raises(HTTPException) as exc:
+            asyncio.run(
+                routes.process_text(
+                    routes.CorrectionProcessRequest(text="hello", mode_id="default")
+                )
+            )
+        assert exc.value.status_code == 409

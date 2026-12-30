@@ -58,6 +58,20 @@ def _response_model() -> CorrectionStatusResponse:
     cfg = get_settings().corrections
     runtime = get_correction_runtime()
     state = runtime.status_state()
+    if cfg.provider == "cloud":
+        llm = get_settings().llm
+        model_name = llm.api_model_name or llm.active_model_id or llm.provider
+        return CorrectionStatusResponse(
+            enabled=cfg.enabled,
+            provider="cloud",
+            model_id=f"cloud-{llm.provider}",
+            model_name=str(model_name),
+            installed=llm.enabled,
+            ready=state == "ready",
+            fallback_ready=False,
+            state=state,
+            size_bytes=0,
+        )
     if cfg.provider == "apple":
         available = runtime.apple_status().available
         return CorrectionStatusResponse(
@@ -130,7 +144,13 @@ async def process_text(body: CorrectionProcessRequest) -> CorrectionProcessRespo
         )
     runtime = get_correction_runtime()
     apple_selected = cfg.corrections.provider == "apple" and runtime.apple_status().available
-    if runtime.resolve_model() is None and not apple_selected:
+    cloud_selected = cfg.corrections.provider == "cloud"
+    if cloud_selected and not cfg.llm.enabled:
+        raise HTTPException(
+            status_code=409,
+            detail="Enable an AI Provider before using cloud polish",
+        )
+    if runtime.resolve_model() is None and not apple_selected and not cloud_selected:
         raise HTTPException(
             status_code=409,
             detail="No Local Polish model is downloaded. Download one on the Models page.",

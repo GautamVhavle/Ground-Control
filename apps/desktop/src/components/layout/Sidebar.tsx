@@ -33,7 +33,7 @@ interface NavEntry {
 const NAV_ITEMS: NavEntry[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "ask-ai", label: "Ask AI", icon: Sparkles },
-  { id: "voice", label: "Voice", icon: AudioLines },
+  { id: "voice", label: "Voice Agent", icon: AudioLines },
   { id: "speech-models", label: "Models", icon: Mic },
   { id: "modes", label: "Transformations", icon: Layers },
   { id: "history", label: "History", icon: History },

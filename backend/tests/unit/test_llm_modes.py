@@ -432,12 +432,41 @@ class TestSetActiveMode:
 
     def test_activating_voice_agent_warms_up_agent(self) -> None:
         _settings_with_modes()
+        cfg = get_settings()
+        override_settings(
+            cfg.model_copy(update={"llm": cfg.llm.model_copy(update={"enabled": True})})
+        )
         client = _make_client()
         agent = MagicMock()
         client.app.state.voice_agent = agent  # type: ignore[attr-defined]
-        resp = client.post("/api/llm/modes/active", json={"mode_id": VOICE_AGENT_MODE_ID})
+        with patch("groundcontrol.voice.kokoro_model_available", return_value=True):
+            resp = client.post("/api/llm/modes/active", json={"mode_id": VOICE_AGENT_MODE_ID})
         assert resp.status_code == 200
         agent.warm_up.assert_called_once_with()
+
+    def test_voice_agent_requires_kokoro_model(self) -> None:
+        _settings_with_modes()
+        cfg = get_settings()
+        override_settings(
+            cfg.model_copy(update={"llm": cfg.llm.model_copy(update={"enabled": True})})
+        )
+        client = _make_client()
+        with patch("groundcontrol.voice.kokoro_model_available", return_value=False):
+            resp = client.post("/api/llm/modes/active", json={"mode_id": VOICE_AGENT_MODE_ID})
+        assert resp.status_code == 409
+        assert "Kokoro-82M" in resp.json()["detail"]
+        assert get_settings().llm.active_mode_id == "default"
+
+    def test_voice_agent_requires_enabled_llm(self) -> None:
+        _settings_with_modes()
+        cfg = get_settings()
+        override_settings(
+            cfg.model_copy(update={"llm": cfg.llm.model_copy(update={"enabled": False})})
+        )
+        client = _make_client()
+        resp = client.post("/api/llm/modes/active", json={"mode_id": VOICE_AGENT_MODE_ID})
+        assert resp.status_code == 409
+        assert "Enable an LLM" in resp.json()["detail"]
 
     def test_activating_other_mode_does_not_warm_up_agent(self) -> None:
         _settings_with_modes()
@@ -446,6 +475,23 @@ class TestSetActiveMode:
         client.app.state.voice_agent = agent  # type: ignore[attr-defined]
         client.post("/api/llm/modes/active", json={"mode_id": "friendly"})
         agent.warm_up.assert_not_called()
+
+    def test_leaving_voice_agent_interrupts_an_active_answer(self) -> None:
+        _settings_with_modes(active_mode_id=VOICE_AGENT_MODE_ID)
+        client = _make_client()
+        agent = MagicMock()
+        client.app.state.voice_agent = agent  # type: ignore[attr-defined]
+        resp = client.post("/api/llm/modes/active", json={"mode_id": "default"})
+        assert resp.status_code == 200
+        agent.interrupt.assert_called_once_with("mode_changed")
+
+    def test_hotkey_mode_change_can_skip_cold_polish_warmup(self) -> None:
+        _settings_with_modes(active_mode_id="voice_agent")
+        client = _make_client()
+        with patch("groundcontrol.api.routes.llm._sync_polish_runtime_for_mode") as sync:
+            resp = client.post("/api/llm/modes/active?warm=false", json={"mode_id": "default"})
+        assert resp.status_code == 200
+        sync.assert_called_once_with("default", warm=False)
 
 
 # ---------------------------------------------------------------------------

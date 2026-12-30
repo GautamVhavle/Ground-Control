@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from groundcontrol.config._repository import SettingsRepository
 from groundcontrol.config._service import load_settings_from_db, save_settings_to_db
 from groundcontrol.config.settings import (
+    DEFAULT_VOICE_AGENT_PROMPT,
     AudioSettings,
     ClipboardSettings,
     GeneralSettings,
@@ -317,6 +318,32 @@ def test_load_restores_partially_missing_builtin_modes(tmp_db_path: Path) -> Non
     # User-set favourite on "default" is preserved.
     default_mode = next(m for m in s.llm.modes if m.id == "default")
     assert default_mode.is_favourite is True
+
+
+@pytest.mark.unit
+def test_load_migrates_pre_rename_voice_agent_prompt(tmp_db_path: Path) -> None:
+    settings = Settings()
+    legacy_prompt = (
+        "You are BLIMITLESS Voice Agent, a friendly and helpful assistant. Answer directly."
+    )
+    settings.voice_agent = settings.voice_agent.model_copy(update={"system_prompt": legacy_prompt})
+    save_settings_to_db(settings, tmp_db_path)
+
+    loaded = load_settings_from_db(tmp_db_path)
+
+    assert loaded.voice_agent.system_prompt == DEFAULT_VOICE_AGENT_PROMPT
+
+
+@pytest.mark.unit
+def test_load_preserves_custom_voice_agent_prompt(tmp_db_path: Path) -> None:
+    settings = Settings()
+    custom = "You are Ground Control. Always answer in one short sentence."
+    settings.voice_agent = settings.voice_agent.model_copy(update={"system_prompt": custom})
+    save_settings_to_db(settings, tmp_db_path)
+
+    loaded = load_settings_from_db(tmp_db_path)
+
+    assert loaded.voice_agent.system_prompt == custom
 
 
 # ---------------------------------------------------------------------------

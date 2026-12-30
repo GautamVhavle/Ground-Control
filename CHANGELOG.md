@@ -6,6 +6,40 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [1.4.0] - 2026-12-31
+
+### Added
+
+- **Voice Agent conversation workspace.** The Voice Agent page now keeps the full exchange in a chat-style workspace with listening, thinking, speaking, loading, error and stopped states. Users can type follow-ups, replay the last answer, copy an answer or start a new chat without a floating Dashboard popover.
+- **Both shortcuts at once on macOS.** Hold Option for dictation and Option+Space for Voice Agent. The native hold detector reserves Option+Space for the agent, preempts an Option dictation if needed, and skips redundant mode writes on later holds.
+- **Cloud polishing.** AI Providers now offers a Cloud LLM polish engine that uses the configured non-local provider in one model pass. Local Qwen and eligible Apple Foundation Models remain selectable, with provider readiness shown before Cloud can be chosen.
+
+### Improved
+
+- **Faithful model-backed polish.** The polish system prompt now treats every transcript sentence as text to edit, never as a question to answer. Default mode preserves questions, commands and unusual words, rejects invented content and rejects answer-style rewrites. The real 1.5B model resolves the reported day-after-tomorrow correction to the intended final sentence in about 250 ms when warm.
+- **Fast actions without cold-load contention.** Hotkey mode switches skip cold polish loading. Dictation returns immediately, starts the model warm-up in the background, and warms only already-loaded models after sleep or long idle periods.
+- **Wake-aware warm-up.** The Tauri shell detects a missed health-poll gap after macOS sleep and asks the backend to page loaded speech, polish and Voice Agent models back in before the next hold.
+- **Cleaner About and Voice Agent settings.** About now uses a compact glass identity panel, grouped principles, diagnostics, project links and attribution cards. Voice Agent settings use contained sections, consistent controls, a compact native-looking range style and a scrollable dialog that keeps actions visible.
+- **Accurate provider readiness and shortcut guidance.** Dashboard, Ask AI, Voice Agent and AI Providers poll a newly enabled provider until it is reachable, then back off. When a separate Voice Agent shortcut exists, Dashboard shows both Option dictation and Option+Space instead of implying that Option asks the agent.
+
+### Fixed
+
+- **Voice Agent can be turned off.** The active card now has an explicit Turn off control. Leaving Voice Agent interrupts any active answer and restores dictation.
+- **No false Qwen warming state in Voice Agent.** Local Polish reports standby when unloaded for Ask AI or Voice Agent, so Dashboard and provider surfaces show the active LLM provider instead of a misleading warming state.
+- **Kokoro is required before activation.** Backend activation, startup repair, preview errors and the UI now reject Voice Agent when the LLM is disabled or Kokoro-82M is missing. Deleting Kokoro while active also returns the saved mode to Default.
+- **Sidebar naming.** The navigation item now reads Voice Agent.
+- **Legacy brand and prompt cleanup.** Saved Voice Agent settings that still use the old pre-rename factory prompt migrate to the Ground Control prompt while custom user prompts remain untouched. The selected voice preview button now uses a smaller rounded hover surface clipped inside the row.
+
+### Verification
+
+- Backend unit suite: 2,282 passed, 1 Windows-only test skipped.
+- Desktop suite: 809 passed, with ESLint and TypeScript clean.
+- Rust suite: 55 passed.
+- Real installed Qwen2.5 1.5B check: warm polish completed in 250 ms to 394 ms across the reported correction, temporal repair, question-preservation and filler-removal cases.
+- Installed macOS end-to-end check: synthetic speech ran through the frozen Phonon and Polish workers, produced `Can we have a meeting tomorrow?` in 949 ms total (393 ms STT, 335 ms polish), pasted into TextEdit with one trailing space, and restored the clipboard. Native Option and Option+Space events both activated their expected modes, and Turn off restored dictation.
+
+---
+
 ## [1.3.3] - 2026-12-30
 
 ### Fixed
@@ -317,7 +351,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [0.1.0] - 2026-07-04
 
-[Unreleased]: https://github.com/GautamVhavle/Ground-Control/compare/v1.3.3...HEAD
+[Unreleased]: https://github.com/GautamVhavle/Ground-Control/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.4.0
 [1.3.3]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.3.3
 [1.3.2]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.3.2
 [1.3.1]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.3.1
