@@ -13,7 +13,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from loguru import logger
 from pydantic import BaseModel, Field
 
@@ -367,6 +367,24 @@ def get_system_capabilities() -> SystemCapabilitiesResponse:
         phonon_worker_available=profile.phonon_worker_available,
         voice_worker_available=profile.voice_worker_available,
     )
+
+
+@router.post(
+    "/system/warm",
+    summary="Warm loaded models after wake",
+    description="Page speech and Local Polish weights back in after system sleep or a long idle period.",
+)
+def warm_runtime(request: Request, force: bool = True) -> dict[str, bool]:
+    """Schedule an idempotent model page-in without blocking the caller."""
+    from groundcontrol.config.settings import VOICE_AGENT_MODE_ID, get_settings
+    from groundcontrol.runtime_warmup import get_runtime_warmup
+
+    scheduled = get_runtime_warmup().request(force=force)
+    if get_settings().llm.active_mode_id == VOICE_AGENT_MODE_ID:
+        agent = getattr(request.app.state, "voice_agent", None)
+        if agent is not None:
+            agent.warm_up()
+    return {"ok": True, "scheduled": scheduled}
 
 
 @router.post("/system/simulate", summary="Run an offline dictation simulation")

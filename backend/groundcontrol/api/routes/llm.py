@@ -286,8 +286,8 @@ def _save_modes(modes: list[LLMMode], active_mode_id: str | None = None) -> None
     set_pipeline(None)  # Force pipeline rebuild to pick up new active mode prompt
 
 
-def _sync_polish_runtime_for_mode(mode_id: str) -> None:
-    """Warm the local rewrite model only when the newly selected mode needs it."""
+def _sync_polish_runtime_for_mode(mode_id: str, *, warm: bool = True) -> None:
+    """Release or warm the local rewrite model based on the selected mode."""
     from groundcontrol.config.settings import get_settings
 
     cfg = get_settings()
@@ -299,6 +299,10 @@ def _sync_polish_runtime_for_mode(mode_id: str) -> None:
     if mode_id in {"ask_ai", "voice_agent"}:
         # These modes use the general LLM instead of Local Polish.
         runtime.reset()
+        return
+    if not warm:
+        # Hotkey-driven dictation prioritises audio capture. The pipeline warms a cold
+        # model in the background after returning the first transcript immediately.
         return
     if runtime.resolve_model() is None:
         return
@@ -456,20 +460,41 @@ async def delete_mode(mode_id: str) -> None:
     summary="Set the active LLM mode",
     description="Set which mode is used for every transcription pipeline run.",
 )
-async def set_active_mode(body: LLMSetActiveModeRequest, request: Request) -> LLMModesListResponse:
+async def set_active_mode(
+    body: LLMSetActiveModeRequest, request: Request, warm: bool = True
+) -> LLMModesListResponse:
     """Activate the specified mode for all future pipeline runs."""
     cfg = get_settings()
+    was_voice_agent = cfg.llm.active_mode_id == VOICE_AGENT_MODE_ID
     if not any(m.id == body.mode_id for m in cfg.llm.modes):
         raise HTTPException(status_code=404, detail=f"Mode '{body.mode_id}' not found")
+    if body.mode_id == VOICE_AGENT_MODE_ID:
+        if not cfg.llm.enabled:
+            raise HTTPException(
+                status_code=409,
+                detail="Enable an LLM in AI Provider before activating Voice Agent",
+            )
+        from groundcontrol.voice import kokoro_model_available
+
+        if not kokoro_model_available():
+            raise HTTPException(
+                status_code=409,
+                detail="Download the Kokoro-82M voice model in Models before activating Voice Agent",
+            )
 
     _save_modes(list(cfg.llm.modes), active_mode_id=body.mode_id)
-    _sync_polish_runtime_for_mode(body.mode_id)
+    _sync_polish_runtime_for_mode(body.mode_id, warm=warm)
     logger.info("Active LLM mode changed", mode_id=body.mode_id)
     if body.mode_id == VOICE_AGENT_MODE_ID:
         agent = getattr(request.app.state, "voice_agent", None)
         if agent is not None:
             # Load the voice now so the first answer does not wait for it.
             agent.warm_up()
+    elif was_voice_agent:
+        agent = getattr(request.app.state, "voice_agent", None)
+        if agent is not None:
+            # Leaving Voice Agent must stop any answer already in progress.
+            agent.interrupt("mode_changed")
 
     updated_cfg = get_settings()
     ordered = _sorted_modes(updated_cfg.llm.modes)

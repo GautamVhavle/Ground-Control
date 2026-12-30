@@ -219,6 +219,15 @@ def _build_recording_controller(
         beep=_play_beep,
     )
 
+    def _warm_models_for_recording() -> None:
+        # Page hot weights back in while the user is already speaking. This is
+        # idempotent, throttled and always non-blocking.
+        from groundcontrol.runtime_warmup import get_runtime_warmup
+
+        get_runtime_warmup().request()
+
+    controller.add_before_start_hook(_warm_models_for_recording)
+
     agent: VoiceAgentService | None = getattr(app.state, "voice_agent", None)
     if agent is not None:
 
@@ -579,6 +588,40 @@ def _make_lifespan(
                         loop,
                     )
 
+            def _on_voice_agent_press() -> None:
+                """Activate Voice Agent before opening the microphone for its shortcut."""
+                try:
+                    from groundcontrol.config import override_settings, save_settings_to_db
+                    from groundcontrol.config.settings import VOICE_AGENT_MODE_ID
+                    from groundcontrol.pipeline import set_pipeline
+                    from groundcontrol.system.paths import resolve_db_path
+                    from groundcontrol.voice import kokoro_model_available
+
+                    current = get_settings()
+                    if not current.llm.enabled:
+                        raise RuntimeError("Enable an LLM in AI Provider before using Voice Agent")
+                    if not kokoro_model_available():
+                        raise RuntimeError("Download Kokoro-82M in Models before using Voice Agent")
+                    updated_llm = current.llm.model_copy(
+                        update={"active_mode_id": VOICE_AGENT_MODE_ID}
+                    )
+                    updated = current.model_copy(update={"llm": updated_llm})
+                    override_settings(updated)
+                    save_settings_to_db(updated, resolve_db_path())
+                    set_pipeline(None)
+                    from groundcontrol.api.routes.llm import _sync_polish_runtime_for_mode
+
+                    _sync_polish_runtime_for_mode(VOICE_AGENT_MODE_ID)
+                    _on_record_press()
+                except Exception as exc:
+                    logger.exception("Failed to start Voice Agent via hotkey")
+                    connection_manager.broadcast_from_thread(
+                        WebSocketMessage(
+                            type=WebSocketMessageType.ERROR, payload={"error": str(exc)}
+                        ),
+                        loop,
+                    )
+
             def _on_cancel_press() -> None:
                 try:
                     controller.cancel("hotkey")
@@ -589,6 +632,7 @@ def _make_lifespan(
             # can re-wire them live when the user changes the combination.
             app.state.hotkey_on_record_press = _on_record_press
             app.state.hotkey_on_record_release = _on_record_release
+            app.state.hotkey_on_voice_agent_press = _on_voice_agent_press
             app.state.hotkey_on_cancel_press = _on_cancel_press
 
             app.state.native_hotkeys = os.environ.get("GROUNDCONTROL_NATIVE_HOTKEYS") == "1"
@@ -605,6 +649,13 @@ def _make_lifespan(
                         action=HotkeyAction.RECORD,
                         combination=KeyCombination.parse(settings.hotkeys.record_combination),
                         on_press=_on_record_press,
+                        on_release=_on_record_release,
+                    )
+                if settings.hotkeys.voice_agent_combination:
+                    hotkey_manager.register(
+                        action=HotkeyAction.VOICE_AGENT,
+                        combination=KeyCombination.parse(settings.hotkeys.voice_agent_combination),
+                        on_press=_on_voice_agent_press,
                         on_release=_on_record_release,
                     )
                 if settings.hotkeys.cancel_combination:

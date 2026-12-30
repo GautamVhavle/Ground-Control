@@ -231,7 +231,7 @@ def import_model(request: ImportModelRequest) -> ModelInfoResponse:
         "stay in the catalog and can be downloaded again later."
     ),
 )
-def delete_model(model_id: str) -> None:
+def delete_model(model_id: str, request: Request) -> None:
     """Delete the model with *model_id*."""
     registry = get_model_registry()
     info = registry.get_model(model_id)
@@ -247,6 +247,24 @@ def delete_model(model_id: str) -> None:
         from groundcontrol.corrections import reset_correction_runtime
 
         reset_correction_runtime()
+    elif info.model_type == ModelType.VOICE:
+        # Voice Agent cannot remain active without Kokoro. Fall back immediately
+        # instead of leaving a saved mode that can only fail on the next shortcut.
+        from groundcontrol.config import override_settings, save_settings_to_db
+        from groundcontrol.config.settings import VOICE_AGENT_MODE_ID, get_settings
+        from groundcontrol.pipeline import set_pipeline
+        from groundcontrol.system.paths import resolve_db_path
+
+        current = get_settings()
+        if current.llm.active_mode_id == VOICE_AGENT_MODE_ID:
+            updated_llm = current.llm.model_copy(update={"active_mode_id": "default"})
+            updated = current.model_copy(update={"llm": updated_llm})
+            override_settings(updated)
+            save_settings_to_db(updated, resolve_db_path())
+            set_pipeline(None)
+        agent = getattr(request.app.state, "voice_agent", None)
+        if agent is not None:
+            agent.interrupt("voice_model_deleted")
 
     logger.info("Model deleted via API", model_id=model_id)
 

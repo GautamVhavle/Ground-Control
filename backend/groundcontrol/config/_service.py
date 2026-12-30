@@ -10,6 +10,7 @@ from pydantic import BaseModel, ValidationError
 
 from groundcontrol.config._repository import SettingsRepository
 from groundcontrol.config.settings import (
+    DEFAULT_VOICE_AGENT_PROMPT,
     SETTINGS_SECTIONS,
     Settings,
     _default_modes,
@@ -213,6 +214,12 @@ def load_settings_from_db(db_path: Path, base: Settings | None = None) -> Settin
     # CoreAudio does not stall while stopping a resampled stream.
     if sys.platform == "darwin" and result.audio.sample_rate == 16000:
         result.audio = result.audio.model_copy(update={"sample_rate": 48000})
+
+    # Replace the pre-rename factory prompt while leaving user-authored prompts alone.
+    if result.voice_agent.system_prompt.lstrip().startswith("You are BLIMITLESS Voice Agent"):
+        result.voice_agent = result.voice_agent.model_copy(
+            update={"system_prompt": DEFAULT_VOICE_AGENT_PROMPT}
+        )
 
     return result
 

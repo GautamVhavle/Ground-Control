@@ -1019,6 +1019,18 @@ class TestReplayAndPreview:
         assert h.voice.start_calls == 1
         assert h.voice.spoken == []
 
+    def test_preview_missing_kokoro_is_not_reported_as_loading(
+        self, make_harness: Callable[..., Harness]
+    ) -> None:
+        h = make_harness(voice=MockVoiceEngine("unavailable"))
+
+        with pytest.raises(VoiceAgentError) as exc_info:
+            h.service.preview_voice("af_heart", 1.0)
+
+        assert exc_info.value.code == "voice_unavailable"
+        assert "not installed" in exc_info.value.message
+        assert h.voice.spoken == []
+
     def test_preview_speak_failure_raises(self, make_harness: Callable[..., Harness]) -> None:
         h = make_harness(voice=FlakyVoiceEngine(fail_chunks=True))
 

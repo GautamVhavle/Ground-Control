@@ -544,6 +544,10 @@ class PhononEngine:
             elapsed_seconds=round(time.perf_counter() - start, 3),
         )
 
+    def warm_up(self) -> None:
+        """Page loaded model weights back in after a long idle period or system sleep."""
+        self._warm_up()
+
     def _spawn_and_load(self, model_dir: Path) -> WorkerTransport:
         """Start a worker, run ``hello`` and ``load``; stop it again if anything fails."""
         with self._state_lock:

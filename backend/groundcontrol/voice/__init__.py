@@ -59,6 +59,7 @@ __all__ = [
     "create_voice_engine",
     "get_voice",
     "is_known_voice",
+    "kokoro_model_available",
     "lang_for_voice",
     "list_voices",
     "normalise_for_speech",
@@ -93,6 +94,11 @@ def resolve_voice_files() -> tuple[Path, Path] | None:
     except Exception as exc:  # pragma: no cover - registry lookup is defensive
         logger.warning("Could not resolve the voice model from the registry", error=str(exc))
     return resolve_voice_model_files()
+
+
+def kokoro_model_available() -> bool:
+    """Return whether both required Kokoro model files are installed."""
+    return resolve_voice_files() is not None
 
 
 def create_voice_engine(output: Callable[[], tuple[str | None, float]]) -> VoiceEngine:

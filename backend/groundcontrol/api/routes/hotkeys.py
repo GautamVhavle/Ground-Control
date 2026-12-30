@@ -128,6 +128,13 @@ async def update_hotkey(
     if hotkey_action == HotkeyAction.RECORD:
         on_press = getattr(app_state, "hotkey_on_record_press", lambda: None)
         on_release = getattr(app_state, "hotkey_on_record_release", lambda: None)
+    elif hotkey_action == HotkeyAction.VOICE_AGENT:
+        on_press = getattr(
+            app_state,
+            "hotkey_on_voice_agent_press",
+            getattr(app_state, "hotkey_on_record_press", lambda: None),
+        )
+        on_release = getattr(app_state, "hotkey_on_record_release", lambda: None)
     else:
         on_press = getattr(app_state, "hotkey_on_cancel_press", lambda: None)
 
@@ -182,7 +189,12 @@ async def _persist_binding(action: HotkeyAction, combination: str | None) -> Non
     from groundcontrol.system.paths import resolve_db_path
 
     current = get_settings()
-    field = "record_combination" if action == HotkeyAction.RECORD else "cancel_combination"
+    fields = {
+        HotkeyAction.RECORD: "record_combination",
+        HotkeyAction.VOICE_AGENT: "voice_agent_combination",
+        HotkeyAction.CANCEL: "cancel_combination",
+    }
+    field = fields[action]
     bindings = current.hotkeys.model_copy(update={field: combination})
     updated = current.model_copy(update={"hotkeys": bindings})
     try:

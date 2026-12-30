@@ -252,6 +252,35 @@ def _watch_parent_process(interval_s: float = 2.0) -> None:
         return
 
 
+def repair_invalid_voice_agent_mode(settings: Any, db_path: Path) -> Any:
+    """Fall back to dictation when Voice Agent lacks its LLM or Kokoro model."""
+    from groundcontrol.config.settings import VOICE_AGENT_MODE_ID
+    from groundcontrol.voice import kokoro_model_available
+
+    if settings.llm.active_mode_id != VOICE_AGENT_MODE_ID:
+        return settings
+    if settings.llm.enabled and kokoro_model_available():
+        return settings
+
+    reason = "the LLM is disabled" if not settings.llm.enabled else "Kokoro-82M is not installed"
+    updated = settings.model_copy(
+        update={
+            "llm": settings.llm.model_copy(update={"active_mode_id": "default"}),
+        }
+    )
+    from groundcontrol.config import save_settings_to_db
+
+    try:
+        save_settings_to_db(updated, db_path)
+    except Exception as exc:
+        logger.warning("Could not persist Voice Agent mode repair", error=str(exc))
+    logger.warning(
+        "Voice Agent was active without its requirements - reverting to Default dictation",
+        reason=reason,
+    )
+    return updated
+
+
 def main() -> None:
     """Start the Ground Control backend service."""
     import uvicorn
@@ -293,11 +322,12 @@ def main() -> None:
     # Load settings: Pydantic defaults ← SQLite overrides ← env var overrides.
     try:
         settings = load_settings_from_db(db_path)
-        override_settings(settings)
     except Exception as exc:
         # Fail open: use Pydantic defaults if database is unavailable.
         logger.warning("Could not load persisted settings - using defaults", error=str(exc))
         settings = get_settings()
+    settings = repair_invalid_voice_agent_mode(settings, db_path)
+    override_settings(settings)
 
     # Re-install crash reporter with the actual version now that settings are loaded.
     try:

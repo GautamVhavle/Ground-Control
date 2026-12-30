@@ -159,7 +159,8 @@ def preview_voice(body: VoicePreviewRequest, agent: AgentDep) -> ResultResponse:
     try:
         agent.preview_voice(body.voice, body.speed, body.text)
     except VoiceAgentError as exc:
-        raise HTTPException(status_code=409, detail=exc.message) from exc
+        status_code = 412 if exc.code == "voice_unavailable" else 409
+        raise HTTPException(status_code=status_code, detail=exc.message) from exc
     return ResultResponse(ok=True)
 
 

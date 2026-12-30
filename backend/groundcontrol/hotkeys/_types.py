@@ -31,6 +31,7 @@ class HotkeyAction(StrEnum):
     """Actions that may be bound to a global hotkey."""
 
     RECORD = "record"
+    VOICE_AGENT = "voice_agent"
     CANCEL = "cancel"
 
 
