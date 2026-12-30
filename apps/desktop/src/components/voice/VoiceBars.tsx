@@ -8,6 +8,7 @@ import "@/styles/voice-bars.css";
 /** Visual states shared by the floating overlay and dashboard control. */
 export type VoiceBarsMode =
   | "idle"
+  | "hover"
   | "recording"
   | "processing"
   | "thinking"
@@ -33,7 +34,8 @@ const BAR_FLOORS = [0.34, 0.5, 0.66, 0.5, 0.34] as const;
  *
  * Bars are compositor-friendly transform layers with no drop-shadow filters. Idle is
  * completely static; only active dictation, agent speech and brief completion feedback
- * animate. This keeps the floating overlay nearly free while the app is waiting.
+ * animate. Hover changes only the color. This keeps the floating overlay nearly free
+ * while the app is waiting.
  */
 export function VoiceBars({
   mode,

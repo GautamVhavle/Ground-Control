@@ -31,6 +31,10 @@
   color: #ffffff;
 }
 
+.voice-bars--hover {
+  color: #ffffff;
+}
+
 .voice-bars--processing,
 .voice-bars--thinking {
   color: #d4d4d8;
