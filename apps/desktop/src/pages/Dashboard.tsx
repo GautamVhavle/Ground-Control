@@ -222,22 +222,18 @@ export function Dashboard() {
   const correctionsEnabled =
     settings?.corrections.enabled ?? correctionStatus?.enabled ?? true;
   const activeModeId = modesData?.active_mode_id ?? "default";
-  const instantCleanup = activeModeId === "default";
-  const polishActive =
-    correctionsEnabled && (instantCleanup || correctionStatus?.installed === true);
+  const polishActive = correctionStatus?.installed === true && correctionsEnabled;
   const polishInstalled = correctionStatus?.installed === true;
   const polishState =
     correctionStatus?.state ?? (correctionStatus?.ready ? "ready" : "warming");
   const polishEngine = correctionStatus?.provider === "apple" ? "Apple" : "Qwen";
   const polishReady = polishActive && polishState === "ready";
   const polishFallback = polishActive && polishState === "fallback";
-  const polishDetail = instantCleanup
-    ? "Instant cleanup"
-    : polishFallback
-      ? "Qwen fallback ready"
-      : polishReady
-        ? `${polishEngine} ready`
-        : `${polishEngine} warming…`;
+  const polishDetail = polishFallback
+    ? "Qwen fallback ready"
+    : polishReady
+      ? `${polishEngine} ready`
+      : `${polishEngine} warming…`;
   const pinnedModes = allModes.filter(
     (mode) =>
       mode.is_pinned &&
@@ -535,15 +531,15 @@ export function Dashboard() {
             onClick={() => navigate(polishInstalled ? "modes" : "speech-models")}
             className="rounded-md px-2 py-1 transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            {polishActive ? (
+            {polishInstalled ? (
               <>
                 Polish{" "}
-                <span className="text-[#0A84FF]">On</span>
-                <span className="ml-1.5 font-medium text-zinc-100">· {polishDetail}</span>
-              </>
-            ) : polishInstalled ? (
-              <>
-                Polish <span>Off</span>
+                <span className={polishActive ? "text-[#0A84FF]" : undefined}>
+                  {polishActive ? "On" : "Off"}
+                </span>
+                {polishActive && (
+                  <span className="ml-1.5 font-medium text-zinc-100">· {polishDetail}</span>
+                )}
               </>
             ) : (
               <span>Get Polish model</span>

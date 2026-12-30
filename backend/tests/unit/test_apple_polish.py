@@ -23,7 +23,7 @@ def _fake_helper(tmp_path: Path, *, available: bool = True, rewrite: str = "Hell
         "    print(json.dumps({'platform_supported': True, 'os_supported': True, "
         "'framework_available': True, 'model_available': AVAILABLE, "
         "'reason': 'available' if AVAILABLE else 'model_not_ready', "
-        "'recommended_fallback': 'Qwen2.5 0.5B Instruct'}))\n"
+        "'recommended_fallback': 'Qwen2.5 1.5B Instruct'}))\n"
         "    raise SystemExit(0)\n"
         "for line in sys.stdin:\n"
         "    req = json.loads(line)\n"

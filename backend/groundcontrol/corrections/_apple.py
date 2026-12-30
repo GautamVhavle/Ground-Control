@@ -19,8 +19,6 @@ from loguru import logger
 
 from groundcontrol.corrections._prompts import (
     build_messages,
-    fast_default_polish,
-    resolve_spoken_corrections,
     sanitize_output,
 )
 
@@ -44,7 +42,7 @@ class AppleFoundationStatus:
     framework_available: bool
     model_available: bool
     reason: str
-    recommended_fallback: str = "Qwen2.5 0.5B Instruct"
+    recommended_fallback: str = "Qwen2.5 1.5B Instruct"
 
     @property
     def available(self) -> bool:
@@ -120,7 +118,7 @@ def _parse_status(payload: object) -> AppleFoundationStatus:
         framework_available=bool(payload.get("framework_available", False)),
         model_available=bool(payload.get("model_available", False)),
         reason=str(payload.get("reason") or "unavailable"),
-        recommended_fallback=str(payload.get("recommended_fallback") or "Qwen2.5 0.5B Instruct"),
+        recommended_fallback=str(payload.get("recommended_fallback") or "Qwen2.5 1.5B Instruct"),
     )
 
 
@@ -215,15 +213,14 @@ class AppleFoundationCorrectionService:
         source = text.strip()
         if not source:
             return None
-        prepared = fast_default_polish(source) or resolve_spoken_corrections(source)
-        messages = build_messages(prepared, mode_id=mode_id, mode_prompt=mode_prompt)
+        messages = build_messages(source, mode_id=mode_id, mode_prompt=mode_prompt)
         instructions = "\n".join(
             message["content"] for message in messages if message.get("role") == "system"
         )
         prompt = "\n".join(
             message["content"] for message in messages if message.get("role") != "system"
         )
-        words = max(1, len(prepared.split()))
+        words = max(1, len(source.split()))
         budget = min(max_tokens, max(32, int(words * 2.0 + 24)))
         started = time.perf_counter()
         with self._lock:
@@ -241,7 +238,7 @@ class AppleFoundationCorrectionService:
             source_chars=len(source),
             output_chars=len(raw.strip()),
         )
-        return sanitize_output(raw, prepared, mode_id)
+        return sanitize_output(raw, source, mode_id)
 
     def shutdown(self) -> None:
         """Close the helper process and release its model."""

@@ -182,23 +182,18 @@ function setupQueries({
   settings = BASE_SETTINGS,
   correction = BASE_CORRECTION,
   isLoading = false,
-  activeModeId = "default",
 }: {
   health?: HealthResponse | null;
   speech?: SpeechEngineStatus | null;
   settings?: SettingsResponse | null;
   correction?: CorrectionStatusResponse | null;
   isLoading?: boolean;
-  activeModeId?: string;
 } = {}): void {
   mockUseQuery.mockImplementation(({ queryKey }: { queryKey: string[] }) => {
     if (queryKey[0] === "health") return { data: health, isLoading };
     if (queryKey[0] === "speech-status") return { data: speech, isLoading };
     if (queryKey[0] === "settings") return { data: settings, isLoading };
     if (queryKey[0] === "correction-status") return { data: correction, isLoading: false };
-    if (queryKey[0] === "llm-modes") {
-      return { data: { modes: [], active_mode_id: activeModeId }, isLoading: false };
-    }
     return { data: undefined, isLoading: false };
   });
 }
@@ -252,12 +247,11 @@ describe("Dashboard - connected state", () => {
   it("shows Polish as on when Smart Corrections is enabled and installed", () => {
     setupQueries();
     render(<Dashboard />);
-    expect(screen.getByRole("button", { name: /polish on.*instant cleanup/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /polish on/i })).toBeInTheDocument();
   });
 
   it("confirms when the selected Apple polish engine is loaded", () => {
     setupQueries({
-      activeModeId: "professional",
       correction: {
         ...BASE_CORRECTION,
         provider: "apple",
@@ -273,7 +267,6 @@ describe("Dashboard - connected state", () => {
 
   it("shows Qwen fallback readiness when Apple is slow", () => {
     setupQueries({
-      activeModeId: "professional",
       correction: {
         ...BASE_CORRECTION,
         provider: "apple",
@@ -298,7 +291,6 @@ describe("Dashboard - connected state", () => {
 
   it("prompts to get a Polish model when none is installed", () => {
     setupQueries({
-      activeModeId: "professional",
       correction: { ...BASE_CORRECTION, installed: false, model_id: null, model_name: null },
     });
     render(<Dashboard />);

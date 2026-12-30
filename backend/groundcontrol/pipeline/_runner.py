@@ -23,6 +23,7 @@ from loguru import logger
 
 from groundcontrol.audio import resample
 from groundcontrol.config.settings import ASK_AI_MODE_ID, VOICE_AGENT_MODE_ID
+from groundcontrol.corrections._prompts import build_translation_prompt
 from groundcontrol.llm import LLMVisionUnsupportedError, as_chat_provider
 from groundcontrol.pipeline._prompting import build_ask_ai_messages, build_ask_ai_prompt
 from groundcontrol.pipeline._types import PipelineError, PipelineResult, PipelineStageLatency
@@ -376,9 +377,10 @@ class DefaultTranscriptionPipeline:
                     base_prompt = self._prompt_template.format(text=raw_text)
                     prompt = (
                         f"{base_prompt}\n\n"
-                        f"IMPORTANT: After applying the above instructions, translate the final "
-                        f"result into {self._translation_language}. "
-                        f"Return ONLY the translated text with no additional commentary."
+                        f"After applying the transformation above, translate the final text "
+                        f"into {self._translation_language}. Preserve every fact, name, number, "
+                        f"unit, date and technical term. Match the transformed tone and do not "
+                        f"summarize, explain or add notes. Return only the translation."
                     )
                     logger.info(
                         "LLM transform+translate - single call",
@@ -409,11 +411,7 @@ class DefaultTranscriptionPipeline:
                     )
                 else:
                     # Translation only (transformation disabled).
-                    prompt = (
-                        f"Translate the following text into {self._translation_language}. "
-                        f"Return ONLY the translated text, preserving the original meaning exactly."
-                        f"\n\n{raw_text}"
-                    )
+                    prompt = build_translation_prompt(raw_text, self._translation_language)
                     logger.info(
                         "Translation-only mode",
                         target_language=self._translation_language,

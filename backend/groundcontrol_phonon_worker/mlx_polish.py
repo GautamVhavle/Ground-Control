@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 _TRANSCRIPT_SENTINEL = "__GROUNDCONTROL_TRANSCRIPT_7F3A__"
+_MAX_PREFIX_CACHES = 8
 
 
 class MlxPolisher:
@@ -29,8 +30,9 @@ class MlxPolisher:
         self._model: Any = None
         self._tokenizer: Any = None
         self._load_ms = 0
-        # (static prefix text, cached token ids, prefilled KV cache)
-        self._prefix_cache: tuple[str, list[int], list[Any]] | None = None
+        # Shared instruction/example prefixes keep repeated cleanups and transformations
+        # fast without re-prefilling the same prompt on every dictation.
+        self._prefix_caches: dict[str, tuple[list[int], list[Any]]] = {}
 
     def _load(self) -> None:
         """Load the model and tokenizer once."""
@@ -44,7 +46,7 @@ class MlxPolisher:
         model, tokenizer = load(str(self.model_dir))
         self._model = model
         self._tokenizer = tokenizer
-        self._prefix_cache = None
+        self._prefix_caches.clear()
         self._load_ms = round((time.perf_counter() - started) * 1000)
         logger.info("MLX polish model loaded", model_dir=str(self.model_dir), load_ms=self._load_ms)
 
@@ -103,9 +105,10 @@ class MlxPolisher:
         return rendered[:marker]
 
     def _ensure_prefix_cache(self, prefix_text: str) -> tuple[list[int], list[Any]] | None:
-        """Prefill and retain the static prompt prefix for one active mode prompt."""
-        if self._prefix_cache is not None and self._prefix_cache[0] == prefix_text:
-            return self._prefix_cache[1], self._prefix_cache[2]
+        """Prefill and retain a small bounded set of static prompt prefixes."""
+        cached = self._prefix_caches.get(prefix_text)
+        if cached is not None:
+            return cached
         token_ids = self._encode(prefix_text)
         # Keep the final boundary token out of the cache. The transcript may change how
         # that one token merges, while every preceding token remains identical.
@@ -118,7 +121,10 @@ class MlxPolisher:
         cache = make_prompt_cache(self._model)
         self._model(mx.array(cached_ids)[None], cache=cache)
         mx.eval([entry.state for entry in cache])
-        self._prefix_cache = (prefix_text, cached_ids, cache)
+        while len(self._prefix_caches) >= _MAX_PREFIX_CACHES:
+            oldest = next(iter(self._prefix_caches))
+            del self._prefix_caches[oldest]
+        self._prefix_caches[prefix_text] = (cached_ids, cache)
         return cached_ids, cache
 
     def generate(
@@ -173,4 +179,4 @@ class MlxPolisher:
         """Drop model references so a different model can be loaded."""
         self._model = None
         self._tokenizer = None
-        self._prefix_cache = None
+        self._prefix_caches.clear()

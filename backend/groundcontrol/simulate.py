@@ -170,11 +170,9 @@ def run_simulation(
         from groundcontrol.corrections import get_correction_runtime
 
         correction_provider = get_correction_runtime()
-        # Default cleanup is deterministic and must not wake the MLX tone model.
-        if mode_id != "default":
-            polish_started = time.perf_counter()
-            correction_provider.warm_up()
-            polish_load_ms = round((time.perf_counter() - polish_started) * 1000)
+        polish_started = time.perf_counter()
+        correction_provider.warm_up()
+        polish_load_ms = round((time.perf_counter() - polish_started) * 1000)
 
     pipeline = DefaultTranscriptionPipeline(
         vad=vad,

@@ -17,13 +17,11 @@ from groundcontrol.corrections._apple import (
 )
 from groundcontrol.corrections._prompts import (
     build_messages,
-    fast_default_polish,
-    resolve_spoken_corrections,
     sanitize_output,
 )
 from groundcontrol.models._catalog import (
-    BALANCED_CORRECTION_MODEL_ID,
     DEFAULT_CORRECTION_MODEL_ID,
+    LIGHT_CORRECTION_MODEL_ID,
 )
 from groundcontrol.models._types import ModelType
 
@@ -111,13 +109,13 @@ class LocalCorrectionService:
         with self._lock:
             self._load_locked()
 
-    def warm_up(self) -> None:
-        """Load the model and prime the shared system prompt."""
+    def warm_up(self, mode_id: str = "default") -> None:
+        """Load the model and prime the selected mode's shared prompt."""
         with self._lock:
             self._load_locked()
             try:
                 self._model.create_chat_completion(
-                    messages=build_messages("hello world", mode_id="default"),
+                    messages=build_messages("hello world", mode_id=mode_id),
                     temperature=0.0,
                     max_tokens=4,
                 )
@@ -139,13 +137,8 @@ class LocalCorrectionService:
             return None
         with self._lock:
             self._load_locked()
-            prepared = (
-                fast_default_polish(source)
-                if mode_id == "default"
-                else resolve_spoken_corrections(source)
-            )
-            messages = build_messages(prepared, mode_id=mode_id, mode_prompt=mode_prompt)
-            budget = self._output_budget(prepared, messages, max_tokens)
+            messages = build_messages(source, mode_id=mode_id, mode_prompt=mode_prompt)
+            budget = self._output_budget(source, messages, max_tokens)
             if budget <= 0:
                 logger.debug("Skipping local correction: transcript exceeds context window")
                 return None
@@ -171,7 +164,7 @@ class LocalCorrectionService:
                 source_chars=len(source),
                 output_chars=len(raw.strip()),
             )
-            return sanitize_output(raw, prepared, mode_id)
+            return sanitize_output(raw, source, mode_id)
 
     def shutdown(self) -> None:
         """Unload the model and release its memory."""
@@ -253,7 +246,7 @@ class MlxCorrectionService:
             if polish is None:
                 raise RuntimeError("Local Polish MLX requires the Phonon speech engine")
             result = polish(
-                [{"role": "user", "content": "hello"}],
+                build_messages("hello world", mode_id="default"),
                 model_dir=str(self._model_dir),
                 max_tokens=1,
                 temperature=0.0,
@@ -262,8 +255,8 @@ class MlxCorrectionService:
                 raise RuntimeError("Local Polish MLX requires the Phonon speech engine")
             self._ready = True
 
-    def warm_up(self) -> None:
-        """Wait for the speech worker, then load and prime the MLX polish model."""
+    def warm_up(self, mode_id: str = "default") -> None:
+        """Wait for the speech worker, then prime the selected mode's prompt cache."""
         from groundcontrol.speech import get_speech_engine
 
         deadline = time.monotonic() + 25.0
@@ -275,7 +268,7 @@ class MlxCorrectionService:
                     if polish is None:
                         return
                     result = polish(
-                        [{"role": "user", "content": "hello"}],
+                        build_messages("hello world", mode_id=mode_id),
                         model_dir=str(self._model_dir),
                         max_tokens=1,
                         temperature=0.0,
@@ -307,13 +300,8 @@ class MlxCorrectionService:
         source = text.strip()
         if not source:
             return None
-        prepared = (
-            fast_default_polish(source)
-            if mode_id == "default"
-            else resolve_spoken_corrections(source)
-        )
-        messages = build_messages(prepared, mode_id=mode_id, mode_prompt=mode_prompt)
-        words = max(1, len(prepared.split()))
+        messages = build_messages(source, mode_id=mode_id, mode_prompt=mode_prompt)
+        words = max(1, len(source.split()))
         budget = min(max_tokens, max(32, int(words * 2.0 + 24)))
         started = time.perf_counter()
         try:
@@ -341,7 +329,7 @@ class MlxCorrectionService:
         )
         with self._lock:
             self._ready = True
-        return sanitize_output(raw, prepared, mode_id)
+        return sanitize_output(raw, source, mode_id)
 
     def shutdown(self) -> None:
         """Release the MLX model held by the speech worker."""
@@ -383,7 +371,7 @@ class CorrectionRuntime:
         candidates: list[str] = []
         if configured:
             candidates.append(configured)
-        candidates.extend([DEFAULT_CORRECTION_MODEL_ID, BALANCED_CORRECTION_MODEL_ID])
+        candidates.extend([DEFAULT_CORRECTION_MODEL_ID, LIGHT_CORRECTION_MODEL_ID])
         for model_id in candidates:
             info = registry.get_model(model_id)
             if info is not None and info.is_installed and _service_kind(info) is not None:
@@ -421,9 +409,14 @@ class CorrectionRuntime:
         """Load and warm the correction model when corrections are enabled."""
         from groundcontrol.config.settings import get_settings
 
-        if not get_settings().corrections.enabled:
+        cfg = get_settings()
+        if not cfg.corrections.enabled:
             return
-        if get_settings().corrections.provider == "apple" and self.apple_status().available:
+        active_mode_id = cfg.llm.active_mode_id
+        warm_mode_id = (
+            active_mode_id if active_mode_id not in {"ask_ai", "voice_agent"} else "default"
+        )
+        if cfg.corrections.provider == "apple" and self.apple_status().available:
             # Warm the fast installed fallback first so Apple throttling never leaves
             # dictation without a ready correction engine. Then warm Apple's model.
             info = self.resolve_model()
@@ -431,7 +424,7 @@ class CorrectionRuntime:
                 kind = _service_kind(info)
                 if kind is not None:
                     try:
-                        self._ensure_service(info, kind).warm_up()
+                        self._ensure_service(info, kind).warm_up(mode_id=warm_mode_id)
                         logger.info("Local Polish fallback ready", provider=kind)
                     except Exception as exc:
                         logger.warning(
@@ -451,7 +444,7 @@ class CorrectionRuntime:
         if kind is None:
             return
         service = self._ensure_service(info, kind)
-        service.warm_up()
+        service.warm_up(mode_id=warm_mode_id)
         logger.info("Local Polish ready", provider=kind)
 
     def correct(
@@ -462,12 +455,13 @@ class CorrectionRuntime:
         mode_prompt: str | None = None,
         allow_load: bool = False,
     ) -> str | None:
-        """Polish *text* locally, falling back to safe deterministic cleanup on failure.
+        """Run the selected on-device LLM for cleanup and the requested transformation.
 
-        With allow_load=False (the dictation path) a cold model is warmed on a
-        background thread while the deterministic result is returned immediately, so
-        the first dictation never waits for model loading. The test endpoint passes
-        allow_load=True.
+        Every transformation mode first receives a model-backed cleanup pass. The cleaned
+        transcript then goes through the selected mode prompt. This keeps spoken correction
+        resolution accurate without deterministic text rewriting. If the model is cold or
+        fails validation, return ``None`` so the pipeline keeps the raw transcript instead
+        of fabricating a polished result.
         """
         from groundcontrol.config.settings import get_settings
 
@@ -475,22 +469,55 @@ class CorrectionRuntime:
         if not cfg.enabled:
             return None
         if mode_id == "default":
-            # Default mode is a deterministic grammar and spoken-correction pass. Sending
-            # it through a tiny generative model added latency and occasionally rewrote
-            # meaning, duplicated correction markers or undid a resolved time change.
-            return fast_default_polish(text)
-        source = text
+            return self._correct_once(
+                text,
+                mode_id=mode_id,
+                mode_prompt=mode_prompt,
+                allow_load=allow_load,
+            )
 
-        apple_attempted = False
+        cleaned = self._correct_once(
+            text,
+            mode_id="default",
+            mode_prompt=None,
+            allow_load=allow_load,
+        )
+        if cleaned is None:
+            return None
+        transformed = self._correct_once(
+            cleaned,
+            mode_id=mode_id,
+            mode_prompt=mode_prompt,
+            allow_load=allow_load,
+        )
+        if transformed is not None:
+            return transformed
+        logger.warning(
+            "Local transformation failed validation - using model-backed cleanup",
+            mode=mode_id,
+        )
+        return cleaned
+
+    def _correct_once(
+        self,
+        text: str,
+        *,
+        mode_id: str,
+        mode_prompt: str | None,
+        allow_load: bool,
+    ) -> str | None:
+        """Run one model-backed pass with the selected engine and safe fallback."""
+        from groundcontrol.config.settings import get_settings
+
+        cfg = get_settings().corrections
         if cfg.provider == "apple" and self.apple_status().available:
-            apple_attempted = True
             try:
                 service = self._ensure_apple_service()
                 if not service.is_ready:
                     self._start_background_warm()
                 if service.is_ready:
                     result = service.correct(
-                        source,
+                        text,
                         mode_id=mode_id,
                         mode_prompt=mode_prompt,
                         temperature=cfg.temperature,
@@ -500,26 +527,26 @@ class CorrectionRuntime:
                         return result
             except Exception as exc:
                 logger.warning(
-                    "Apple Foundation Models was unavailable or slow - trying fast fallback",
+                    "Apple Foundation Models was unavailable or slow - trying Local Polish",
                     error=str(exc),
                 )
         info = self.resolve_model()
         if info is None:
-            return fast_default_polish(source) if apple_attempted else None
+            return None
         kind = _service_kind(info)
         if kind is None:
-            return fast_default_polish(source) if apple_attempted else None
+            return None
         try:
             service = self._ensure_service(info, kind)
             if not service.is_ready:
                 self._start_background_warm()
                 if not allow_load:
-                    return fast_default_polish(source)
-                service.warm_up()
+                    return None
+                service.warm_up(mode_id=mode_id)
             if not service.is_ready:
-                return fast_default_polish(source)
+                return None
             result = service.correct(
-                source,
+                text,
                 mode_id=mode_id,
                 mode_prompt=mode_prompt,
                 temperature=cfg.temperature,
@@ -527,13 +554,11 @@ class CorrectionRuntime:
             )
             if result is not None:
                 return result
-            logger.info("Local tone rewrite was rejected; using safe deterministic cleanup")
-            return fast_default_polish(source)
+            logger.info("Local correction output was rejected", mode=mode_id)
+            return None
         except Exception as exc:
-            logger.warning(
-                "Local correction unavailable - using deterministic cleanup", error=str(exc)
-            )
-            return fast_default_polish(source)
+            logger.warning("Local correction unavailable - keeping raw transcript", error=str(exc))
+            return None
 
     def reset(self) -> None:
         """Unload the loaded model (used after deleting a model or changing settings)."""

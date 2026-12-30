@@ -11,8 +11,7 @@ from groundcontrol.corrections._prompts import (
     GENERAL_LLM_MODE_IDS,
     SYSTEM_PROMPT,
     build_messages,
-    fast_default_polish,
-    resolve_spoken_corrections,
+    build_translation_prompt,
     sanitize_output,
 )
 from groundcontrol.corrections._service import (
@@ -35,11 +34,10 @@ __all__ = [
     "LocalCorrectionService",
     "MlxCorrectionService",
     "build_messages",
-    "fast_default_polish",
+    "build_translation_prompt",
     "get_apple_foundation_status",
     "get_correction_runtime",
     "reset_correction_runtime",
-    "resolve_spoken_corrections",
     "sanitize_output",
     "set_correction_runtime",
 ]

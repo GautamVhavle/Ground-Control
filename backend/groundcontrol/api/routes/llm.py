@@ -296,8 +296,8 @@ def _sync_polish_runtime_for_mode(mode_id: str) -> None:
     from groundcontrol.corrections import get_correction_runtime
 
     runtime = get_correction_runtime()
-    if mode_id in {"default", "ask_ai", "voice_agent"}:
-        # Default is deterministic. Releasing the MLX model keeps idle memory tiny.
+    if mode_id in {"ask_ai", "voice_agent"}:
+        # These modes use the general LLM instead of Local Polish.
         runtime.reset()
         return
     if runtime.resolve_model() is None:
