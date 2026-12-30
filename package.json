@@ -1,6 +1,6 @@
 {
   "name": "groundcontrol",
-  "version": "1.3.3",
+  "version": "1.4.0",
   "private": true,
   "description": "Ground Control - Local-first, open-source AI dictation and voice assistant",
   "license": "MIT",
