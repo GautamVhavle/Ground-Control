@@ -404,7 +404,7 @@ export function OverlayIndicator({ client }: OverlayIndicatorProps): React.JSX.E
         className="overlay-voice-pill"
         data-state={visualState}
         title={stateTooltip(state, connected)}
-        style={{ opacity: state !== "idle" || userActive ? 1 : 0.4 }}
+        style={{ opacity: state !== "idle" || userActive || hovered ? 1 : 0.4 }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}

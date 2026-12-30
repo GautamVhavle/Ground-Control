@@ -810,9 +810,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/components/overlay/OverlayIndicator.tsx": {
-    "mtime": 1798608255.0390997,
-    "seen": 1798608299.904608,
-    "ast_hash": "6d2454efb4836749a25a9907986f7b70",
+    "mtime": 1798608520.9394195,
+    "seen": 1798608567.5334778,
+    "ast_hash": "45aa86d7a32b0d64186a1862810ddec6",
     "semantic_hash": ""
   },
   "apps/desktop/src/components/settings/MacPermissionsCard.tsx": {
