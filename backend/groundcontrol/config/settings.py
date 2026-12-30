@@ -86,6 +86,11 @@ def _default_modes() -> list[LLMMode]:
                 "Output: Deploy to production.\n\n"
                 "Input: The code is blue, sorry, green.\n"
                 "Output: The code is green.\n\n"
+                "Input: Uh can we have a meeting tomorrow, sorry, day after tomorrow "
+                "please?\n"
+                "Output: Can we have a meeting the day after tomorrow, please?\n\n"
+                "Input: Let's meet tomorrow, sorry, the day after tomorrow.\n"
+                "Output: Let's meet the day after tomorrow.\n\n"
                 "Input: {text}\nOutput:"
             ),
             is_builtin=True,

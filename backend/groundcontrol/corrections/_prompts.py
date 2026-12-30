@@ -184,7 +184,13 @@ def _has_correction_cue(text: str) -> bool:
             continue
         if before.endswith((" am", " are", " was", " were", "'m", "’m")):
             continue
-        if re.match(r"(?:for|about|to|that)\b", after):
+        if re.match(r"(?:for|about|that)\b", after):
+            continue
+        if re.match(
+            r"to\s+(?:ask|be|bother|call|disturb|hear|inform|interrupt|keep|learn|"
+            r"leave|let|make|mention|miss|report|say|see|trouble|wait)\b",
+            after,
+        ):
             continue
         return True
     return False
@@ -266,8 +272,13 @@ def sanitize_output(raw: str | None, source_text: str, mode_id: str = "default")
     output_words = len(out.split())
     if len(out) > len(source_text) * 3 + 80 or output_words > source_words * 2 + 12:
         return None
-    if mode_id == "default" and source_words >= 6 and output_words < source_words * 0.45:
-        return None
+    if mode_id == "default" and source_words >= 6:
+        # A spoken repair can intentionally delete several abandoned clauses. Allow a
+        # shorter final sentence for those transcripts, but still reject empty or heavily
+        # truncated generations.
+        minimum_ratio = 0.2 if _has_correction_cue(source_text) else 0.45
+        if output_words < source_words * minimum_ratio:
+            return None
     if not _output_is_faithful(source_text, out, mode_id):
         return None
     return out
