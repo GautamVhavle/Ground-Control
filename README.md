@@ -30,12 +30,17 @@ Private, local-first dictation and voice for Apple silicon Mac.
 
 Ground Control is an open-source, local-first voice layer for macOS. Hold **Option**, speak naturally, and Ground Control pastes clean text into the app where your cursor is. Speech recognition, English dictation, deterministic cleanup, and local tone polish run on your Mac. No account is required.
 
+No window to manage. No account to create. No audio leaves your Mac by default.
+
 <div align="center">
-  <img src="assets/readme/ground-control-macos-window.png" width="920" alt="Ground Control running on macOS with Phonon 2.5 English" />
+  <img src="assets/readme/ground-control-macos-window.png" width="920" alt="Ground Control 1.3 AI Providers with Apple Foundation Models selected" />
+  <p><sub>Ground Control 1.3: choose Apple Foundation Models, a local Qwen model, or a cloud provider in one quiet place.</sub></p>
 </div>
 
 > [!IMPORTANT]
-> Ground Control 1.2 is available for **macOS 12 or later on Apple silicon**. Windows support is coming soon.
+> Ground Control 1.3 is available for **macOS 12 or later on Apple silicon**. Windows support is coming soon.
+>
+> Version 1.2 predates the in-app updater, so installing 1.3 is a one-time manual upgrade. From 1.3 onward, updates download and verify in the background.
 
 ## Why Ground Control
 
@@ -47,7 +52,7 @@ Ground Control is an open-source, local-first voice layer for macOS. Hold **Opti
 - **Useful beyond dictation.** Tone rewrites, Ask AI, translation, spoken Voice answers, and searchable local history use one compact interface.
 - **Open and extensible.** Bring local models, choose from the recommended speech catalog, or connect a hosted provider with a verified endpoint.
 - **Updates without busywork.** Ground Control checks GitHub Releases in the background, downloads and verifies signed updates, then waits for one click on **Restart to update**.
-- **Apple Intelligence built in.** Eligible Macs use Apple Foundation Models for private, zero-download Local Polish. Qwen2.5 remains available when you want the fastest measured rewrite engine.
+- **Apple Foundation Models built in.** Eligible macOS 26 Macs use Apple's official FoundationModels framework for private, zero-download Local Polish. Qwen2.5 remains available when you want the fastest measured rewrite engine.
 
 ## Updates that stay out of the way
 
@@ -61,13 +66,15 @@ Ground Control uses the same calm update pattern as a modern desktop editor.
 
 Manual checks live in **Settings → Software update**. Network failures stay quiet during automatic checks and become a clear retry action when you ask for a check yourself.
 
+The public v1.3 build uses a stable ad-hoc signature so macOS accessibility and microphone grants survive rebuilds. A Developer ID signed and notarized build is the next distribution milestone.
+
 ## Features
 
 | Feature | What it does |
 | --- | --- |
 | **Hold Option dictation** | A global press-and-hold shortcut that works in native and web apps. |
 | **Phonon 2.5 English** | The default English speech model, running through MLX on Apple silicon. |
-| **Local Polish** | Deterministic cleanup plus optional on-device tone rewrites with a small MLX model. |
+| **Local Polish** | Deterministic cleanup plus Apple Foundation Models or fast MLX tone rewrites, with a warm fallback path. |
 | **Transformations** | Default, Professional, Friendly, Casual, Technical, translation, Ask AI, Voice Agent, and custom modes. |
 | **Voice Agent** | Ask a question out loud and hear a local Kokoro voice answer stream back. |
 | **Flexible AI providers** | OpenCode Go, OpenAI, Anthropic, Gemini, xAI, Groq, Mistral, DeepSeek, OpenRouter, Together, Azure OpenAI, Ollama, LM Studio, and llama.cpp. |
@@ -90,7 +97,7 @@ Manual checks live in **Settings → Software update**. Network failures stay qu
 Screen Recording is optional and only used when you explicitly attach a screenshot to Ask AI or Voice.
 
 > [!NOTE]
-> Local builds are ad-hoc signed. macOS may ask you to confirm the first launch. Signed release keys are supplied through environment variables during release builds.
+> The current public build is ad-hoc signed and macOS may ask you to confirm the first launch. Release archives are minisign signed for in-app updates. Developer ID signing and notarization are tracked in the roadmap.
 
 ## Models and engines
 
@@ -138,19 +145,20 @@ Models:   https://opencode.ai/inference/go/v1/models
 
 ## Performance
 
-Measured on the Apple M1 test machine with the installed `.app`, Phonon 2.5 English, and the 0.5B Local Polish model. No audio is played during tests.
+Measured on an 8 GB Apple M1 test Mac with the installed `.app`. No audio is played during tests. Results vary with the Mac, microphone, utterance, and selected polish engine.
 
 | Path | Result |
 | --- | ---: |
-| Steady cold launch to backend health | about 1.2 seconds |
+| Steady cold launch to backend health | under 1 second |
+| First Tauri WebSocket after launch | about 2.2 seconds |
 | Phonon 2.5 background load | about 3.5 to 4.0 seconds |
-| Simulated dictation, first run | 350 ms total |
-| Simulated dictation, warm runs | 299 to 370 ms total |
-| Default cleanup | about 2 ms |
-| On-device tone rewrites | 191 to 624 ms warm |
+| Installed dictation, first run | 255 ms |
+| Installed dictation, warm | 167 ms |
+| Default deterministic polish | 1 to 2 ms |
+| Full auto-paste into TextEdit | 582 to 810 ms including STT and paste |
+| Qwen2.5 0.5B tone rewrites, warm | 191 to 624 ms |
 | Qwen2.5 0.5B polish benchmark | 115.9 ms median, 193.1 ms p95 |
 | Apple Foundation Models polish benchmark | 516.6 ms median, 594.5 ms p95 |
-| Auto-paste with clipboard restore | verified in TextEdit |
 
 Performance depends on the Mac, microphone, utterance length, and selected tone mode. Default dictation is optimized for the shortest path.
 
@@ -185,6 +193,16 @@ Auto-paste is deliberately split across processes. The sidecar puts the finished
 | Voice | Kokoro-82M, ONNX Runtime, isolated worker |
 | Storage | SQLite |
 | Packaging | PyInstaller workers, Tauri app and DMG |
+
+## Privacy by architecture
+
+Ground Control has no account system, no telemetry, and no analytics SDK.
+
+- Microphone audio is transcribed and polished on-device by default.
+- Settings, transcripts, custom modes, and imported-model registrations live under `~/Library/Application Support/Ground Control`.
+- Downloaded models live under `~/Library/Caches/Ground Control/models` and are checked against pinned SHA-256 digests.
+- Network access is used only for update checks, model downloads you request, and cloud AI providers you explicitly configure.
+- Clipboard restoration keeps the previous clipboard contents local and restores them after paste.
 
 ## Development
 
@@ -299,12 +317,22 @@ Yes. Eligible Macs running macOS 26 use Apple Foundation Models for private, zer
 </details>
 
 <details>
+<summary><b>Does Ground Control use Siri as its language model?</b></summary>
+<br />
+No. Siri does not expose a public general-purpose chat model API. Ground Control uses Apple's FoundationModels framework directly on eligible macOS 26 Macs. App Intents let Siri invoke actions an app exposes, which is a separate integration path.
+</details>
+
+<details>
 <summary><b>How do updates work?</b></summary>
 <br />
 Ground Control checks the latest GitHub Release in the background, downloads and verifies signed updates, and shows a **Restart to update** button when the archive is ready. User settings, history, and downloaded models are outside the app bundle, and a pre-update snapshot is created before installation.
 </details>
 
+## Contributing
+
 Issues and focused pull requests are welcome. Read [CONTRIBUTING](docs/CONTRIBUTING.md), [DEVELOPMENT](docs/DEVELOPMENT.md), and [SECURITY](SECURITY.md) before changing core runtime or packaging code.
+
+Every pull request runs the landing checks on Linux and the complete macOS app and backend verification in parallel. For a faster local loop, start with one isolated scope from [Verify changes quickly](#verify-changes-quickly) and run the full suites before opening a pull request.
 
 <div align="center">
 
