@@ -6,6 +6,18 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [1.3.2] - 2026-12-30
+
+### Fixed
+
+- **Reliable Default corrections.** Default mode now always uses the deterministic cleanup pass. It no longer sends simple dictation through the small generative model, which had duplicated corrected times, left both old and new values in the sentence, or changed meaning such as removing “right?”.
+- **General spoken self-corrections.** A deterministic parser now aligns corrections against their surrounding grammar, including clock values, names, dates, quantities, identifiers and single-word replacements. Ambiguous apologies and restatements are left unchanged.
+- **Simple grammar cleanup.** Statement word order is corrected after indirect-question openings such as “know what are we” when the rewrite is unambiguous.
+- **Trailing paste space.** Auto-paste and streaming paste now place exactly one ASCII space after the final punctuation so another dictation continues in the same text field. Clipboard-only copies and history remain trimmed.
+- **Honest Local Polish UI.** Dashboard and provider settings now state that Default uses instant deterministic cleanup while Apple Foundation Models and Qwen are reserved for tone rewrites.
+
+---
+
 ## [1.3.1] - 2026-12-30
 
 ### Fixed
@@ -294,7 +306,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [0.1.0] - 2026-07-04
 
-[Unreleased]: https://github.com/GautamVhavle/Ground-Control/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/GautamVhavle/Ground-Control/compare/v1.3.2...HEAD
+[1.3.2]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.3.2
 [1.3.1]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.3.1
 [1.3.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.3.0
 [1.2.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.2.0
