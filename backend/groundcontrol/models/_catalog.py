@@ -17,8 +17,8 @@ PHONON_MODEL_ID, KOKORO_MODEL_ID, PHONON_DISPLAY_NAME, WHISPER_ID_PREFIX
     Id and name constants shared with the engines.
 DEFAULT_SPEECH_MODEL_ID, FALLBACK_SPEECH_MODEL_ID
     Model chosen when none is configured, and the multilingual fallback.
-DEFAULT_CORRECTION_MODEL_ID, BALANCED_CORRECTION_MODEL_ID
-    Fast default on-device polish model and the higher-quality alternative.
+DEFAULT_CORRECTION_MODEL_ID, LIGHT_CORRECTION_MODEL_ID
+    Recommended polish model and the lightweight alternative.
 get_catalog_entry
     Look up a catalog entry by registry id.
 normalize_speech_model_id
@@ -52,14 +52,14 @@ DEFAULT_SPEECH_MODEL_ID: Final = "phonon-2.5-en"
 FALLBACK_SPEECH_MODEL_ID: Final = "whisper-small"
 """Multilingual model used when the default is unavailable."""
 
-DEFAULT_CORRECTION_MODEL_ID: Final = "correction-qwen2.5-0.5b"
-"""Fast default on-device polish model."""
+LIGHT_CORRECTION_MODEL_ID: Final = "correction-qwen2.5-0.5b"
+"""Lightweight polish model for fast, short edits on low-memory Macs."""
 
-BALANCED_CORRECTION_MODEL_ID: Final = "correction-qwen2.5-1.5b"
-"""Higher-quality alternative for especially demanding rewrites."""
+DEFAULT_CORRECTION_MODEL_ID: Final = "correction-qwen2.5-1.5b"
+"""Recommended default polish model with reliable spoken-correction handling."""
 
-# Backwards-compatible name used by older callers.
-LIGHT_CORRECTION_MODEL_ID: Final = DEFAULT_CORRECTION_MODEL_ID
+# Backwards-compatible alias for callers that used the previous quality name.
+BALANCED_CORRECTION_MODEL_ID: Final = DEFAULT_CORRECTION_MODEL_ID
 
 _HF: Final = "https://huggingface.co"
 
@@ -304,39 +304,41 @@ def _mlx_correction_entries() -> tuple[CatalogEntry, ...]:
     return (
         CatalogEntry(
             id=DEFAULT_CORRECTION_MODEL_ID,
-            name="Qwen2.5 0.5B Instruct",
-            model_type=ModelType.CORRECTION,
-            engine=ENGINE_CORRECTION,
-            size_bytes=287_926_944,
-            description=(
-                "Fast default Local Polish model for Apple Silicon MLX. Sub-second tone "
-                "rewrites and tiny memory use. Apache-2.0, 4-bit quantised."
-            ),
-            tags=("correction", "polish", "default", "recommended", "on-device", "mlx"),
-            dir_name=DEFAULT_CORRECTION_MODEL_ID,
-            required_files=tuple(item[0] for item in _MLX_0_5_FILES),
-            languages=None,
-            files=_mlx_model_files(_MLX_0_5_REPO, _MLX_0_5_REVISION, _MLX_0_5_FILES),
-            min_ram_mb=2048,
-            repo_url=f"{_HF}/{_MLX_0_5_REPO}",
-        ),
-        CatalogEntry(
-            id=BALANCED_CORRECTION_MODEL_ID,
             name="Qwen2.5 1.5B Instruct",
             model_type=ModelType.CORRECTION,
             engine=ENGINE_CORRECTION,
             size_bytes=878_497_944,
             description=(
-                "Higher-quality Local Polish model for Apple Silicon MLX. Slower and larger; "
-                "choose it only if you prefer extra polish over speed. Apache-2.0, 4-bit quantised."
+                "Recommended Local Polish model for Apple Silicon MLX. Reliably resolves "
+                "spoken corrections and rewrites tone in roughly a quarter second warm. "
+                "Apache-2.0, 4-bit quantised."
             ),
-            tags=("correction", "polish", "balanced", "on-device", "mlx"),
-            dir_name=BALANCED_CORRECTION_MODEL_ID,
+            tags=("correction", "polish", "default", "recommended", "on-device", "mlx"),
+            dir_name=DEFAULT_CORRECTION_MODEL_ID,
             required_files=tuple(item[0] for item in _MLX_1_5_FILES),
             languages=None,
             files=_mlx_model_files(_MLX_1_5_REPO, _MLX_1_5_REVISION, _MLX_1_5_FILES),
             min_ram_mb=4096,
             repo_url=f"{_HF}/{_MLX_1_5_REPO}",
+        ),
+        CatalogEntry(
+            id=LIGHT_CORRECTION_MODEL_ID,
+            name="Qwen2.5 0.5B Instruct",
+            model_type=ModelType.CORRECTION,
+            engine=ENGINE_CORRECTION,
+            size_bytes=287_926_944,
+            description=(
+                "Lightweight Local Polish model for fast, short edits on low-memory Macs. "
+                "Choose it when speed matters more than complex corrections. "
+                "Apache-2.0, 4-bit quantised."
+            ),
+            tags=("correction", "polish", "light", "on-device", "mlx"),
+            dir_name=LIGHT_CORRECTION_MODEL_ID,
+            required_files=tuple(item[0] for item in _MLX_0_5_FILES),
+            languages=None,
+            files=_mlx_model_files(_MLX_0_5_REPO, _MLX_0_5_REVISION, _MLX_0_5_FILES),
+            min_ram_mb=2048,
+            repo_url=f"{_HF}/{_MLX_0_5_REPO}",
         ),
     )
 
@@ -346,46 +348,16 @@ def _gguf_correction_entries() -> tuple[CatalogEntry, ...]:
     return (
         CatalogEntry(
             id=DEFAULT_CORRECTION_MODEL_ID,
-            name="Qwen2.5 0.5B Instruct",
-            model_type=ModelType.CORRECTION,
-            engine=ENGINE_CORRECTION,
-            size_bytes=491_400_032,
-            description=(
-                "Fast default Local Polish model. Sub-second tone rewrites and low memory "
-                "use. Apache-2.0, 4-bit GGUF."
-            ),
-            tags=("correction", "polish", "default", "recommended", "on-device", "gguf"),
-            dir_name=DEFAULT_CORRECTION_MODEL_ID,
-            required_files=("qwen2.5-0.5b-instruct-q4_k_m.gguf",),
-            languages=None,
-            files=(
-                ModelFile(
-                    name="qwen2.5-0.5b-instruct-q4_k_m.gguf",
-                    url=(
-                        f"{_HF}/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/"
-                        "9217f5db79a29953eb74d5343926648285ec7e67/"
-                        "qwen2.5-0.5b-instruct-q4_k_m.gguf"
-                    ),
-                    sha256="74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
-                    size_bytes=491_400_032,
-                ),
-            ),
-            platforms=("win32",),
-            min_ram_mb=2048,
-            repo_url=f"{_HF}/Qwen/Qwen2.5-0.5B-Instruct-GGUF",
-        ),
-        CatalogEntry(
-            id=BALANCED_CORRECTION_MODEL_ID,
             name="Qwen2.5 1.5B Instruct",
             model_type=ModelType.CORRECTION,
             engine=ENGINE_CORRECTION,
             size_bytes=1_117_320_736,
             description=(
-                "Higher-quality Local Polish model. Slower and larger; choose it only if you "
-                "prefer extra polish over speed. Apache-2.0, 4-bit GGUF."
+                "Recommended Local Polish model. Reliably resolves spoken corrections and "
+                "rewrites tone on Windows. Apache-2.0, 4-bit GGUF."
             ),
-            tags=("correction", "polish", "balanced", "on-device", "gguf"),
-            dir_name=BALANCED_CORRECTION_MODEL_ID,
+            tags=("correction", "polish", "default", "recommended", "on-device", "gguf"),
+            dir_name=DEFAULT_CORRECTION_MODEL_ID,
             required_files=("qwen2.5-1.5b-instruct-q4_k_m.gguf",),
             languages=None,
             files=(
@@ -403,6 +375,37 @@ def _gguf_correction_entries() -> tuple[CatalogEntry, ...]:
             platforms=("win32",),
             min_ram_mb=4096,
             repo_url=f"{_HF}/Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+        ),
+        CatalogEntry(
+            id=LIGHT_CORRECTION_MODEL_ID,
+            name="Qwen2.5 0.5B Instruct",
+            model_type=ModelType.CORRECTION,
+            engine=ENGINE_CORRECTION,
+            size_bytes=491_400_032,
+            description=(
+                "Lightweight Local Polish model for fast, short edits on low-memory PCs. "
+                "Choose it when speed matters more than complex corrections. "
+                "Apache-2.0, 4-bit GGUF."
+            ),
+            tags=("correction", "polish", "light", "on-device", "gguf"),
+            dir_name=LIGHT_CORRECTION_MODEL_ID,
+            required_files=("qwen2.5-0.5b-instruct-q4_k_m.gguf",),
+            languages=None,
+            files=(
+                ModelFile(
+                    name="qwen2.5-0.5b-instruct-q4_k_m.gguf",
+                    url=(
+                        f"{_HF}/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/"
+                        "9217f5db79a29953eb74d5343926648285ec7e67/"
+                        "qwen2.5-0.5b-instruct-q4_k_m.gguf"
+                    ),
+                    sha256="74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+                    size_bytes=491_400_032,
+                ),
+            ),
+            platforms=("win32",),
+            min_ram_mb=2048,
+            repo_url=f"{_HF}/Qwen/Qwen2.5-0.5B-Instruct-GGUF",
         ),
     )
 

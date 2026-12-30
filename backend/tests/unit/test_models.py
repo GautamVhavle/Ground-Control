@@ -10,11 +10,11 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from groundcontrol.models._catalog import (
-    BALANCED_CORRECTION_MODEL_ID,
     DEFAULT_CORRECTION_MODEL_ID,
     DEFAULT_SPEECH_MODEL_ID,
     FALLBACK_SPEECH_MODEL_ID,
     KOKORO_MODEL_ID,
+    LIGHT_CORRECTION_MODEL_ID,
     PHONON_MODEL_ID,
     SPEECH_CATALOG,
     get_catalog_entry,
@@ -180,7 +180,7 @@ class TestDefaultModelRegistrySeed:
             "arm64",
             "aarch64",
         )
-        for model_id in (DEFAULT_CORRECTION_MODEL_ID, BALANCED_CORRECTION_MODEL_ID):
+        for model_id in (DEFAULT_CORRECTION_MODEL_ID, LIGHT_CORRECTION_MODEL_ID):
             entry = get_catalog_entry(model_id)
             assert entry is not None
             assert entry.model_type == ModelType.CORRECTION
@@ -206,7 +206,7 @@ class TestDefaultModelRegistrySeed:
         focused = registry.list_models(model_type=ModelType.CORRECTION)
         assert {m.id for m in focused} == {
             DEFAULT_CORRECTION_MODEL_ID,
-            BALANCED_CORRECTION_MODEL_ID,
+            LIGHT_CORRECTION_MODEL_ID,
         }
 
     def test_small_is_fallback_and_not_default(self) -> None:

@@ -105,9 +105,9 @@ export function LocalPolishSelector({ backendUrl }: LocalPolishSelectorProps): R
       <CardHeader className="pb-3">
         <CardTitle className="text-base">Local Polish engines</CardTitle>
         <p className="text-xs leading-5 text-muted-foreground">
-          Default uses instant deterministic cleanup for fillers, punctuation and spoken corrections. Choose an
-          on-device LLM for Professional, Friendly, Casual and Technical tone rewrites. Apple Foundation Models
-          needs no download on eligible Macs.
+          Default cleanup and every tone transformation run on the selected on-device LLM. Qwen 1.5B is
+          recommended for reliable spoken corrections. Apple Foundation Models needs no download on eligible
+          Macs.
         </p>
       </CardHeader>
       <CardContent className="divide-y divide-border px-4 py-0">
@@ -138,10 +138,10 @@ export function LocalPolishSelector({ backendUrl }: LocalPolishSelectorProps): R
               {apple?.model_available
                 ? appleInUse
                   ? appleState === "ready"
-                    ? "Loaded and ready on this Mac. Apple Foundation Models will handle your next tone rewrite locally."
+                    ? "Loaded and ready on this Mac. Apple Foundation Models will polish your next dictation locally."
                     : appleState === "fallback"
-                      ? "Apple was too slow to stay on the fast path. Qwen handles tone rewrites while Apple retries automatically."
-                      : "Warming on this Mac. Qwen handles tone rewrites while Apple gets ready."
+                      ? "Apple was too slow to stay on the fast path. Qwen is handling polish while Apple retries automatically."
+                      : "Warming on this Mac. Qwen fallback handles dictation while Apple gets ready."
                   : "Uses Apple Intelligence through the official Foundation Models framework. No API key and no model download."
                 : "Update to macOS 26 on an Apple Intelligence capable Mac, then enable Apple Intelligence in Settings."}
             </p>
