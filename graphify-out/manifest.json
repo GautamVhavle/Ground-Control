@@ -648,8 +648,8 @@
     "semantic_hash": ""
   },
   "apps/desktop/src-tauri/src/lib.rs": {
-    "mtime": 1798607745.8353498,
-    "seen": 1798607841.52601,
+    "mtime": 1798609202.6770144,
+    "seen": 1798609219.210784,
     "ast_hash": "9cb0353b2b850a856ebe8564beb2a624",
     "semantic_hash": ""
   },
@@ -810,8 +810,8 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/components/overlay/OverlayIndicator.tsx": {
-    "mtime": 1798608520.9394195,
-    "seen": 1798608567.5334778,
+    "mtime": 1798609202.6776943,
+    "seen": 1798609219.210814,
     "ast_hash": "45aa86d7a32b0d64186a1862810ddec6",
     "semantic_hash": ""
   },
@@ -1266,8 +1266,8 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/styles/overlay.css": {
-    "mtime": 1798607016.2987888,
-    "seen": 1798607032.2690392,
+    "mtime": 1798609202.6795294,
+    "seen": 1798609219.210882,
     "ast_hash": "205077f5393c769b8292e68e1f5a84e5",
     "semantic_hash": ""
   },
@@ -1290,8 +1290,8 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/test/components/OverlayIndicator.test.tsx": {
-    "mtime": 1798607332.7573392,
-    "seen": 1798607455.8990421,
+    "mtime": 1798609202.6803582,
+    "seen": 1798609219.210886,
     "ast_hash": "36830046f844c567042c8f3bbfb77eae",
     "semantic_hash": ""
   },
@@ -1644,9 +1644,9 @@
     "semantic_hash": ""
   },
   "backend/pyproject.toml": {
-    "mtime": 1798607006.8561459,
-    "seen": 1798607032.2692218,
-    "ast_hash": "bd4210d2cf0d7d797c1bc4c24a5174e1",
+    "mtime": 1798609203.2547097,
+    "seen": 1798609219.211082,
+    "ast_hash": "5bbfe856511f93d4a1b8b6a8535a3a3e",
     "semantic_hash": ""
   },
   "backend/tests/__init__.py": {
@@ -4213,13 +4213,13 @@
   },
   "apps/desktop/src/components/voice/VoiceBars.tsx": {
     "mtime": 1798606646.08878,
-    "seen": 1798607032.268994,
+    "seen": 1798606662.532187,
     "ast_hash": "60ab7f238796b97a8bb0ac0d45913444",
     "semantic_hash": ""
   },
   "apps/desktop/src/styles/voice-bars.css": {
     "mtime": 1798606646.0889997,
-    "seen": 1798607032.26904,
+    "seen": 1798606662.532233,
     "ast_hash": "3730926a6cfef9a0dc4b3d88a21e0e1a",
     "semantic_hash": ""
   },
@@ -5490,9 +5490,9 @@
     "semantic_hash": ""
   },
   ".github/dependabot.yml": {
-    "mtime": 1798607006.8555048,
-    "seen": 1798607032.268854,
-    "ast_hash": "591609408686f701a0e1d0db1683b566",
+    "mtime": 1798609203.2543678,
+    "seen": 1798609219.210691,
+    "ast_hash": "3266a09d357feb6038e6f8e50b82b6c2",
     "semantic_hash": ""
   },
   "landing-page/public/llms.txt": {

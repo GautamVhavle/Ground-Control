@@ -39,6 +39,10 @@ updates:
     groups:
       backend:
         patterns: ["*"]
+    ignore:
+      # 0.3.41 added ~300 ms to the first transcription in the MLX worker.
+      - dependency-name: fermion-research
+        versions: [">0.3.36"]
   - package-ecosystem: cargo
     directory: /apps/desktop/src-tauri
     schedule:
