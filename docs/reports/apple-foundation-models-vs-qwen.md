@@ -4,9 +4,9 @@ Measured on 2026-12-30 on the development Mac.
 
 ## Verdict
 
-Ground Control prefers Apple Foundation Models for Local Polish on eligible Macs because it is native, needs no model download, and corrected every deliberate error test on this Mac. Qwen2.5 0.5B Instruct through MLX was 4.5 times faster by median latency on the same five warm transcription cases and preserved the speaker's wording more faithfully in most examples.
+Ground Control selects Apple Foundation Models as the default Local Polish choice on eligible Macs because it is native, needs no model download, and corrected every deliberate error test on this Mac. It is not universally better than Qwen. Qwen2.5 0.5B Instruct through MLX was 4.5 times faster by median latency in the controlled five-case run and preserved the speaker's wording more faithfully in most examples.
 
-Apple Foundation Models is selected by default on eligible Macs. Qwen stays installed and can be selected in **AI Providers** when lowest latency is the priority.
+Apple Foundation Models remains the selected engine on eligible Macs, but it now has an explicit responsiveness gate. The runtime warms Apple for at most 3 seconds during startup, allows 1.25 seconds for a live rewrite, and keeps warm Qwen ready as the fallback. The dashboard reports whether **Apple** or **Qwen fallback** is actually ready. Qwen can also be selected directly in **AI Providers** when lowest latency is the priority.
 
 The integration follows Apple's official Foundation Models framework documentation: `SystemLanguageModel`, `LanguageModelSession`, and `GenerationOptions` are available on macOS 26 and later. Siri is not exposed as a general chat-model API; App Intents let Siri invoke actions exposed by an app. Ground Control therefore uses Foundation Models directly for on-device text correction and keeps Siri integration as a separate future App Intents feature.
 
@@ -40,6 +40,23 @@ PYTHONPATH=backend .venv-phonon/bin/python scripts/benchmark-corrections.py --ru
 
 Qwen was 4.5 times faster at the median. The Apple model was consistent, but every case took at least 424 ms after warmup. The Qwen median improved over older measurements because the MLX prompt-prefix cache is active in the current worker.
 
+### Real-world throttling check
+
+The controlled benchmark above ran on an otherwise quiet Mac. A second check used the bundled helper directly while the same 8 GB M1 was under normal development load:
+
+| Helper request | Wall-clock latency |
+| --- | ---: |
+| First cold request | 17.3 seconds |
+| Second request after warm-up | 6.7 seconds |
+
+This is the variability that caused live dictation to pause after `Apple Foundation Models timed out`. A raw Apple default without a fallback would be unacceptable on this machine. Ground Control therefore treats the controlled 516.6 ms result as the best observed case, not a guarantee. If macOS throttles the helper, the UI stays responsive and shows **Qwen fallback ready** instead of claiming Apple is loaded.
+
+Reproduce the helper timing with:
+
+```bash
+.venv/bin/python scripts/benchmark-apple-helper.py --runs 2
+```
+
 ## Quality Review
 
 | Case | Input | Qwen output | Apple output | Assessment |
@@ -64,11 +81,11 @@ Apple Foundation Models was also tested on intentionally incorrect input after w
 
 These checks verify that Local Polish now runs the selected LLM for Default mode after warmup. The deterministic cleanup remains the immediate first-run fallback while the model warms.
 
-Apple requests are bounded to one second during normal dictation. If macOS throttles the on-device model, for example at very low battery or under heavy system load, Ground Control cools the helper down and falls back to the installed fast local model or deterministic cleanup instead of blocking the paste path.
+Apple requests are bounded to 1.25 seconds during normal dictation. If macOS throttles the on-device model, for example under heavy system load, Ground Control cools the helper down for two minutes and uses the already warm Qwen model. Default deterministic cleanup always runs first and always finishes the result, so filler words, repeated words, punctuation, and explicit self-corrections are still cleaned even if both language models are unavailable.
 
 ## Recommendation
 
-Use Apple Foundation Models as the default Local Polish engine on eligible Macs because it is built into macOS, downloads nothing, and corrected all deliberate mistake tests. Keep Qwen2.5 0.5B MLX as the recommended speed choice for users who prefer minimum latency. The benchmark does not justify claiming Apple is faster; the choice is about native integration and zero download.
+Keep Apple Foundation Models selected by default on eligible Macs because it is built into macOS, downloads nothing, and corrected all deliberate mistake tests. Keep Qwen2.5 0.5B MLX warm as the immediate fallback because it is faster and more faithful to wording in most cases. The benchmark does not justify claiming Apple is faster or always higher quality. The choice is about native integration and zero download, with Qwen protecting latency and reliability when macOS throttles Apple.
 
 ## Limitations
 
