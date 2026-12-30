@@ -256,6 +256,41 @@ fn configure_overlay_application_policy() -> bool {
         .setActivationPolicy(NSApplicationActivationPolicy::Accessory)
 }
 
+fn point_inside_overlay(
+    cursor_x: f64,
+    cursor_y: f64,
+    origin_x: i32,
+    origin_y: i32,
+    width: u32,
+    height: u32,
+) -> bool {
+    let left = f64::from(origin_x);
+    let top = f64::from(origin_y);
+    cursor_x >= left
+        && cursor_x < left + f64::from(width)
+        && cursor_y >= top
+        && cursor_y < top + f64::from(height)
+}
+
+/// Hit-test the pointer against this window using native screen coordinates.
+///
+/// WKWebView can skip CSS and JavaScript hover updates while the floating window is not key.
+/// Sampling the native pointer gives the overlay the same feedback above other applications.
+#[tauri::command]
+fn overlay_cursor_inside(window: tauri::WebviewWindow) -> Result<bool, String> {
+    let cursor = window.cursor_position().map_err(|e| e.to_string())?;
+    let origin = window.outer_position().map_err(|e| e.to_string())?;
+    let size = window.outer_size().map_err(|e| e.to_string())?;
+    Ok(point_inside_overlay(
+        cursor.x,
+        cursor.y,
+        origin.x,
+        origin.y,
+        size.width,
+        size.height,
+    ))
+}
+
 #[tauri::command]
 fn sync_tray(
     controls: State<'_, TrayControls>,
@@ -1049,6 +1084,7 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             hotkeys::configure_hotkeys,
             reopen_overlay,
+            overlay_cursor_inside,
             show_main_window,
             open_overlay_menu,
             select_overlay_mode,
@@ -1160,5 +1196,14 @@ mod tests {
         assert!(behavior.contains(Behavior::FullScreenAuxiliary));
         assert!(behavior.contains(Behavior::Stationary));
         assert!(behavior.contains(Behavior::IgnoresCycle));
+    }
+
+    #[test]
+    fn overlay_hit_test_uses_half_open_bounds() {
+        assert!(point_inside_overlay(40.0, 40.0, 40, 40, 60, 44));
+        assert!(point_inside_overlay(99.5, 83.5, 40, 40, 60, 44));
+        assert!(!point_inside_overlay(100.0, 62.0, 40, 40, 60, 44));
+        assert!(!point_inside_overlay(70.0, 84.0, 40, 40, 60, 44));
+        assert!(!point_inside_overlay(39.5, 62.0, 40, 40, 60, 44));
     }
 }

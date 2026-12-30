@@ -648,9 +648,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src-tauri/src/lib.rs": {
-    "mtime": 1798606646.0875454,
-    "seen": 1798607032.268943,
-    "ast_hash": "6b574aae3d8b5b0b0f06be44200c2622",
+    "mtime": 1798607332.7534592,
+    "seen": 1798607455.898936,
+    "ast_hash": "bfe442f1cfa9be46498a7d9052b93389",
     "semantic_hash": ""
   },
   "apps/desktop/src-tauri/src/main.rs": {
@@ -810,9 +810,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/components/overlay/OverlayIndicator.tsx": {
-    "mtime": 1798606646.0885313,
-    "seen": 1798607032.268971,
-    "ast_hash": "b416c3803140ac3265deffd73aac8ab5",
+    "mtime": 1798607332.7544277,
+    "seen": 1798607455.898968,
+    "ast_hash": "1d4eb4e1d935f08fbbef337545892004",
     "semantic_hash": ""
   },
   "apps/desktop/src/components/settings/MacPermissionsCard.tsx": {
@@ -1290,9 +1290,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/test/components/OverlayIndicator.test.tsx": {
-    "mtime": 1798606646.0899942,
-    "seen": 1798607032.269044,
-    "ast_hash": "2c19544d757964ab2fea249a295cec3c",
+    "mtime": 1798607332.7573392,
+    "seen": 1798607455.8990421,
+    "ast_hash": "36830046f844c567042c8f3bbfb77eae",
     "semantic_hash": ""
   },
   "apps/desktop/src/test/components/PageErrorBoundary.test.tsx": {

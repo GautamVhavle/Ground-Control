@@ -21,6 +21,7 @@ const SKIPPED_DISPLAY_MS = 800;
 const AGENT_GUARD_MS = 45_000;
 const VOICE_AGENT_MODE_ID = "voice_agent";
 const DRAG_THRESHOLD = 4;
+const HOVER_POLL_MS = 80;
 
 interface OverlayIndicatorProps {
   /** Backend connection; the component starts it on mount and stops it on unmount. */
@@ -171,6 +172,38 @@ export function OverlayIndicator({ client }: OverlayIndicatorProps): React.JSX.E
       if (processingTimeoutRef.current) clearTimeout(processingTimeoutRef.current);
     };
   }, [client, handleMessage, resetInactivityTimer]);
+
+  // WKWebView does not reliably deliver pointer hover while this utility window is
+  // inactive. Ask the native window where the cursor is, at a low fixed rate, so hover
+  // color works above other applications without adding continuous animation work.
+  useEffect(() => {
+    let disposed = false;
+    let sampling = false;
+    let inside = false;
+
+    async function sampleCursor(): Promise<void> {
+      if (disposed || sampling) return;
+      sampling = true;
+      try {
+        const next = await invoke<boolean>("overlay_cursor_inside");
+        if (disposed || typeof next !== "boolean" || next === inside) return;
+        inside = next;
+        setHovered(next);
+        if (next) resetInactivityTimer();
+      } catch {
+        // Native hit testing is best-effort; direct pointer handlers still work.
+      } finally {
+        sampling = false;
+      }
+    }
+
+    void sampleCursor();
+    const timer = window.setInterval(() => void sampleCursor(), HOVER_POLL_MS);
+    return () => {
+      disposed = true;
+      window.clearInterval(timer);
+    };
+  }, [resetInactivityTimer]);
 
   // Instant feedback from the native hold-key listener. The WebSocket status event
   // then confirms the real recording state once the microphone has opened.

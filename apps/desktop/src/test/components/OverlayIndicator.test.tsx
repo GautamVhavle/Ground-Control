@@ -175,6 +175,16 @@ describe("OverlayIndicator", () => {
     expect(pill.getAttribute("data-state")).toBe("idle");
   });
 
+  it("uses native cursor hit testing when another app is active", async () => {
+    mockInvoke.mockImplementation((command: unknown) =>
+      Promise.resolve(command === "overlay_cursor_inside"),
+    );
+    const { container } = renderIndicator();
+    await vi.waitFor(() => {
+      expect(container.querySelector('[data-voice-bars="hover"]')).not.toBeNull();
+    });
+  });
+
   it("moves the window when dragged past the threshold", async () => {
     mockCursorPosition
       .mockResolvedValueOnce({ x: 500, y: 500 })
