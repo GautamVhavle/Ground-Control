@@ -53,7 +53,12 @@ class TestPromptAndSanitizer:
 
     def test_builtin_polish_prompts_define_clear_model_tasks(self) -> None:
         expected = {
-            "default": ("spoken self-correction", "Remove filler words", "Do not add"),
+            "default": (
+                "spoken self-correction",
+                "Remove filler words",
+                "Do not add",
+                "day after tomorrow",
+            ),
             "professional": ("concise", "Do not add a greeting", "deadline"),
             "friendly": ("warm", "Do not invent enthusiasm", "request"),
             "casual": ("casual", "contractions", "Do not add slang"),
@@ -124,6 +129,27 @@ class TestPromptAndSanitizer:
             )
             == "I need to call mom tomorrow."
         )
+
+    def test_accepts_correct_short_result_after_long_spoken_correction(self) -> None:
+        source = (
+            "Can we have a meeting day after tomorrow? "
+            "Sorry, uh tomorrow is fine. Tomorrow is fine."
+        )
+        corrected = "Can we have a meeting tomorrow?"
+        assert sanitize_output(corrected, source, "default") == corrected
+        assert sanitize_output("Meeting.", source, "default") is None
+
+    def test_temporal_correction_examples_allow_both_final_intentions(self) -> None:
+        moved_later = "Uh can we have a meeting tomorrow, sorry, day after tomorrow please?"
+        later_output = "Can we have a meeting the day after tomorrow, please?"
+        assert sanitize_output(later_output, moved_later, "default") == later_output
+
+        moved_sooner = (
+            "Can we have a meeting day after tomorrow? "
+            "Sorry, uh tomorrow is fine. Tomorrow is fine."
+        )
+        sooner_output = "Can we have a meeting tomorrow?"
+        assert sanitize_output(sooner_output, moved_sooner, "default") == sooner_output
 
     def test_accepts_model_resolved_correction_and_rejects_unresolved_marker(self) -> None:
         source = "The code is blue, sorry, green."
