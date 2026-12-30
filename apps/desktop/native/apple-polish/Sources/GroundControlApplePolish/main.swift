@@ -59,7 +59,7 @@ func availabilityStatus() -> StatusPayload {
             frameworkAvailable: true,
             modelAvailable: false,
             reason: "os_too_old",
-            recommendedFallback: "Qwen2.5 0.5B Instruct"
+            recommendedFallback: "Qwen2.5 1.5B Instruct"
         )
     }
     switch SystemLanguageModel.default.availability {
@@ -70,7 +70,7 @@ func availabilityStatus() -> StatusPayload {
             frameworkAvailable: true,
             modelAvailable: true,
             reason: "available",
-            recommendedFallback: "Qwen2.5 0.5B Instruct"
+            recommendedFallback: "Qwen2.5 1.5B Instruct"
         )
     case .unavailable(let unavailable):
         let reason: String
@@ -90,7 +90,7 @@ func availabilityStatus() -> StatusPayload {
             frameworkAvailable: true,
             modelAvailable: false,
             reason: reason,
-            recommendedFallback: "Qwen2.5 0.5B Instruct"
+            recommendedFallback: "Qwen2.5 1.5B Instruct"
         )
     }
 }

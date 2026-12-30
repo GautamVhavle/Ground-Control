@@ -569,5 +569,5 @@ def test_recording_streaming_paste_uses_configured_delay(
     ):
         assert TestClient(app).post("/api/recording/stop").status_code == 200
         assert finished_pasting.wait(timeout=2)
-        copy_text.assert_called_once_with("hello")
+        copy_text.assert_called_once_with("hello ")
         paste_text.assert_called_once_with(delay_seconds=0.175)

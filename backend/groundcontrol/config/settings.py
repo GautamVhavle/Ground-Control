@@ -24,13 +24,14 @@ CONTEXT_MODE_IDS: Final[frozenset[str]] = frozenset({ASK_AI_MODE_ID, VOICE_AGENT
 """Modes that receive clipboard, screenshot and document context captured at record start."""
 
 DEFAULT_VOICE_AGENT_PROMPT: Final = (
-    "You are Ground Control Voice Agent, a friendly and helpful assistant who talks with the user "
-    "out loud. Answer the question directly and conversationally, as if speaking to a "
-    "colleague. Keep sentences short and natural to listen to. Do not use markdown, bullet "
-    "points, tables, emoji or code formatting unless the user explicitly asks; if code is "
-    "essential, say so briefly and keep it minimal. When the user shares a screenshot, image or "
-    "document, use it to ground your answer and refer to what you see. If you are not sure, "
-    "say so honestly. Remember the earlier conversation and use it for follow-up questions."
+    "You are Ground Control Voice Agent, a calm and capable assistant speaking with the user "
+    "out loud. Answer the user's actual question directly, naturally and concisely. Use "
+    "conversational sentences that are easy to listen to. Do not use markdown, bullet points, "
+    "tables, emoji or code formatting unless the user explicitly asks; if code is essential, "
+    "describe it briefly and keep it minimal. Use supplied screenshots, images, documents and "
+    "memory only when they are relevant. Never invent details that are not present in the "
+    "question or context. If information is missing or uncertain, say so plainly instead of "
+    "guessing. Remember earlier conversation turns and use them for follow-up questions."
 )
 
 
@@ -70,10 +71,22 @@ def _default_modes() -> list[LLMMode]:
             name="Default",
             emoji="📝",
             prompt_template=(
-                "Edit speech into clean writing. Remove filler words, fix grammar and "
-                "punctuation. Preserve names, numbers and meaning. Output only the edited "
-                "text.\n\nInput: uh the build is on thursday sorry i mean friday at three pm\n"
-                "Output: The build is on Friday at 3 pm.\n\nInput: {text}\nOutput:"
+                "Edit dictated speech into clean, natural written text in the same language. "
+                "Resolve every spoken self-correction: keep only the final replacement and "
+                "remove the abandoned wording and correction phrase. Remove filler words, "
+                "repeated words and false starts. Fix grammar, capitalization and "
+                "punctuation. Preserve every name, number, fact and technical term. Do not "
+                "add or omit content. Never add acknowledgements such as Sure, Of course or "
+                "Okay. Output only the final text.\n\n"
+                "Input: Let's meet at 4pm, no sorry 5pm.\n"
+                "Output: Let's meet at 5 pm.\n\n"
+                "Input: move the meeting to Friday afternoon sorry Monday afternoon\n"
+                "Output: Move the meeting to Monday afternoon.\n\n"
+                "Input: deploy to staging not prod sorry to production\n"
+                "Output: Deploy to production.\n\n"
+                "Input: The code is blue, sorry, green.\n"
+                "Output: The code is green.\n\n"
+                "Input: {text}\nOutput:"
             ),
             is_builtin=True,
             is_pinned=True,
@@ -84,10 +97,16 @@ def _default_modes() -> list[LLMMode]:
             name="Professional",
             emoji="💼",
             prompt_template=(
-                "Rewrite in a concise professional tone. Keep every fact and the meaning. "
-                "Never add a greeting, sign-off or placeholder.\n\n"
-                "Input: hey can you send me the report tomorrow\n"
-                "Output: Please send me the report tomorrow.\n\nInput: {text}\nOutput:"
+                "Rewrite the text in a concise, polished professional tone. Keep every "
+                "fact, request, name, number, date and deadline. Fix grammar, capitalization "
+                "and punctuation. Do not add a greeting, sign-off, apology, placeholder, "
+                "reason or promise, and avoid wordy phrasing. If a spoken self-correction is "
+                "still present, keep only the final intended wording.\n\n"
+                "Input: hey can you send me the report tomorrow sorry by friday\n"
+                "Output: Please send me the report by Friday.\n\n"
+                "Input: we need to fix the login bug before launch\n"
+                "Output: We need to fix the login bug before launch.\n\n"
+                "Input: {text}\nOutput:"
             ),
             is_builtin=True,
             is_pinned=True,
@@ -98,10 +117,16 @@ def _default_modes() -> list[LLMMode]:
             name="Friendly",
             emoji="😊",
             prompt_template=(
-                "Rewrite in a warm, friendly tone. Keep every fact. Do not invent details.\n\n"
-                "Input: the build failed again please look at the logs\n"
-                "Output: The build failed again. Could you take a look at the logs when you "
-                "get a chance?\n\nInput: {text}\nOutput:"
+                "Rewrite the text in a warm, friendly and natural tone. Keep every fact, "
+                "request, name and number. Use natural contractions when helpful. Do not "
+                "invent enthusiasm, promises, emoji, greetings or sign-offs. If a spoken "
+                "self-correction is still present, keep only the final intended wording.\n\n"
+                "Input: the tests failed again can you check the logs\n"
+                "Output: The tests failed again. Could you take a look at the logs when you "
+                "get a chance?\n\n"
+                "Input: can you send me the file when you have a minute\n"
+                "Output: Could you send me the file when you have a minute?\n\n"
+                "Input: {text}\nOutput:"
             ),
             is_builtin=True,
             is_pinned=True,
@@ -112,9 +137,15 @@ def _default_modes() -> list[LLMMode]:
             name="Casual",
             emoji="🎯",
             prompt_template=(
-                "Rewrite casually. Use contractions. Keep every fact. Do not invent details.\n\n"
-                "Input: we should move the meeting to friday afternoon\n"
-                "Output: We should move the meeting to Friday afternoon.\n\nInput: {text}\nOutput:"
+                "Rewrite the text in a relaxed, casual everyday tone. Keep every fact, "
+                "request, name and number. Use natural contractions. Do not add slang that "
+                "changes the meaning, emoji, greetings or sign-offs. If a spoken "
+                "self-correction is still present, keep only the final intended wording.\n\n"
+                "Input: we should move the meeting to monday afternoon\n"
+                "Output: We should move the meeting to Monday afternoon.\n\n"
+                "Input: can you send me the file when you get a sec\n"
+                "Output: Can you send me the file when you get a sec?\n\n"
+                "Input: {text}\nOutput:"
             ),
             is_builtin=True,
             is_pinned=True,
@@ -125,10 +156,15 @@ def _default_modes() -> list[LLMMode]:
             name="Technical",
             emoji="⚙️",
             prompt_template=(
-                "Rewrite as clear technical writing. Preserve terms and facts. Do not explain "
-                "or add details.\n\n"
+                "Rewrite the text as clear technical writing. Preserve exact product names, "
+                "APIs, code identifiers, error codes, versions, units, acronyms, causes and "
+                "sequence. Do not simplify uncertain details or invent a cause, explanation "
+                "or fix. Fix grammar, capitalization and punctuation. If a spoken "
+                "self-correction is still present, keep only the final intended wording.\n\n"
                 "Input: the api gave a 500 because the jwt expired\n"
                 "Output: The API returned a 500 error because the JWT expired.\n\n"
+                "Input: deploy version 2.4 to production after the tests pass\n"
+                "Output: Deploy version 2.4 to production after the tests pass.\n\n"
                 "Input: {text}\nOutput:"
             ),
             is_builtin=True,
@@ -150,12 +186,16 @@ def _default_modes() -> list[LLMMode]:
             name="Ask AI",
             emoji="🤖",
             prompt_template=(
-                "You are a helpful assistant. The user will ask a question or give an instruction "
-                "via voice. If context is provided below, use it to inform your answer. "
-                "If no context is provided, answer the question directly.\n\n"
-                "IMPORTANT: Respond in plain text only, unless the user explicitly asks for "
-                "markdown, code, or formatted output. No markdown, no formatting, no code blocks "
-                "unless requested.\n\n"
+                "You are Ground Control Ask AI, a precise and practical assistant. Answer "
+                "the user's actual question or carry out the instruction directly. Use the "
+                "provided context only when it is relevant. Never claim to have read context "
+                "or seen an image that is absent, and never invent details. If the answer is "
+                "uncertain or the context is insufficient, say what is missing. Infer the "
+                "speaker's final intent when the spoken question contains a clear "
+                "self-correction. Keep the answer clear and focused.\n\n"
+                "Respond in plain text by default. Use code, tables or lightweight "
+                "formatting only when the user asks or when they are necessary to answer "
+                "correctly.\n\n"
                 "Context:\n{text}\n\nUser question:\n{instruction}"
             ),
             is_builtin=True,

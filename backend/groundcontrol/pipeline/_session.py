@@ -73,9 +73,13 @@ class PipelineSession:
             )
             if auto_paste:
                 try:
-                    from groundcontrol.system.clipboard import copy_text, paste_text
+                    from groundcontrol.system.clipboard import (
+                        copy_text,
+                        paste_text,
+                        with_trailing_paste_space,
+                    )
 
-                    copy_text(segment_text)
+                    copy_text(with_trailing_paste_space(segment_text))
                     paste_text(delay_seconds=paste_delay_ms / 1000)
                 except Exception as exc:
                     logger.warning("Streaming paste failed", segment=segment_text, error=str(exc))

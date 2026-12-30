@@ -49,6 +49,8 @@ sleep 1.5
 
 # Create a fresh target in front of any existing TextEdit documents. The native paste
 # is delivered to the frontmost app, so a background-only document is not a valid test.
+open -a TextEdit
+sleep 0.8
 osascript \
   -e 'tell application "TextEdit" to activate' \
   -e 'tell application "TextEdit" to make new document with properties {text:""}' >/dev/null
@@ -81,7 +83,8 @@ import sys
 from pathlib import Path
 response = json.loads(Path('/tmp/ground-control-live-response.json').read_text())
 assert response.get('copied') is True, response
-assert os.environ['PASTED'].strip() == response.get('text', '').strip(), {
+expected_paste = response.get('text', '').rstrip() + ' '
+assert os.environ['PASTED'] == expected_paste, {
     'expected': response.get('text'),
     'pasted': os.environ['PASTED'],
 }
@@ -91,6 +94,7 @@ print(json.dumps({
     'stt_ms': response.get('stt_ms'),
     'polish_ms': response.get('polish_ms'),
     'pasted_into_textedit': True,
+    'trailing_space_after_paste': True,
     'pasted_text': os.environ['PASTED'].strip(),
 }, indent=2))
 PY

@@ -105,8 +105,9 @@ export function LocalPolishSelector({ backendUrl }: LocalPolishSelectorProps): R
       <CardHeader className="pb-3">
         <CardTitle className="text-base">Local Polish engines</CardTitle>
         <p className="text-xs leading-5 text-muted-foreground">
-          Choose the small on-device LLM used to correct dictation and rewrite tone. Apple Foundation Models
-          needs no download on eligible Macs. Qwen is the fastest option in the current benchmark.
+          Default cleanup and every tone transformation run on the selected on-device LLM. Qwen 1.5B is
+          recommended for reliable spoken corrections. Apple Foundation Models needs no download on eligible
+          Macs.
         </p>
       </CardHeader>
       <CardContent className="divide-y divide-border px-4 py-0">

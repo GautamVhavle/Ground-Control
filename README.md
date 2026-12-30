@@ -28,7 +28,7 @@ Ground Control is a native macOS voice layer that turns speech into clean, corre
 
 | Private by design | Fast where it counts | Native to the Mac |
 | --- | --- | --- |
-| Audio is processed locally by default. Cloud providers only see text when you explicitly configure and use one. | Phonon 2.5 English, deterministic cleanup, a warm local fallback, and clipboard delivery are tuned for the release-to-paste path. | Native glass, SF typography, a borderless voice meter, real menu bar behavior, and macOS permissions that survive rebuilds. |
+| Audio is processed locally by default. Cloud providers only see text when you explicitly configure and use one. | Phonon 2.5 English, a real on-device editing model, compiled runtimes, and native clipboard delivery are tuned for the release-to-paste path. | Native glass, SF typography, a borderless voice meter, real menu bar behavior, and macOS permissions that survive rebuilds. |
 
 ## What is inside
 
@@ -36,7 +36,7 @@ Ground Control is a native macOS voice layer that turns speech into clean, corre
 | --- | --- |
 | **Hold Option dictation** | A global press-and-hold shortcut. Release to stop, transcribe, correct, paste, and restore your clipboard. |
 | **Phonon 2.5 English** | The default English speech model on Apple silicon through MLX. No language menu, no cloud request. |
-| **Adaptive Local Polish** | Deterministic cleanup always runs. Apple Foundation Models is used when healthy; warm Qwen takes over automatically when Apple is slow or throttled. |
+| **Model-backed Local Polish** | Default and every tone transformation run through the selected on-device LLM. Qwen2.5 1.5B is recommended for corrections; Qwen2.5 0.5B is the lighter option; Apple Foundation Models is supported on eligible Macs. |
 | **Transformations** | Default, Professional, Friendly, Casual, Technical, translation, custom modes, Ask AI, and Voice Agent. |
 | **Voice Agent** | Optional spoken answers with Kokoro-82M. The model downloads only if you choose to use it. |
 | **AI Providers** | OpenCode Go subscription support plus OpenAI, Anthropic, Gemini, xAI, Groq, Mistral, DeepSeek, OpenRouter, Together, Azure OpenAI, Ollama, LM Studio, and llama.cpp. |
@@ -47,8 +47,8 @@ Ground Control is a native macOS voice layer that turns speech into clean, corre
 ## From voice to typed text
 
 1. **Press and hold Option.** The borderless five-bar meter becomes active only while you speak. It stays completely still at idle.
-2. **Release.** Ground Control stops capture with a bounded close path, transcribes with Phonon 2.5 English, and applies deterministic filler, repetition, punctuation, and self-correction cleanup in milliseconds.
-3. **Keep working.** Local Polish adds grammar and tone correction when its fast path is healthy. The finished text is pasted into the active app and the previous clipboard contents are restored.
+2. **Release.** Ground Control stops capture with a bounded close path and transcribes with Phonon 2.5 English. The raw transcript goes directly to the selected on-device LLM for cleanup.
+3. **Keep working.** Tone transformations run the same model-backed cleanup first and then apply their selected style. If the model is unavailable or its reply fails validation, the raw transcript is kept instead of applying hidden rewrite rules. The finished text is pasted into the active app with one trailing space and the previous clipboard contents are restored.
 
 The dashboard always tells you which engine is actually ready. You will see **Apple ready**, **Qwen fallback ready**, or a warming state instead of a misleading green light.
 
@@ -75,7 +75,7 @@ Only that single speech model downloads during onboarding. You can choose anothe
 | --- | --- | --- |
 | English dictation | **Phonon 2.5 English**, Phonon-2 | MLX on Apple silicon. [Phonon 2.5 English](https://huggingface.co/FermionResearch/Phonon-2.5-English), [Phonon-2](https://huggingface.co/FermionResearch/Phonon-2) |
 | Multilingual dictation | Whisper Tiny, Base, Small | faster-whisper and CTranslate2. [Systran faster-whisper](https://huggingface.co/Systran) |
-| Private polish | **Apple Foundation Models**, Qwen2.5 0.5B Instruct 4-bit, Qwen2.5 1.5B Instruct 4-bit | Native FoundationModels helper on eligible macOS 26 Macs, or MLX. [Qwen 0.5B](https://huggingface.co/mlx-community/Qwen2.5-0.5B-Instruct-4bit), [Qwen 1.5B](https://huggingface.co/mlx-community/Qwen2.5-1.5B-Instruct-4bit) |
+| Private polish | **Apple Foundation Models**, Qwen2.5 1.5B Instruct 4-bit (recommended), Qwen2.5 0.5B Instruct 4-bit (light) | Native FoundationModels helper on eligible macOS 26 Macs, or MLX. [Qwen 1.5B](https://huggingface.co/mlx-community/Qwen2.5-1.5B-Instruct-4bit), [Qwen 0.5B](https://huggingface.co/mlx-community/Qwen2.5-0.5B-Instruct-4bit) |
 | Spoken answers | Kokoro-82M and its 41-voice pack | ONNX in an isolated optional voice worker. [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) |
 | General local AI | Any compatible GGUF model | llama.cpp |
 
@@ -102,11 +102,12 @@ Measured on the 8 GB Apple M1 development Mac with the installed app. Results va
 | Steady cold launch to backend health | under 1 second |
 | First Tauri WebSocket after launch | about 2.2 seconds |
 | Phonon 2.5 background load | about 3.5 to 4.0 seconds |
-| Installed dictation, first run | 255 ms |
-| Installed dictation, warm | 167 ms |
-| Deterministic Default cleanup | 1 to 2 ms |
+| Installed dictation, first measured run | 517 ms |
+| Installed dictation, warm | 440 to 457 ms |
+| Default LLM cleanup, warm | 185 to 350 ms |
+| Two-pass tone transformation, warm | 445 to 805 ms |
 | Audio capture stop worst-case budget | 250 ms before detached abort |
-| Auto-paste into TextEdit | 582 to 810 ms including STT and paste |
+| Auto-paste into TextEdit | about 850 ms including STT, LLM cleanup and native paste |
 | Qwen2.5 0.5B tone rewrites, warm | 191 to 624 ms |
 | Qwen2.5 0.5B benchmark | 115.9 ms median, 193.1 ms p95 |
 | Apple Foundation Models benchmark | 516.6 ms median, 594.5 ms p95 |
@@ -117,8 +118,8 @@ Measured on the 8 GB Apple M1 development Mac with the installed app. Results va
 flowchart LR
     Mic[Microphone and Option hold] --> API[FastAPI sidecar]
     API --> STT[Phonon 2.5 worker]
-    STT --> Clean[Deterministic cleanup]
-    Clean --> Polish[Apple or Qwen polish]
+    STT --> Clean[Selected LLM cleanup]
+    Clean --> Polish[Optional tone transformation]
     Polish --> Paste[Tauri native paste]
     API --> Voice[Optional Kokoro worker]
     API --> Providers[Optional cloud providers]

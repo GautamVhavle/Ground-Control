@@ -6,6 +6,19 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [1.3.2] - 2026-12-30
+
+### Fixed
+
+- **Real LLM polish in every mode.** Default, Professional, Friendly, Casual and Technical now run on the selected on-device LLM. Default cleans the raw transcript directly; transformation modes run a model-backed cleanup pass and then apply their selected style prompt. There is no deterministic correction engine rewriting user text.
+- **Stronger prompts across transformations.** Default, Professional, Friendly, Casual and Technical prompts now define correction handling, fidelity rules, punctuation, tone, and anti-hallucination constraints with compact examples. Ask AI, Voice Agent and translation prompts now use the same meaning-preservation and grounding rules.
+- **Safer model output.** Replies are checked for empty or runaway text, invented framing, lost or invented numbers, unresolved correction markers, placeholder leakage and dropped facts. A rejected reply leaves the raw transcript intact instead of applying a heuristic rewrite.
+- **Recommended polish model.** Qwen2.5 1.5B is now the recommended Local Polish model because it reliably resolved the tested spoken corrections. Qwen2.5 0.5B remains available as the lightweight option. No polish model is bundled with the installer.
+- **Trailing paste space.** Auto-paste and streaming paste now place exactly one ASCII space after the final punctuation so another dictation continues in the same text field. Clipboard-only copies and history remain trimmed.
+- **Honest Local Polish status.** Dashboard and provider settings now describe the selected model-backed engine and keep the model names, download state and readiness visible.
+
+---
+
 ## [1.3.1] - 2026-12-30
 
 ### Fixed
@@ -294,7 +307,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [0.1.0] - 2026-07-04
 
-[Unreleased]: https://github.com/GautamVhavle/Ground-Control/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/GautamVhavle/Ground-Control/compare/v1.3.2...HEAD
+[1.3.2]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.3.2
 [1.3.1]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.3.1
 [1.3.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.3.0
 [1.2.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.2.0

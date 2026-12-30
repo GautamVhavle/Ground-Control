@@ -320,6 +320,7 @@ class TestPipelineClipboardStage:
         assert result is not None
         assert result.copied_to_clipboard is True
         assert result.pasted is False
+        copy_mock.assert_called_once_with("hello")
 
     def test_clipboard_failure_is_non_fatal(self) -> None:
         import unittest.mock as _mock
@@ -350,7 +351,17 @@ class TestPipelineClipboardStage:
 
         assert result is not None
         assert result.pasted is True
+        assert copy_mock.call_args.args[0] == "hello world "
+        assert result.text == "hello world"
         paste_mock.assert_called_once_with(delay_seconds=0.05)
+
+    def test_paste_spacing_normalizes_to_exactly_one_trailing_space(self) -> None:
+        from groundcontrol.system.clipboard import with_trailing_paste_space
+
+        assert with_trailing_paste_space("hello") == "hello "
+        assert with_trailing_paste_space("hello.   ") == "hello. "
+        assert with_trailing_paste_space("hello.\n") == "hello. "
+        assert with_trailing_paste_space("   ") == ""
 
     def test_auto_paste_uses_configured_delay(self) -> None:
         """The pipeline forwards its configured delay in seconds."""
@@ -434,7 +445,7 @@ class TestPipelineClipboardStage:
         assert result is not None and result.paste_deferred is True
         paste_mock.assert_not_called()
         timer.assert_not_called()
-        deferred.assert_called_once_with(snapshot, "hello")
+        deferred.assert_called_once_with(snapshot, "hello ")
 
     def test_auto_paste_restores_previous_clipboard_when_enabled(self) -> None:
         from unittest.mock import MagicMock, patch
@@ -467,7 +478,7 @@ class TestPipelineClipboardStage:
         args = timer_cls.call_args.args
         assert args[0] == 0.18
         assert args[1].__name__ == "_restore_clipboard_snapshot"
-        assert timer_cls.call_args.kwargs["args"] == (snapshot, "hello")
+        assert timer_cls.call_args.kwargs["args"] == (snapshot, "hello ")
         assert timer.daemon is True
         timer.start.assert_called_once()
 

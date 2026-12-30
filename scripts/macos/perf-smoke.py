@@ -74,9 +74,8 @@ def main() -> int:
 
     corrections: dict[str, dict[str, Any]] = {}
     for mode, text in CORRECTION_CASES:
-        # One warm call for tone modes, then one measured call.
-        if mode != "default":
-            request(base, "/api/corrections/process", "POST", {"text": text, "mode_id": mode})
+        # Warm each prompt prefix once, then measure one request.
+        request(base, "/api/corrections/process", "POST", {"text": text, "mode_id": mode})
         wall_ms, result = request(
             base, "/api/corrections/process", "POST", {"text": text, "mode_id": mode}
         )

@@ -4,7 +4,7 @@ Measured on 2026-12-30 on the development Mac.
 
 ## Verdict
 
-Ground Control selects Apple Foundation Models as the default Local Polish choice on eligible Macs because it is native, needs no model download, and corrected every deliberate error test on this Mac. It is not universally better than Qwen. Qwen2.5 0.5B Instruct through MLX was 4.5 times faster by median latency in the controlled five-case run and preserved the speaker's wording more faithfully in most examples.
+Ground Control offers Apple Foundation Models on eligible Macs as a native engine that needs no model download. Qwen2.5 1.5B is now the recommended downloaded polish model because it handled the expanded spoken-correction cases more reliably than the 0.5B option. It is not universally better than Apple across every machine. The benchmark below remains a historical comparison of Apple and the original Qwen2.5 0.5B candidate; Qwen2.5 0.5B through MLX was 4.5 times faster by median latency in the controlled five-case run and preserved the speaker's wording more faithfully in most examples.
 
 Apple Foundation Models remains the selected engine on eligible Macs, but it now has an explicit responsiveness gate. The runtime warms Apple for at most 3 seconds during startup, allows 1.25 seconds for a live rewrite, and keeps warm Qwen ready as the fallback. The dashboard reports whether **Apple** or **Qwen fallback** is actually ready. Qwen can also be selected directly in **AI Providers** when lowest latency is the priority.
 
@@ -67,7 +67,7 @@ Reproduce the helper timing with:
 | Technical, casual | `deploy the api to staging then check the logs` | `deploy the api to staging, then check the logs.` | `Deploy the API to staging and check the logs.` | Both are usable. Apple capitalizes API correctly and reads more naturally. |
 | Meeting notes | `we need to review the budget first then uh schedule the launch for next week` | `We need to review the budget first, then schedule the launch for next week.` | `Review the budget first, then schedule the launch for next week.` | Qwen preserves the original planning statement. Apple shortens it and changes the tone. |
 
-Both engines produced identical outputs across their three iterations for every case. Apple's model is more likely to rephrase, so the existing fidelity guard still matters. Ground Control rejects oversized rewrites and falls back to deterministic cleanup when needed.
+Both engines produced identical outputs across their three iterations for every case. Apple's model is more likely to rephrase, so the existing fidelity guard still matters. Ground Control rejects oversized, unfaithful or unresolved rewrites and keeps the raw transcript when a model reply fails validation.
 
 ### Deliberate correction checks
 
@@ -79,9 +79,9 @@ Apple Foundation Models was also tested on intentionally incorrect input after w
 | `uh so lets meet on friday at three pm no wait actually four pm` | `Let's meet on Friday at 4 pm.` |
 | The captured seven-to-eight correction from the real Ground Control log | `Let's work on it at 8 o'clock today.` |
 
-These checks verify that Local Polish now runs the selected LLM for Default mode after warmup. The deterministic cleanup remains the immediate first-run fallback while the model warms.
+These checks verify the selected LLM path for Default and tone modes after warmup. The raw transcript is sent directly to the model; no deterministic grammar engine rewrites it first.
 
-Apple requests are bounded to 1.25 seconds during normal dictation. If macOS throttles the on-device model, for example under heavy system load, Ground Control cools the helper down for two minutes and uses the already warm Qwen model. Default deterministic cleanup always runs first and always finishes the result, so filler words, repeated words, punctuation, and explicit self-corrections are still cleaned even if both language models are unavailable.
+Apple requests are bounded to 1.25 seconds during normal dictation. If macOS throttles the on-device model, for example under heavy system load, Ground Control cools the helper down for two minutes and uses the already warm Qwen model. If every selected engine is unavailable or a reply fails validation, the pipeline keeps the raw transcript rather than applying heuristic corrections.
 
 ## Recommendation
 
