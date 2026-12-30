@@ -534,9 +534,9 @@
     "semantic_hash": ""
   },
   ".github/workflows/ci.yml": {
-    "mtime": 1798588895.8321571,
-    "seen": 1798588907.679979,
-    "ast_hash": "a2b667d709fb3604fa609efe6f083f7c",
+    "mtime": 1798589039.3029044,
+    "seen": 1798589050.625526,
+    "ast_hash": "0c3df6ba8525894ee6138ed3a2609867",
     "semantic_hash": ""
   },
   ".github/workflows/pages.yml": {

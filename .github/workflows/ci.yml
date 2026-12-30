@@ -33,7 +33,7 @@ jobs:
 
   desktop-macos:
     name: Desktop app (macOS)
-    runs-on: macos-14
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -65,7 +65,7 @@ jobs:
 
   backend-macos:
     name: Backend (macOS)
-    runs-on: macos-14
+    runs-on: macos-26
     defaults:
       run:
         working-directory: backend
