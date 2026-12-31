@@ -56,6 +56,9 @@ def resolve_startup_model_id(active_model_id: str | None) -> str:
     Preserve explicit model choices and use the English default for unset profiles.
     """
     if active_model_id:
+        registered = get_model_registry().get_model(active_model_id)
+        if registered is not None and "imported" in registered.tags:
+            return active_model_id
         return normalize_speech_model_id(active_model_id)
     return DEFAULT_SPEECH_MODEL_ID
 

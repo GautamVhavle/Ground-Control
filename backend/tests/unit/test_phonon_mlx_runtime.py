@@ -90,3 +90,52 @@ def test_reader_adapter_uses_packed_fast_path_and_preserves_dense_reads(
             "threads": 4,
         }
     ]
+
+
+class _FakeScalarArray:
+    def __init__(self, shape: tuple[int, ...], value: int) -> None:
+        self.shape = shape
+        self.value = value
+
+    def reshape(self, shape: tuple[int, ...]) -> tuple[str, tuple[int, ...], int]:
+        return ("reshaped", shape, self.value)
+
+
+def test_tdt_compat_normalizes_one_element_integer_outputs_once() -> None:
+    class Model:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def _fast_step(self, *args: object) -> tuple[object, ...]:
+            self.calls += 1
+            return (
+                "tok",
+                _FakeScalarArray((), 0),
+                _FakeScalarArray((1,), 1),
+                _FakeScalarArray((1,), 1),
+                _FakeScalarArray((1,), 2),
+                "hidden",
+                "cell",
+                _FakeScalarArray((1,), 0),
+                _FakeScalarArray((1,), 1),
+            )
+
+    class Speech:
+        def __init__(self) -> None:
+            self.model = Model()
+
+    speech = Speech()
+
+    assert mlx_runtime.install_fast_tdt_compat(speech) is True
+    assert mlx_runtime.install_fast_tdt_compat(speech) is False
+    first = speech.model._fast_step("args")
+    assert first[0] == "tok"
+    assert isinstance(first[1], _FakeScalarArray) and first[1].shape == ()
+    assert first[2:5] == (("reshaped", (), 1), ("reshaped", (), 1), ("reshaped", (), 2))
+    assert first[5:7] == ("hidden", "cell")
+    assert first[7:9] == (("reshaped", (), 0), ("reshaped", (), 1))
+    assert speech.model.calls == 1
+
+
+def test_tdt_compat_ignores_non_phonon_speech() -> None:
+    assert mlx_runtime.install_fast_tdt_compat(object()) is False

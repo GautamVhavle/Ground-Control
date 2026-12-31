@@ -18,7 +18,7 @@ Dictate offline, rewrite in your own style, or ask a question and hear the answe
 
 <img src="assets/readme/dashboard.png" width="960" alt="Ground Control Dashboard showing the Option shortcut, a finished transcript and the five built-in writing styles" />
 
-<sub>Ground Control 1.6 · Dashboard with sample data</sub>
+<sub>Ground Control · Dashboard with sample data</sub>
 
 [Install](#install) · [Features](#what-is-inside) · [Privacy](#privacy) · [Models](#models-and-official-sources) · [Development](#development)
 
@@ -38,27 +38,27 @@ The first model download needs a connection. After setup, dictation works offlin
 
 ## What is inside
 
-**[New in 1.6](CHANGELOG.md)** · Ground Control can recover from a stalled microphone, give longer dictations more time for Cloud Polish and start spoken answers sooner.
+**[New in 1.7](CHANGELOG.md)** · Models now covers 14 checksum-pinned Phonon and Whisper choices, original provider marks, and fully compatible custom imports.
 
-| What you want to do | How it works |
-| --- | --- |
-| **Dictate into a message** | Hold <kbd>Option</kbd> while the cursor is in your email, chat, notes or editor. Change the shortcut in **Settings → Dictation shortcuts**. |
-| **Fix a slip or change tone** | Choose **Default**, **Professional**, **Friendly**, **Casual** or **Technical** in **Transformations**. Save a custom instruction for writing you do often. |
-| **Work across languages** | Use a multilingual Whisper model to recognize speech. To write in a different language, connect an AI model and pick a target in **Translation**. |
-| **Get a written answer** | Activate **Ask AI**, copy text, a screenshot or a supported document, then hold <kbd>Option</kbd> to ask. The reply lands in the active text field. |
-| **Have a conversation** | Hold <kbd>Option</kbd> + <kbd>Space</kbd> for **Voice Agent**. Ask follow-ups, change the answer length or interrupt with the shortcut. Kokoro speaks locally with a choice of 41 voices. |
-| **Find something you said** | Search **History**, star a transcript, copy it into another app or delete it from your Mac. |
+| What you want to do           | How it works                                                                                                                                                                              |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Dictate into a message**    | Hold <kbd>Option</kbd> while the cursor is in your email, chat, notes or editor. Change the shortcut in **Settings → Dictation shortcuts**.                                               |
+| **Fix a slip or change tone** | Choose **Default**, **Professional**, **Friendly**, **Casual** or **Technical** in **Transformations**. Save a custom instruction for writing you do often.                               |
+| **Work across languages**     | Use a multilingual Whisper model to recognize speech. To write in a different language, connect an AI model and pick a target in **Translation**.                                         |
+| **Get a written answer**      | Activate **Ask AI**, copy text, a screenshot or a supported document, then hold <kbd>Option</kbd> to ask. The reply lands in the active text field.                                       |
+| **Have a conversation**       | Hold <kbd>Option</kbd> + <kbd>Space</kbd> for **Voice Agent**. Ask follow-ups, change the answer length or interrupt with the shortcut. Kokoro speaks locally with a choice of 41 voices. |
+| **Find something you said**   | Search **History**, star a transcript, copy it into another app or delete it from your Mac.                                                                                               |
 
 ### From voice to typed text
 
 > **You say** &nbsp; “Can we meet Thursday … sorry, Friday at four?”
 
-| Choose | Example output |
-| --- | --- |
-| Default polish | Can we meet **Friday at four**? |
-| Friendly | Would Friday at four work for you? |
+| Choose                | Example output                                       |
+| --------------------- | ---------------------------------------------------- |
+| Default polish        | Can we meet **Friday at four**?                      |
+| Friendly              | Would Friday at four work for you?                   |
 | Professional + German | Wäre ein Treffen am Freitag um vier für Sie möglich? |
-| Custom calendar title | Meeting request · Friday at four |
+| Custom calendar title | Meeting request · Friday at four                     |
 
 Plain dictation needs only a speech model. These examples use optional AI; wording varies by model. If the app rejects a polish result, it keeps the original transcript.
 
@@ -78,7 +78,7 @@ Use only details the speaker gave. Return just the title.
 
 <img src="assets/readme/transformations.png" width="960" alt="Transformations screen with New mode, Smart Corrections, and the built-in styles you can pin to the Dashboard" />
 
-*Desktop interface rendered with sample settings.*
+_Desktop interface rendered with sample settings._
 
 </details>
 
@@ -92,11 +92,11 @@ Both features need a configured AI model. For spoken answers, download **Kokoro*
 
 **Your Mac transcribes microphone audio locally.** Ground Control has no telemetry or analytics SDK. The app uses the network for requested model downloads, update checks and providers you configure.
 
-| When you use… | Where the work happens |
-| --- | --- |
-| Dictation and history | Speech recognition and transcript storage run on your Mac. The receiving app controls what it does with pasted text. |
-| Local AI | With local models installed, you can polish text, generate answers and synthesize speech offline. |
-| Cloud AI | The chosen provider receives the text it needs and any included context. For questions, this can include clipboard contents, images, document text and previous conversation turns. Speech synthesis still runs locally. |
+| When you use…         | Where the work happens                                                                                                                                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Dictation and history | Speech recognition and transcript storage run on your Mac. The receiving app controls what it does with pasted text.                                                                                                     |
+| Local AI              | With local models installed, you can polish text, generate answers and synthesize speech offline.                                                                                                                        |
+| Cloud AI              | The chosen provider receives the text it needs and any included context. For questions, this can include clipboard contents, images, document text and previous conversation turns. Speech synthesis still runs locally. |
 
 > [!IMPORTANT]
 > **Voice Agent includes clipboard context by default.** Check what you've copied before asking a question. In Voice Agent settings, open **Memory & context** and disable **Use copied text, screenshots and documents** to turn this off. Screen Recording permission is optional for screenshot context.
@@ -116,13 +116,15 @@ The updater checks GitHub Releases shortly after launch and every six hours. It 
 
 The installer contains runtimes. Model files download on demand and are checked locally. You can also import compatible model directories or files in **Models**. Removing an import leaves your original files intact.
 
-| Task | Choices |
-| --- | --- |
-| English speech | [Phonon 2.5 English](https://huggingface.co/FermionResearch/Phonon-2.5-English) by default, or [Phonon-2](https://huggingface.co/FermionResearch/Phonon-2) |
-| Multilingual speech | [Whisper Tiny, Base or Small](https://huggingface.co/Systran) through faster-whisper and CTranslate2 |
-| Local polish | [Qwen2.5 1.5B](https://huggingface.co/mlx-community/Qwen2.5-1.5B-Instruct-4bit) for corrections, [Qwen2.5 0.5B](https://huggingface.co/mlx-community/Qwen2.5-0.5B-Instruct-4bit) for a smaller download, or Apple Foundation Models on eligible macOS 26 Macs |
-| AI on your Mac | Ollama, LM Studio or llama.cpp with a compatible GGUF model |
-| Spoken replies | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) with its voice pack |
+| Task                | Choices                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| English speech      | [Phonon 2.5 English](https://huggingface.co/FermionResearch/Phonon-2.5-English) by default, [Phonon-2](https://huggingface.co/FermionResearch/Phonon-2), [Phonon Nano](https://huggingface.co/FermionResearch/Phonon-Nano), [Phonon-1 Micro](https://huggingface.co/FermionResearch/Phonon-1-Micro), [Phonon-1](https://huggingface.co/FermionResearch/Phonon-1), or [Phonon-1 Big](https://huggingface.co/FermionResearch/Phonon-1-Big) |
+| Multilingual speech | [Phonon 2.5 Multilingual](https://huggingface.co/FermionResearch/Phonon-2.5) for 25 languages, or [Whisper Tiny, Base, Small, Medium, Distil Large v3 and Large v3](https://huggingface.co/Systran) plus [Large v3 Turbo](https://huggingface.co/dropbox-dash/faster-whisper-large-v3-turbo) through faster-whisper and CTranslate2                                                                                                      |
+| Local polish        | [Qwen2.5 1.5B](https://huggingface.co/mlx-community/Qwen2.5-1.5B-Instruct-4bit) for corrections, [Qwen2.5 0.5B](https://huggingface.co/mlx-community/Qwen2.5-0.5B-Instruct-4bit) for a smaller download, or Apple Foundation Models on eligible macOS 26 Macs                                                                                                                                                                            |
+| AI on your Mac      | Ollama, LM Studio or llama.cpp with a compatible GGUF model                                                                                                                                                                                                                                                                                                                                                                              |
+| Spoken replies      | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) with its voice pack                                                                                                                                                                                                                                                                                                                                                              |
+
+Phonon cards use the original Fermion Research mark and Whisper cards use the OpenAI Whisper mark. Source notes are recorded in `apps/desktop/public/models/NOTICE.txt`. Imported Phonon 2, 2.5 English, 2.5 Multilingual, Nano and Phonon-1 folders plus CTranslate2 Whisper folders load by reference from any folder name, and removing an import leaves the original files intact.
 
 Configure optional services in **AI Providers**. Options include OpenAI, Anthropic, Gemini, Azure OpenAI, OpenCode Go and OpenAI-compatible endpoints. External services may require their own accounts, subscriptions or API keys.
 
@@ -137,19 +139,19 @@ Ground Control uses Apple's FoundationModels framework directly. If macOS thrott
 
 These measurements came from the installed app on an **8 GB Apple M1**. Hardware, workload, speech length and model choice affect timing. The rows measure different paths; they aren't additive.
 
-| Measurement | Result |
-| --- | ---: |
-| Cold launch to backend health | Under 1 s |
-| First Tauri WebSocket | About 2.2 s |
-| Phonon 2.5 background load | 3.5–4.0 s |
-| Installed dictation, first measured run | 517 ms |
-| Installed dictation, warm | 440–457 ms |
-| Default cleanup, warm | 185–350 ms |
-| Two-pass tone transformation, warm | 445–805 ms |
-| Speech recognition, cleanup and paste into TextEdit | About 850 ms |
-| Qwen2.5 0.5B tone rewrites, warm | 191–624 ms |
-| Qwen2.5 0.5B benchmark | 115.9 ms median · 193.1 ms p95 |
-| Apple Foundation Models benchmark | 516.6 ms median · 594.5 ms p95 |
+| Measurement                                         |                         Result |
+| --------------------------------------------------- | -----------------------------: |
+| Cold launch to backend health                       |                      Under 1 s |
+| First Tauri WebSocket                               |                    About 2.2 s |
+| Phonon 2.5 background load                          |                      3.5–4.0 s |
+| Installed dictation, first measured run             |                         517 ms |
+| Installed dictation, warm                           |                     440–457 ms |
+| Default cleanup, warm                               |                     185–350 ms |
+| Two-pass tone transformation, warm                  |                     445–805 ms |
+| Speech recognition, cleanup and paste into TextEdit |                   About 850 ms |
+| Qwen2.5 0.5B tone rewrites, warm                    |                     191–624 ms |
+| Qwen2.5 0.5B benchmark                              | 115.9 ms median · 193.1 ms p95 |
+| Apple Foundation Models benchmark                   | 516.6 ms median · 594.5 ms p95 |
 
 </details>
 
@@ -185,13 +187,13 @@ flowchart LR
 
 ### Project map
 
-| Directory | Contents |
-| --- | --- |
-| [apps/desktop](apps/desktop/) | React and TypeScript UI, Tauri 2, Rust and native Apple helper |
-| [backend](backend/) | FastAPI, speech and voice workers, pipeline, providers, models and history |
-| [scripts/macos](scripts/macos/) | Local checks, benchmarks, packaging and release scripts |
-| [landing-page](landing-page/) | GitHub Pages site and browser speech demo |
-| [assets/brand](assets/brand/) | Brand artwork, icon sources and motion assets |
+| Directory                       | Contents                                                                   |
+| ------------------------------- | -------------------------------------------------------------------------- |
+| [apps/desktop](apps/desktop/)   | React and TypeScript UI, Tauri 2, Rust and native Apple helper             |
+| [backend](backend/)             | FastAPI, speech and voice workers, pipeline, providers, models and history |
+| [scripts/macos](scripts/macos/) | Local checks, benchmarks, packaging and release scripts                    |
+| [landing-page](landing-page/)   | GitHub Pages site and browser speech demo                                  |
+| [assets/brand](assets/brand/)   | Brand artwork, icon sources and motion assets                              |
 
 [Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md) · [Database](docs/DATABASE.md)
 

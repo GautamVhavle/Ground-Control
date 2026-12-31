@@ -40,6 +40,7 @@ from groundcontrol.models._catalog import (
     get_catalog_entry,
 )
 from groundcontrol.models._engines import ENGINE_LLAMA_CPP, get_engine
+from groundcontrol.models._phonon_profiles import detect_phonon_layout
 from groundcontrol.models._types import (
     ENGINE_CORRECTION,
     ENGINE_PHONON,
@@ -189,11 +190,7 @@ class DefaultModelRegistry:
             raise ModelError(
                 "Model id must be 2-64 lowercase letters, digits, dots, underscores or hyphens"
             )
-        existing = self._catalog.get(derived_id)
-        if existing is not None and existing.is_installed:
-            raise ModelError(
-                f"A model with ID {derived_id!r} is already installed at {existing.path!r}"
-            )
+        derived_id = self._available_import_id(derived_id, explicit=model_id)
 
         info = ModelInfo(
             id=derived_id,
@@ -206,6 +203,7 @@ class DefaultModelRegistry:
             tags=["imported", engine]
             + ([] if chosen_type.value == engine else [chosen_type.value]),
             engine=engine,
+            languages=_detect_import_languages(src, engine),
         )
         self._catalog[derived_id] = info
         self._imported_ids.add(derived_id)
@@ -221,12 +219,7 @@ class DefaultModelRegistry:
             raise ModelError(f"Source path is not a file: {str(src)!r}")
 
         derived_id = model_id or src.stem.replace(" ", "_").lower()
-        if derived_id in self._catalog:
-            existing = self._catalog[derived_id]
-            if existing.is_installed:
-                raise ModelError(
-                    f"A model with ID {derived_id!r} is already installed at {existing.path!r}"
-                )
+        derived_id = self._available_import_id(derived_id, explicit=model_id)
 
         model_type = _detect_model_type(src)
         dest = self._model_dir / src.name
@@ -251,6 +244,25 @@ class DefaultModelRegistry:
         self._catalog[derived_id] = info
         logger.info("Model imported and registered", model_id=derived_id, path=str(dest))
         return info
+
+    def _available_import_id(self, derived_id: str, *, explicit: str | None) -> str:
+        """Reject requested collisions and suffix implicit catalog-name collisions."""
+        existing = self._catalog.get(derived_id)
+        if existing is None:
+            return derived_id
+        catalog_collision = get_catalog_entry(derived_id) is not None
+        if explicit is not None or not catalog_collision:
+            state = "already installed or reserved" if catalog_collision else "already exists"
+            raise ModelError(
+                f"A model with ID {derived_id!r} {state}. Choose a different model ID."
+            )
+        base = f"{derived_id[:55].rstrip('._-')}-custom"
+        candidate = base
+        suffix = 2
+        while candidate in self._catalog:
+            candidate = f"{base}-{suffix}"[:64]
+            suffix += 1
+        return candidate
 
     def delete_model(self, model_id: str) -> None:
         """Remove *model_id* from disk and update the registry.
@@ -527,10 +539,10 @@ def _validate_import_source(source: Path, engine: str) -> ModelType:
         raise ModelError(f"{labels.get(engine, engine)} requires a model directory")
 
     if engine == ENGINE_PHONON:
-        required = ("config.json", "model.fermion", "packed_manifest.json")
-        if not all((source / name).is_file() for name in required):
+        if detect_phonon_layout(source) is None:
             raise ModelError(
-                "Phonon directory must contain config.json, model.fermion and packed_manifest.json"
+                "Phonon directory must contain a supported Phonon 2, 2.5, Nano or "
+                "Phonon-1 model layout"
             )
         return ModelType.PHONON
     if engine == ENGINE_WHISPER:
@@ -550,3 +562,21 @@ def _validate_import_source(source: Path, engine: str) -> ModelType:
             raise ModelError("Voice directory must contain model_q8f16.onnx and voices-v1.0.bin")
         return ModelType.VOICE
     raise ModelError(f"Unsupported local model engine {engine!r}")
+
+
+def _detect_import_languages(source: Path, engine: str) -> list[str] | None:
+    """Read declared Phonon languages from config.json without executing model code."""
+    if engine != ENGINE_PHONON:
+        return None
+    layout = detect_phonon_layout(source)
+    if layout == "nano":
+        return ["en"]
+    try:
+        payload = json.loads((source / "config.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    languages = payload.get("languages") if isinstance(payload, dict) else None
+    if not isinstance(languages, list) or not languages:
+        return None
+    cleaned = [str(language).strip().lower() for language in languages if str(language).strip()]
+    return cleaned or None

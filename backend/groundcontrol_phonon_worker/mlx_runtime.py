@@ -137,6 +137,40 @@ def install_fast_packed_reader() -> bool:
     return True
 
 
+def _scalar_output(value: Any) -> Any:
+    """Collapse a one-element MLX array to a scalar for Fermion's TDT host sync."""
+    return value.reshape(()) if getattr(value, "shape", None) == (1,) else value
+
+
+def install_fast_tdt_compat(speech: Any) -> bool:
+    """Keep Fermion's compiled TDT loop compatible with current MLX shape rules.
+
+    ``fast_decode._decode_fast`` stacks each block's token, timestamp, duration and
+    time outputs before one host synchronization. Current MLX returns the first
+    step's time while the remaining outputs are one-element arrays, which made the
+    first Phonon-2.5 transcription fail with ``All arrays must have the same shape``.
+    Normalizing only the scalar integer outputs preserves the compiled GPU step and
+    its tokens, timings and latency.
+    """
+    model = getattr(speech, "model", None)
+    step = getattr(model, "_fast_step", None)
+    if step is None or getattr(step, "_groundcontrol_scalar_compat", False):
+        return False
+
+    def compatible_step(*args: Any) -> Any:
+        outputs = step(*args)
+        if not isinstance(outputs, tuple) or len(outputs) != 9:
+            return outputs
+        normalized = list(outputs)
+        for index in (0, 1, 2, 3, 4, 7, 8):
+            normalized[index] = _scalar_output(normalized[index])
+        return tuple(normalized)
+
+    vars(compatible_step)["_groundcontrol_scalar_compat"] = True
+    vars(model)["_fast_step"] = compatible_step
+    return True
+
+
 def _compatible_container_reader(original: Any) -> Any:
     """Adapt Fermion 0.3's packed reader signature without changing dense reads."""
 
