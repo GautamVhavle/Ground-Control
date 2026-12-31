@@ -683,14 +683,12 @@
 
 .gc-hero-caption-row {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
 }
 
 .gc-hero-figure {
+  width: 100%;
   min-width: 0;
-  flex: 1 1 auto;
 }
 
 .gc-hero-figure figcaption {
@@ -701,12 +699,15 @@
 }
 
 .gc-hero-control-slot {
+  position: relative;
+  z-index: 2;
   display: flex;
-  min-height: 44px;
-  flex: 0 0 138px;
-  align-items: flex-start;
+  width: 138px;
+  height: 44px;
+  align-self: flex-end;
+  align-items: center;
   justify-content: flex-end;
-  margin-top: 4px;
+  margin-top: -30px;
 }
 
 .gc-hero-playback {
@@ -748,13 +749,13 @@
 }
 
 @media (max-width: 359px) {
-  .gc-hero-caption-row {
-    flex-wrap: wrap;
+  .gc-hero-control-slot {
+    align-self: flex-start;
+    margin-top: 8px;
   }
 
-  .gc-hero-control-slot {
-    flex-basis: 100%;
-    justify-content: flex-start;
+  .gc-hero-actions {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -1052,15 +1053,15 @@
     gap: 32px;
   }
 
-  .gc-segmented {
+  .gc-dictate-controls .gc-segmented {
     flex-direction: column;
   }
 
-  .gc-segmented .gc-choice {
+  .gc-dictate-controls .gc-segmented .gc-choice {
     flex: 0 0 auto;
   }
 
-  .gc-segmented .gc-choice-surface {
+  .gc-dictate-controls .gc-segmented .gc-choice-surface {
     justify-content: flex-start;
     padding-inline: 16px;
     text-align: left;

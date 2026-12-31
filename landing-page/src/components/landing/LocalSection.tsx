@@ -132,8 +132,8 @@ export function LocalSection() {
               without a network.
             </p>
             <p>
-              <strong>Cloud AI:</strong> text and support you share go to the provider you choose.
-              Microphone audio stays local.
+              <strong>Cloud AI:</strong> text and supporting context you share go to the provider
+              you choose. Microphone audio stays local.
             </p>
             <p className="gc-privacy-commitment">
               Ground Control has no account requirement or telemetry. Model downloads and update

@@ -63,26 +63,24 @@ describe("Landing structure and navigation", () => {
 
   it("resolves an initial #privacy after mount", async () => {
     window.history.replaceState({}, "", "/#privacy");
-    const scrollIntoView = vi.fn();
-    Element.prototype.scrollIntoView = scrollIntoView;
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
 
     render(<Landing />);
 
-    await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
+    await waitFor(() => expect(scrollTo).toHaveBeenCalled());
     expect(document.querySelector("#privacy")?.getAttribute("tabindex")).toBe("-1");
   });
 
   it("ignores unknown fragments", async () => {
     window.history.replaceState({}, "", "/#not-a-section");
-    const scrollIntoView = vi.fn();
-    Element.prototype.scrollIntoView = scrollIntoView;
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
 
     render(<Landing />);
     await act(async () => {
       await new Promise((resolve) => window.setTimeout(resolve, 20));
     });
 
-    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(scrollTo).not.toHaveBeenCalled();
   });
 });
 

@@ -26,20 +26,33 @@ const FRAGMENT_IDS = new Set([
 function useFragmentLanding() {
   useEffect(() => {
     let frame = 0;
+    let lastTop = 0;
+    let cancelled = false;
 
     const focusTarget = (target: HTMLElement) => {
       target.setAttribute("tabindex", "-1");
       target.focus({ preventScroll: true });
     };
 
+    const alignInitialHash = (hash: string) => {
+      if (cancelled || window.location.hash !== `#${hash}`) return;
+      const target = document.getElementById(hash);
+      if (!target) return;
+      const scrollPadding =
+        Number.parseFloat(window.getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      const top = target.getBoundingClientRect().top + window.scrollY - scrollPadding;
+      lastTop = top;
+      window.scrollTo({ top, behavior: "instant" });
+      focusTarget(target);
+    };
+
     const hash = window.location.hash.replace(/^#/, "");
     if (FRAGMENT_IDS.has(hash)) {
-      frame = window.requestAnimationFrame(() => {
-        if (window.location.hash !== `#${hash}` || window.scrollY > 0) return;
-        const target = document.getElementById(hash);
-        if (!target) return;
-        target.scrollIntoView({ block: "start" });
-        focusTarget(target);
+      frame = window.requestAnimationFrame(() => alignInitialHash(hash));
+      document.fonts?.ready.then(() => {
+        if (cancelled || window.location.hash !== `#${hash}`) return;
+        if (Math.abs(window.scrollY - lastTop) > 2) return;
+        frame = window.requestAnimationFrame(() => alignInitialHash(hash));
       });
     }
 
@@ -52,6 +65,7 @@ function useFragmentLanding() {
 
     window.addEventListener("hashchange", onHashChange);
     return () => {
+      cancelled = true;
       window.cancelAnimationFrame(frame);
       window.removeEventListener("hashchange", onHashChange);
     };
