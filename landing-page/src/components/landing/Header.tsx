@@ -41,15 +41,23 @@ export function Header() {
       triggerRef.current?.focus();
     };
 
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Node && headerRef.current?.contains(target)) return;
+      setMobileOpen(false);
+    };
+
     const media = window.matchMedia?.(MOBILE_QUERY);
     const onMediaChange = (event: MediaQueryListEvent) => {
       if (event.matches) setMobileOpen(false);
     };
 
     window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
     media?.addEventListener?.("change", onMediaChange);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
       media?.removeEventListener?.("change", onMediaChange);
     };
   }, [mobileOpen]);

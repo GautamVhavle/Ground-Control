@@ -25,6 +25,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  Reflect.deleteProperty(document, "fonts");
   window.history.replaceState({}, "", "/");
 });
 
@@ -69,6 +70,52 @@ describe("Landing structure and navigation", () => {
 
     await waitFor(() => expect(scrollTo).toHaveBeenCalled());
     expect(document.querySelector("#privacy")?.getAttribute("tabindex")).toBe("-1");
+    expect(document.activeElement?.id).toBe("privacy");
+  });
+
+  it("focuses the target when the fragment changes", () => {
+    render(<Landing />);
+    window.history.replaceState({}, "", "/#modes");
+    act(() => {
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+
+    expect(document.activeElement?.id).toBe("modes");
+    expect(document.querySelector("#modes")?.getAttribute("tabindex")).toBe("-1");
+  });
+
+  it("preserves a user scroll when fonts finish loading after deep-link alignment", async () => {
+    window.history.replaceState({}, "", "/#privacy");
+    let finishFonts: () => void = () => undefined;
+    Object.defineProperty(document, "fonts", {
+      configurable: true,
+      value: {
+        ready: new Promise<void>((resolve) => {
+          finishFonts = resolve;
+        }),
+      },
+    });
+    let currentScroll = 0;
+    vi.spyOn(window, "scrollY", "get").mockImplementation(() => currentScroll);
+    const scrollTo = vi
+      .spyOn(window, "scrollTo")
+      .mockImplementation((options?: ScrollToOptions | number) => {
+        if (typeof options === "object") currentScroll = options.top ?? 0;
+      });
+
+    render(<Landing />);
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(1));
+
+    currentScroll = 200;
+    await act(async () => {
+      finishFonts();
+      await Promise.resolve();
+    });
+    await act(async () => {
+      await new Promise((resolve) => window.setTimeout(resolve, 20));
+    });
+
+    expect(scrollTo).toHaveBeenCalledTimes(1);
   });
 
   it("ignores unknown fragments", async () => {
@@ -96,6 +143,18 @@ describe("Header", () => {
     expect(mobile).toBeTruthy();
 
     fireEvent.click(mobile?.querySelector('a[href="#modes"]') as HTMLAnchorElement);
+    await waitFor(() => expect(document.querySelector("#mobile-nav")).toBeNull());
+  });
+
+  it("closes the mobile menu when the pointer goes outside the header", async () => {
+    render(<Header />);
+    const trigger = screen.getByRole("button", { name: "Open menu" });
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+
+    fireEvent.pointerDown(document.body);
+
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
     await waitFor(() => expect(document.querySelector("#mobile-nav")).toBeNull());
   });
 });

@@ -1,5 +1,5 @@
 import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 
 import { LINKS, sitePath } from "../../lib/constants";
@@ -17,6 +17,8 @@ const ON_MAC = [
 export function LocalSection() {
   const [placement, setPlacement] = useState<AiPlacement>("local");
   const reduced = useReducedMotion() ?? false;
+  const localRef = useRef<HTMLInputElement>(null);
+  const cloudRef = useRef<HTMLInputElement>(null);
   const [wide, setWide] = useState(
     () => window.matchMedia?.("(min-width: 640px)")?.matches === true,
   );
@@ -32,7 +34,9 @@ export function LocalSection() {
   const onArrowKeys = (event: KeyboardEvent<HTMLFieldSetElement>) => {
     if (!["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"].includes(event.key)) return;
     event.preventDefault();
-    setPlacement((current) => (current === "local" ? "cloud" : "local"));
+    const next = placement === "local" ? "cloud" : "local";
+    setPlacement(next);
+    (next === "local" ? localRef.current : cloudRef.current)?.focus();
   };
 
   const aiNode = (
@@ -66,6 +70,7 @@ export function LocalSection() {
               <div className="gc-segmented gc-privacy-toggle">
                 <label className="gc-choice">
                   <input
+                    ref={localRef}
                     type="radio"
                     name="ai-processing"
                     value="local"
@@ -76,6 +81,7 @@ export function LocalSection() {
                 </label>
                 <label className="gc-choice">
                   <input
+                    ref={cloudRef}
                     type="radio"
                     name="ai-processing"
                     value="cloud"

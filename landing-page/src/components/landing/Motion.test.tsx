@@ -199,6 +199,30 @@ describe("Hero playback", () => {
     setReduced(false);
     expect(screen.getByRole("button", { name: "Replay example" })).toBeTruthy();
     expect(hero.fake.play).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Replay example" }));
+    await waitFor(() => expect(hero.create).toHaveBeenCalledTimes(2));
+    expect(hero.fake.play).toHaveBeenCalledTimes(2);
+  });
+
+  it("an initially reduced preference offers replay instead of auto-playing when motion returns", async () => {
+    reduceMatches = true;
+    render(<HeroExample />);
+    observeView(true);
+    await act(async () => {
+      await new Promise((resolve) => window.setTimeout(resolve, 20));
+    });
+    expect(hero.create).not.toHaveBeenCalled();
+    expect(hero.fake.play).not.toHaveBeenCalled();
+
+    setReduced(false);
+    expect(screen.getByRole("button", { name: "Replay example" })).toBeTruthy();
+    expect(hero.create).not.toHaveBeenCalled();
+    expect(hero.fake.play).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Replay example" }));
+    await waitFor(() => expect(hero.create).toHaveBeenCalledTimes(1));
+    expect(hero.fake.play).toHaveBeenCalledTimes(1);
   });
 
   it("replay creates no overlapping timeline", async () => {

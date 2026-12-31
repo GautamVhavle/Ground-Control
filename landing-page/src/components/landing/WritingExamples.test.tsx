@@ -23,6 +23,12 @@ describe("Dictation destinations", () => {
     expect(screen.getByText("I’ll join in five minutes.")).toBeTruthy();
     expect(screen.queryByText("I’ve attached the revised agenda.")).toBeNull();
 
+    fireEvent.click(screen.getByRole("radio", { name: "Email" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Notes" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Chat" }));
+    expect(screen.getByText("I’ll join in five minutes.")).toBeTruthy();
+    expect(screen.queryByText("Bring the prototype to Friday’s review.")).toBeNull();
+
     fireEvent.click(screen.getByRole("radio", { name: "Notes" }));
     expect(screen.getByText("Bring the prototype to Friday’s review.")).toBeTruthy();
     expect(screen.queryByText("I’ll join in five minutes.")).toBeNull();

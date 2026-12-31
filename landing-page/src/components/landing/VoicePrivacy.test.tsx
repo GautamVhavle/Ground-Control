@@ -42,6 +42,16 @@ describe("VoiceSection", () => {
     expect(screen.queryByText("What should I bring?")).toBeNull();
     expect(screen.getByRole("button", { name: "Ask a follow-up" })).toBeTruthy();
   });
+
+  it("rapid follow-up and reset clicks leave the latest state", () => {
+    render(<VoiceSection />);
+    fireEvent.click(screen.getByRole("button", { name: "Ask a follow-up" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset example" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask a follow-up" }));
+
+    expect(screen.getByText("What should I bring?")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Reset example" })).toBeTruthy();
+  });
 });
 
 describe("LocalSection privacy comparison", () => {
@@ -72,11 +82,20 @@ describe("LocalSection privacy comparison", () => {
 
     expect(cloud.checked).toBe(true);
     expect(local.checked).toBe(false);
+    expect(document.activeElement).toBe(cloud);
     expect(
       screen.getByText(
         "When you use cloud AI, the provider receives the text and any supporting context you share, such as a screenshot. Your microphone audio stays on your Mac.",
       ),
     ).toBeTruthy();
+    expect(screen.getByText("AI processing")).toBeTruthy();
+
+    fireEvent.keyDown(cloud, { key: "ArrowLeft" });
+    expect(local.checked).toBe(true);
+    expect(document.activeElement).toBe(local);
+    fireEvent.keyDown(local, { key: "ArrowRight" });
+    expect(cloud.checked).toBe(true);
+    expect(document.activeElement).toBe(cloud);
     expect(screen.getByText("AI processing")).toBeTruthy();
   });
 

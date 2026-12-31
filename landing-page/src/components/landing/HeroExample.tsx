@@ -79,9 +79,13 @@ export function HeroExample() {
       timelineRef.current.dispose();
       timelineRef.current = null;
     }
-    if (stateRef.current === "playing" || stateRef.current === "paused" || stateRef.current === "loading") {
+    if (
+      stateRef.current === "idle" ||
+      stateRef.current === "playing" ||
+      stateRef.current === "paused" ||
+      stateRef.current === "loading"
+    ) {
       stateRef.current = "complete";
-      intentRef.current = "done";
       setPlayback("complete");
     }
     intentRef.current = "idle";
@@ -210,10 +214,10 @@ export function HeroExample() {
     if (reducedRef.current) return;
 
     if (stateRef.current === "complete") {
-      intentRef.current = "play";
-      stateRef.current = "playing";
-      setPlayback("playing");
       if (timelineRef.current) {
+        intentRef.current = "play";
+        stateRef.current = "playing";
+        setPlayback("playing");
         timelineRef.current.restart();
       } else {
         void loadAndPlay(true);
