@@ -3,6 +3,7 @@ import { ArrowUpRight, Download, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { APP_VERSION, LINKS, sitePath } from "../../lib/constants";
+import { EASE_OUT } from "../../lib/animations";
 import { GithubMark } from "../ui/GithubMark";
 import { MAC_RELEASE_URL } from "./landingContent";
 
@@ -118,8 +119,8 @@ export function Header() {
             inert={!mobileOpen ? true : undefined}
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+            exit={{ height: 0, opacity: 0, transition: { duration: 0.14, ease: EASE_OUT } }}
+            transition={{ duration: 0.18, ease: EASE_OUT }}
           >
             <div className="gc-mobile-nav-inner">
               {NAV_LINKS.map((link) => (

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
+import { useEffect, useState } from "react";
 import type { KeyboardEvent } from "react";
 
 import { LINKS, sitePath } from "../../lib/constants";
@@ -15,12 +16,37 @@ const ON_MAC = [
 /** Explains where speech, history and optional AI processing happen. */
 export function LocalSection() {
   const [placement, setPlacement] = useState<AiPlacement>("local");
+  const reduced = useReducedMotion() ?? false;
+  const [wide, setWide] = useState(
+    () => window.matchMedia?.("(min-width: 640px)")?.matches === true,
+  );
+
+  useEffect(() => {
+    const media = window.matchMedia?.("(min-width: 640px)");
+    if (!media) return;
+    const onChange = () => setWide(media.matches);
+    media.addEventListener?.("change", onChange);
+    return () => media.removeEventListener?.("change", onChange);
+  }, []);
 
   const onArrowKeys = (event: KeyboardEvent<HTMLFieldSetElement>) => {
     if (!["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"].includes(event.key)) return;
     event.preventDefault();
     setPlacement((current) => (current === "local" ? "cloud" : "local"));
   };
+
+  const aiNode = (
+    <motion.li
+      layoutId={wide ? "ai-processing" : undefined}
+      layout={wide}
+      initial={wide || reduced ? false : { opacity: 0, scale: 0.97 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: reduced ? 0 : 0.26, ease: "easeInOut" }}
+      className="gc-ai-node"
+    >
+      AI processing
+    </motion.li>
+  );
 
   return (
     <section id="privacy" className="gc-section gc-privacy" tabIndex={-1}>
@@ -61,32 +87,32 @@ export function LocalSection() {
               </div>
             </fieldset>
 
-            <div className="gc-privacy-columns">
-              <div className="gc-boundary gc-boundary--mac">
-                <p className="gc-boundary-title">On your Mac</p>
-                <ul className="gc-boundary-list">
-                  {ON_MAC.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                  {placement === "local" && <li className="gc-ai-node">AI processing</li>}
-                </ul>
-              </div>
-
-              <div
-                className={`gc-boundary gc-boundary--provider ${
-                  placement === "cloud" ? "is-active" : ""
-                }`}
-              >
-                <p className="gc-boundary-title">Your AI provider</p>
-                {placement === "cloud" ? (
+            <LayoutGroup id="privacy-boundary">
+              <div className="gc-privacy-columns">
+                <div className="gc-boundary gc-boundary--mac">
+                  <p className="gc-boundary-title">On your Mac</p>
                   <ul className="gc-boundary-list">
-                    <li className="gc-ai-node">AI processing</li>
+                    {ON_MAC.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                    {placement === "local" && aiNode}
                   </ul>
-                ) : (
-                  <p className="gc-boundary-empty">No AI text leaves your Mac in this comparison.</p>
-                )}
+                </div>
+
+                <div
+                  className={`gc-boundary gc-boundary--provider ${
+                    placement === "cloud" ? "is-active" : ""
+                  }`}
+                >
+                  <p className="gc-boundary-title">Your AI provider</p>
+                  {placement === "cloud" ? (
+                    <ul className="gc-boundary-list">{aiNode}</ul>
+                  ) : (
+                    <p className="gc-boundary-empty">No AI text leaves your Mac in this comparison.</p>
+                  )}
+                </div>
               </div>
-            </div>
+            </LayoutGroup>
 
             <p
               className="gc-privacy-explanation"

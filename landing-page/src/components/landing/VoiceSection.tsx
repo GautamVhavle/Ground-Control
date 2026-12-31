@@ -1,11 +1,14 @@
+import { motion, useReducedMotion } from "framer-motion";
 import { useState } from "react";
 
+import { EASE_OUT } from "../../lib/animations";
 import { Keycap } from "../demo/Keycap";
 import { VOICE_EXAMPLE } from "./landingContent";
 
 /** Ground Control Voice: one useful exchange, with honest model and download requirements. */
 export function VoiceSection() {
   const [followUp, setFollowUp] = useState(false);
+  const reduced = useReducedMotion() ?? false;
 
   return (
     <section id="voice" className="gc-section gc-voice" tabIndex={-1}>
@@ -50,10 +53,16 @@ export function VoiceSection() {
                 </div>
 
                 {followUp && (
-                  <div className="gc-voice-turn" data-voice-follow-up>
+                  <motion.div
+                    className="gc-voice-turn"
+                    data-voice-follow-up
+                    initial={{ opacity: 0, y: reduced ? 0 : 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: reduced ? 0 : 0.22, ease: EASE_OUT }}
+                  >
                     <p className="gc-voice-question">{VOICE_EXAMPLE.followUpQuestion}</p>
                     <p className="gc-voice-answer">{VOICE_EXAMPLE.followUpAnswer}</p>
-                  </div>
+                  </motion.div>
                 )}
               </div>
             </div>

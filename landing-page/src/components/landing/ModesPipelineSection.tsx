@@ -1,6 +1,8 @@
+import { motion, useReducedMotion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 
+import { EASE_OUT } from "../../lib/animations";
 import { buildPipeline } from "../../lib/pipelines";
 import { HERO_EXAMPLE, WRITING_EXAMPLES } from "./landingContent";
 import type { WritingMode } from "./landingContent";
@@ -10,6 +12,7 @@ const MODES = Object.entries(WRITING_EXAMPLES) as [WritingMode, (typeof WRITING_
 /** Compare how the same spoken sentence changes under each writing mode. */
 export function ModesPipelineSection() {
   const [mode, setMode] = useState<WritingMode>("plain");
+  const reduced = useReducedMotion() ?? false;
   const example = WRITING_EXAMPLES[mode];
   const steps = buildPipeline(example.config);
 
@@ -31,6 +34,14 @@ export function ModesPipelineSection() {
             <div className="gc-mode-options">
               {MODES.map(([id, item]) => (
                 <label key={id} className="gc-choice">
+                  {mode === id && (
+                    <motion.span
+                      layoutId="writing-mode-selection"
+                      className="gc-choice-indicator"
+                      aria-hidden="true"
+                      transition={{ duration: reduced ? 0 : 0.18, ease: EASE_OUT }}
+                    />
+                  )}
                   <input
                     type="radio"
                     name="writing-mode"
@@ -46,13 +57,17 @@ export function ModesPipelineSection() {
 
           <div className="gc-mode-result-block" aria-live="polite" aria-atomic="true">
             <p className="gc-mode-label">Result</p>
-            <p
+            <motion.p
+              key={mode}
               className="gc-mode-result"
               data-mode-result
               lang={example.lang}
+              initial={{ opacity: 0, y: reduced ? 0 : 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reduced ? 0 : 0.16, ease: EASE_OUT }}
             >
               {example.result}
-            </p>
+            </motion.p>
             <p className="gc-mode-requirement">{example.requirement}</p>
           </div>
 
