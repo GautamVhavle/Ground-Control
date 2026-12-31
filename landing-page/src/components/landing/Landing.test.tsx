@@ -7,6 +7,7 @@ import { Landing } from "./Landing";
 class MockIntersectionObserver implements IntersectionObserver {
   readonly root = null;
   readonly rootMargin = "";
+  readonly scrollMargin = "";
   readonly thresholds: readonly number[] = [];
   observe() {}
   unobserve() {}

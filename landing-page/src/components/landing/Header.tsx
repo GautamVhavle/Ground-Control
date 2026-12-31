@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { APP_VERSION, LINKS, sitePath } from "../../lib/constants";
 import { GithubMark } from "../ui/GithubMark";
+import { MAC_RELEASE_URL } from "./landingContent";
 
 interface NavLink {
   label: string;
@@ -88,7 +89,7 @@ export function Header() {
 
         <div className="gc-header-actions">
           <a
-            href={LINKS.releases}
+            href={MAC_RELEASE_URL}
             className="gc-button gc-button--ink gc-header-cta"
           >
             <Download aria-hidden="true" />
