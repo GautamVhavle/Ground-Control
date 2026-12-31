@@ -7,7 +7,7 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 from groundcontrol.config.settings import Settings, get_settings, override_settings
-from groundcontrol.runtime_warmup import RuntimeWarmupCoordinator
+from groundcontrol.runtime_warmup import IdleWarmupScheduler, RuntimeWarmupCoordinator
 
 
 def test_warmup_is_idempotent_and_throttled() -> None:
@@ -67,3 +67,25 @@ def test_voice_mode_does_not_warm_local_polish() -> None:
     finally:
         override_settings(previous)
     runtime.warm_loaded.assert_not_called()
+
+
+def test_idle_scheduler_forces_warmup_and_skips_active_recording() -> None:
+    coordinator = MagicMock()
+    coordinator.request.return_value = True
+    active = [False]
+    scheduler = IdleWarmupScheduler(coordinator, interval_s=60, should_skip=lambda: active[0])
+    assert scheduler.tick() is True
+    coordinator.request.assert_called_once_with(force=True)
+    coordinator.request.reset_mock()
+    active[0] = True
+    assert scheduler.tick() is False
+    coordinator.request.assert_not_called()
+
+
+def test_idle_scheduler_stops_cleanly() -> None:
+    coordinator = MagicMock()
+    scheduler = IdleWarmupScheduler(coordinator, interval_s=0.01)
+    scheduler.start()
+    threading.Event().wait(0.04)
+    scheduler.stop()
+    assert coordinator.request.called

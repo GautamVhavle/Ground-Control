@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 _DEFAULT_MIN_INTERVAL_S = 30.0
+_DEFAULT_IDLE_INTERVAL_S = 600.0
 
 
 class RuntimeWarmupCoordinator:
@@ -90,6 +91,49 @@ class RuntimeWarmupCoordinator:
             get_correction_runtime().warm_loaded()
         except Exception as exc:
             logger.warning("Local Polish resume warm-up failed", error=str(exc))
+
+
+class IdleWarmupScheduler:
+    """Keep already-loaded model pages warm during long active-computer idle periods."""
+
+    def __init__(
+        self,
+        coordinator: RuntimeWarmupCoordinator,
+        *,
+        interval_s: float = _DEFAULT_IDLE_INTERVAL_S,
+        should_skip: Callable[[], bool] | None = None,
+    ) -> None:
+        self._coordinator = coordinator
+        self._interval_s = max(0.001, interval_s)
+        self._should_skip = should_skip or (lambda: False)
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+
+    def start(self) -> None:
+        """Start one daemon scheduler thread; repeated starts are no-ops."""
+        if self._thread is not None and self._thread.is_alive():
+            return
+        self._stop.clear()
+        self._thread = threading.Thread(target=self._run, name="idle-model-warmup", daemon=True)
+        self._thread.start()
+
+    def stop(self) -> None:
+        """Stop the scheduler without waiting for work owned by the coordinator."""
+        self._stop.set()
+        thread = self._thread
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(timeout=1.0)
+        self._thread = None
+
+    def tick(self) -> bool:
+        """Run one keepalive decision; return whether warm-up was scheduled."""
+        if self._should_skip():
+            return False
+        return self._coordinator.request(force=True)
+
+    def _run(self) -> None:
+        while not self._stop.wait(self._interval_s):
+            self.tick()
 
 
 _runtime_warmup = RuntimeWarmupCoordinator()

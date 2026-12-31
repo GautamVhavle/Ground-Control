@@ -1,11 +1,8 @@
-"""Split a streaming LLM answer into chunks sized for gapless, low-latency speech.
+"""Split a streaming LLM answer at complete sentence boundaries for natural speech.
 
-The voice worker synthesises chunk *n+1* while chunk *n* plays. Kokoro runs at a real-time
-factor of about 0.75-0.85 on a busy laptop CPU, so a chunk may be at most about 1/0.85 = 1.18-1.33
-times longer than the previous one, or playback runs dry. Chunks therefore start short (fast
-first audio) and each one may be at most 1.15 times the previous chunk (measured in spoken
-characters), up to a cap. Cuts prefer sentence boundaries, then clause boundaries, then word
-boundaries. Fenced code blocks are never spoken.
+The worker synthesises sentence *n+1* while sentence *n* plays. A normal sentence is never
+split at a comma, semicolon, dash or space. Text without a boundary is capped at ``MAX_CHARS``
+and only then falls back to clause, word, or hard boundaries. Fenced code is never spoken.
 """
 
 from __future__ import annotations
@@ -16,9 +13,7 @@ from typing import Final
 from groundcontrol.voice._text import CODE_PLACEHOLDER, normalise_for_speech
 
 FIRST_MIN_CHARS: Final = 16
-FIRST_TARGET_CHARS: Final = 36
-GROWTH: Final = 1.15
-MAX_CHARS: Final = 220
+MAX_CHARS: Final = 420
 
 _SENTENCE_END = re.compile(r"[.!?…]+[\"')\]*_~]*(?=\s)|\n+")
 _CLAUSE_END = re.compile(r"[,;:](?=\s)|\s[-\u2013-](?=\s)")
@@ -57,18 +52,13 @@ class SentenceChunker:
         self,
         *,
         first_min_chars: int = FIRST_MIN_CHARS,
-        first_target_chars: int = FIRST_TARGET_CHARS,
-        growth: float = GROWTH,
         max_chars: int = MAX_CHARS,
     ) -> None:
         """Create an empty chunker with the given size policy."""
         self._first_min = first_min_chars
-        self._first_target = first_target_chars
-        self._growth = growth
         self._max = max_chars
         self._buffer = ""
         self._index = 0
-        self._last_len = 0
         self._code_seen = False
 
     @property
@@ -91,16 +81,10 @@ class SentenceChunker:
 
     # ------------------------------------------------------------------
 
-    def _target(self) -> int:
-        """Size limit of the next chunk: relative to the previous chunk, so it never outgrows
-        the audio that is already buffered."""
-        if self._index == 0:
-            return self._first_target
-        base = max(self._first_target, self._last_len)
-        return min(self._max, round(base * self._growth))
-
     def _min_len(self) -> int:
-        return self._first_min if self._index == 0 else max(self._first_min, self._target() // 2)
+        # The opening chunk merges a tiny fragment such as "Sure!" with the next
+        # sentence. Later sentences are emitted whole even when they are short.
+        return self._first_min if self._index == 0 else 1
 
     def _drain(self, *, final: bool) -> list[str]:
         self._strip_closed_fences()
@@ -125,7 +109,6 @@ class SentenceChunker:
         if not chunk:
             return None
         self._index += 1
-        self._last_len = len(chunk)
         return chunk
 
     def _strip_closed_fences(self) -> None:
@@ -151,27 +134,16 @@ class SentenceChunker:
         usable = self._buffer[:usable_len]
         if not usable.strip():
             return None
-        target = self._target()
         min_len = self._min_len()
-        window = self._clause_window(target)
         bounds = self._sentence_bounds(usable)
         if final and usable_len == len(self._buffer):
             # The end of the answer is a sentence boundary even without trailing whitespace.
             bounds.append(len(usable.rstrip()))
-        # The first chunk may end at a sentence boundary inside the look-ahead window, so a
-        # short opening sentence is spoken whole instead of being split before its last word.
-        limit = window if self._index == 0 else target
-        fitting = [b for b in bounds if min_len <= b <= limit and _is_safe_cut(usable, b)]
-
-        if self._index == 0 and fitting:
-            return fitting[0]
-        if len(usable) > target:
-            if fitting:
-                return fitting[-1]
-            # Wait until the text runs past the look-ahead window, so the cut never depends on
-            # how the text happened to be split into deltas.
-            if final or len(usable) > window:
-                return self._fallback_cut(usable, target, min_len, window)
+        for boundary in bounds:
+            if min_len <= boundary <= self._max and _is_safe_cut(usable, boundary):
+                return boundary
+        if len(usable) > self._max:
+            return self._fallback_cut(usable, self._max, min_len, self._max)
         if final:
             return usable_len
         return None
@@ -190,17 +162,9 @@ class SentenceChunker:
             bounds.append(end)
         return bounds
 
-    def _clause_window(self, target: int) -> int:
-        """Only the first chunk may extend to a clause boundary past its target."""
-        return round(target * 1.25) if self._index == 0 else target
-
     @staticmethod
     def _fallback_cut(text: str, target: int, min_len: int, window: int) -> int:
-        """Cut at the last clause boundary, else the last space, else hard at *target*.
-
-        A clause boundary may lie up to 25% past *target*: a natural pause is worth a slightly
-        longer chunk, while a bare word boundary is not.
-        """
+        """Cut an overlong sentence at its last clause, word, or hard character limit."""
         clause_window = text[:window]
         clauses = [
             m.end()

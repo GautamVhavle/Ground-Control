@@ -129,6 +129,8 @@ class LLMProvider(Protocol):
         *,
         temperature: float = 0.3,
         max_tokens: int = 1024,
+        timeout: float | None = None,
+        reasoning_effort: str | None = None,
     ) -> str:
         """Generate a text completion for *prompt*.
 
@@ -136,6 +138,9 @@ class LLMProvider(Protocol):
             prompt: The full input prompt string.
             temperature: Sampling temperature (0.0-2.0).
             max_tokens: Maximum tokens to generate.
+            timeout: Optional per-request deadline; providers that do not use HTTP ignore it.
+            reasoning_effort: Optional provider hint such as ``"none"`` for fast edits.
+                Providers without a reasoning control ignore it.
 
         Returns:
             The generated text, stripped of leading/trailing whitespace.

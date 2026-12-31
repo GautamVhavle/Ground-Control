@@ -15,8 +15,10 @@ from groundcontrol.config.settings import Settings, override_settings
 from groundcontrol.corrections import (
     LocalCorrectionService,
     MlxCorrectionService,
+    build_cloud_messages,
     build_messages,
     build_translation_prompt,
+    cloud_output_budget,
     get_correction_runtime,
     sanitize_output,
     set_correction_runtime,
@@ -56,8 +58,9 @@ class TestPromptAndSanitizer:
         expected = {
             "default": (
                 "spoken self-correction",
-                "Remove filler words",
-                "Do not paraphrase",
+                "smallest edits",
+                "obvious filler words",
+                "Do not rewrite, paraphrase",
                 "day after tomorrow",
             ),
             "professional": ("concise", "Do not add a greeting", "deadline"),
@@ -72,6 +75,38 @@ class TestPromptAndSanitizer:
             for fragment in fragments:
                 assert fragment in prompt, (mode_id, fragment)
             assert "{text}" not in prompt
+
+    def test_cloud_prompts_are_compact_and_have_no_local_examples(self) -> None:
+        local = build_messages("raw words", mode_id="default")
+        cloud = build_cloud_messages("raw words", mode_id="default")
+        local_size = sum(len(message["content"]) for message in local)
+        cloud_text = "\n".join(message["content"] for message in cloud)
+        assert sum(len(message["content"]) for message in cloud) < local_size * 0.55
+        assert "Let's meet at" not in cloud_text
+        assert "Input: raw words\nOutput:" in cloud_text
+        assert "smallest necessary edit" in cloud_text
+
+    def test_cloud_prompts_cover_each_builtin_mode(self) -> None:
+        for mode_id, expected in {
+            "default": "return the input unchanged",
+            "professional": "professional tone",
+            "friendly": "warm",
+            "casual": "relaxed",
+            "technical": "identifiers",
+        }.items():
+            messages = build_cloud_messages("raw words", mode_id=mode_id)
+            assert expected in messages[1]["content"].lower()
+
+    def test_custom_cloud_prompt_is_not_wrapped_in_local_examples(self) -> None:
+        messages = build_cloud_messages(
+            "hello", mode_id="custom", mode_prompt="Make this concise: {text}"
+        )
+        assert messages == [{"role": "user", "content": "Make this concise: hello"}]
+
+    def test_cloud_output_budget_scales_with_source_length(self) -> None:
+        assert cloud_output_budget("one two", 1024) == 48
+        assert cloud_output_budget("word " * 240, 1024) == 384
+        assert cloud_output_budget("word " * 1000, 512) == 512
 
     def test_ask_ai_prompt_is_grounded_and_plain_text_first(self) -> None:
         mode = next(mode for mode in Settings().llm.modes if mode.id == "ask_ai")
@@ -140,6 +175,14 @@ class TestPromptAndSanitizer:
         assert sanitize_output(corrected, source, "default") == corrected
         assert sanitize_output("Meeting.", source, "default") is None
 
+    def test_self_correction_cannot_justify_dropping_half_a_long_dictation(self) -> None:
+        source = " ".join(
+            ["Please check the deployment plan.", "Sorry, use the new one."]
+            + [f"Item {index} stays in the final list." for index in range(30)]
+        )
+        truncated = "Please check the deployment plan. Item 0 stays in the final list."
+        assert sanitize_output(truncated, source, "default") is None
+
     def test_temporal_correction_examples_allow_both_final_intentions(self) -> None:
         moved_later = "Uh can we have a meeting tomorrow, sorry, day after tomorrow please?"
         later_output = "Can we have a meeting the day after tomorrow, please?"
@@ -164,6 +207,11 @@ class TestPromptAndSanitizer:
         assert (
             sanitize_output("Let's meet at 5 pm, no sorry 4 pm.", clock_source, "default") is None
         )
+
+    def test_accepts_punctuation_cleanup_when_cloud_keeps_self_correction(self) -> None:
+        source = "um can we have a meeting day after tomorrow? sorry, uh tomorrow is fine"
+        cleaned = "Can we have a meeting day after tomorrow? Sorry, tomorrow is fine."
+        assert sanitize_output(cleaned, source, "default") == cleaned
 
     def test_accepts_resolved_time_name_and_quantity_corrections(self) -> None:
         cases = [
@@ -263,6 +311,49 @@ class TestPromptAndSanitizer:
                 "default",
             )
             == "We have sent the report."
+        )
+
+    def test_default_rejects_meaning_changing_rewrites(self) -> None:
+        cases = [
+            ("The server is not ready.", "The server is ready."),
+            ("The dog bit the man.", "The man bit the dog."),
+            ("Please send the report tomorrow.", "Please send the report today."),
+            ("Send the invoice to Alice.", "Send the invoice to Bob."),
+            ("Deploy the stable build.", "Deploy the stable release."),
+        ]
+        for source, output in cases:
+            assert sanitize_output(output, source, "default") is None, (source, output)
+
+    def test_default_accepts_contraction_normalisation_without_meaning_change(self) -> None:
+        assert (
+            sanitize_output("We cannot ship it.", "we can't ship it", "default")
+            == "We cannot ship it."
+        )
+        assert (
+            sanitize_output(
+                "We can't ship it on Friday because the server is not ready.",
+                "we cant ship it on friday because the server is not ready",
+                "default",
+            )
+            == "We can't ship it on Friday because the server is not ready."
+        )
+        assert (
+            sanitize_output("Let us meet tomorrow.", "let's meet tomorrow", "default")
+            == "Let us meet tomorrow."
+        )
+
+    def test_explicit_correction_can_change_negation(self) -> None:
+        source = "The server is not ready, sorry, it is ready."
+        assert sanitize_output("The server is ready.", source, "default") == "The server is ready."
+
+    def test_tone_modes_cannot_drop_negation_without_a_correction(self) -> None:
+        assert (
+            sanitize_output(
+                "Deploy the build to production.",
+                "Do not deploy the build to production.",
+                "professional",
+            )
+            is None
         )
 
     def test_tone_outputs_keep_their_own_style(self) -> None:
@@ -660,6 +751,68 @@ class TestPipelineCorrectionRouting:
         assert result.text == "LLM text."
         llm.generate.assert_called_once()
 
+    def test_pipeline_reports_transcribing_polishing_and_delivering_stages(self) -> None:
+        from groundcontrol.pipeline._runner import DefaultTranscriptionPipeline
+        from tests.unit.test_pipeline import _make_audio_buffer, _make_speech_engine, _make_vad
+
+        correction = MagicMock()
+        correction.correct.return_value = "clean text"
+        correction.uses_general_llm = False
+        stages: list[str] = []
+        pipeline = DefaultTranscriptionPipeline(
+            vad=_make_vad(),
+            speech_engine=_make_speech_engine(text="raw text"),
+            correction_provider=correction,
+        )
+        with patch("groundcontrol.system.clipboard.copy_text"):
+            result = pipeline.run(_make_audio_buffer(), stage_callback=stages.append)
+        assert result is not None
+        assert stages == ["transcribing", "polishing", "delivering"]
+
+    def test_rejected_cloud_correction_does_not_trigger_a_second_llm_call(self) -> None:
+        from groundcontrol.pipeline._runner import DefaultTranscriptionPipeline
+        from tests.unit.test_pipeline import _make_speech_engine, _make_vad
+
+        correction = MagicMock()
+        correction.correct.return_value = None
+        correction.uses_general_llm = True
+        llm = MagicMock()
+        pipeline = DefaultTranscriptionPipeline(
+            vad=_make_vad(),
+            speech_engine=_make_speech_engine(text="raw transcript"),
+            correction_provider=correction,
+            llm_provider=llm,
+            llm_enabled=True,
+            prompt_template="Clean: {text}",
+        )
+        result = self._run(pipeline)
+        assert result is not None
+        assert result.text == "raw transcript"
+        assert result.corrected_text is None
+        llm.generate.assert_not_called()
+
+    def test_empty_llm_response_never_replaces_raw_transcript(self) -> None:
+        from groundcontrol.pipeline._runner import DefaultTranscriptionPipeline
+        from tests.unit.test_pipeline import _make_speech_engine, _make_vad
+
+        correction = MagicMock()
+        correction.correct.return_value = None
+        correction.uses_general_llm = False
+        llm = MagicMock()
+        llm.generate.return_value = "   "
+        pipeline = DefaultTranscriptionPipeline(
+            vad=_make_vad(),
+            speech_engine=_make_speech_engine(text="keep this raw transcript"),
+            correction_provider=correction,
+            llm_provider=llm,
+            llm_enabled=True,
+            prompt_template="Clean: {text}",
+        )
+        result = self._run(pipeline)
+        assert result is not None
+        assert result.text == "keep this raw transcript"
+        assert result.corrected_text is None
+
     def test_local_correction_preferred_over_general_llm_for_text_modes(self) -> None:
         from groundcontrol.pipeline._runner import DefaultTranscriptionPipeline
         from tests.unit.test_pipeline import _make_speech_engine, _make_vad
@@ -813,8 +966,40 @@ class TestCorrectionRoutes:
         assert result == "Please send me the report by Friday."
         provider.generate.assert_called_once()
         prompt = provider.generate.call_args.args[0]
-        assert "concise, polished professional tone" in prompt
-        assert "dictation cleanup model" in prompt
+        assert "professional tone" in prompt
+        assert "dictation cleanup model" not in prompt
+        assert provider.generate.call_args.kwargs["timeout"] == 4.0
+        assert provider.generate.call_args.kwargs["max_tokens"] == 48
+        assert provider.generate.call_args.kwargs["reasoning_effort"] == "none"
+
+    def test_cloud_polish_timeout_keeps_raw_text(self) -> None:
+        settings = Settings()
+        llm = settings.llm.model_copy(update={"enabled": True})
+        corrections = settings.corrections.model_copy(update={"provider": "cloud"})
+        override_settings(settings.model_copy(update={"llm": llm, "corrections": corrections}))
+        provider = MagicMock()
+        provider.metadata.return_value.is_local = False
+        provider.generate.side_effect = TimeoutError("slow provider")
+
+        with patch("groundcontrol.llm.get_llm_provider", return_value=provider):
+            assert CorrectionRuntime().correct("hello world", mode_id="default") is None
+
+    def test_cloud_warmup_opens_provider_connection(self) -> None:
+        settings = Settings()
+        llm = settings.llm.model_copy(update={"enabled": True})
+        corrections = settings.corrections.model_copy(update={"provider": "cloud"})
+        override_settings(settings.model_copy(update={"llm": llm, "corrections": corrections}))
+
+        class WarmProvider:
+            warmed = 0
+
+            def warm_up(self) -> None:
+                self.warmed += 1
+
+        provider = WarmProvider()
+        with patch("groundcontrol.llm.get_llm_provider", return_value=provider):
+            CorrectionRuntime().warm_up()
+        assert provider.warmed == 1
 
     def test_cloud_polish_keeps_raw_text_when_llm_is_disabled(self) -> None:
         settings = Settings()

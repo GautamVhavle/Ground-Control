@@ -51,6 +51,22 @@ def _ms(seconds: float) -> str:
     return f"{round(seconds * 1000)}ms"
 
 
+def _emit_stage(callback: Callable[[str], None] | None, stage: str) -> None:
+    if callback is None:
+        return
+    try:
+        callback(stage)
+    except Exception as exc:
+        logger.debug("Pipeline stage notification failed", stage=stage, error=str(exc))
+
+
+def _nonempty_text(value: object) -> str | None:
+    if not isinstance(value, str):
+        return None
+    stripped = value.strip()
+    return stripped or None
+
+
 def _restore_clipboard_snapshot(snapshot: object, expected_text: str) -> None:
     """Restore the clipboard after the target app has consumed the pasted transcript."""
     try:
@@ -125,6 +141,7 @@ class DefaultTranscriptionPipeline:
         suppress_paste: bool = False,
         context: CapturedContext | None = None,
         segment_callback: Callable[[str], None] | None = None,
+        stage_callback: Callable[[str], None] | None = None,
     ) -> PipelineResult | None:
         """Run the full pipeline on *audio_buffer*.
 
@@ -148,6 +165,7 @@ class DefaultTranscriptionPipeline:
         """
         pipeline_start = time.perf_counter()
         latency = PipelineStageLatency()
+        _emit_stage(stage_callback, "transcribing")
 
         # ------------------------------------------------------------------
         # Stage 0: Resample to 16 kHz if the capture rate differs
@@ -334,12 +352,17 @@ class DefaultTranscriptionPipeline:
         _llm_active = (
             self._llm_enabled or self._translation_enabled
         ) and self._llm_provider is not None
+        correction_uses_general_llm = False
         try:
             if (
                 self._correction_provider is not None
                 and not self._translation_enabled
                 and self._active_mode_id not in (ASK_AI_MODE_ID, VOICE_AGENT_MODE_ID)
             ):
+                _emit_stage(stage_callback, "polishing")
+                correction_uses_general_llm = (
+                    getattr(self._correction_provider, "uses_general_llm", False) is True
+                )
                 corrected_text = self._correction_provider.correct(
                     raw_text,
                     mode_id=self._active_mode_id,
@@ -353,7 +376,9 @@ class DefaultTranscriptionPipeline:
                         result_length=len(corrected_text),
                     )
 
-            if corrected_text is None and _llm_active:
+            if corrected_text is None and _llm_active and not correction_uses_general_llm:
+                if self._active_mode_id not in (ASK_AI_MODE_ID, VOICE_AGENT_MODE_ID):
+                    _emit_stage(stage_callback, "polishing")
                 if self._active_mode_id == ASK_AI_MODE_ID and self._llm_enabled:
                     # Ask AI mode: transcribed audio is the user question; the captured
                     # context (copied text, documents, images) is the reference material.
@@ -432,12 +457,14 @@ class DefaultTranscriptionPipeline:
         finally:
             latency.llm_seconds = time.perf_counter() - llm_start
 
+        corrected_text = _nonempty_text(corrected_text)
         final_text = corrected_text if corrected_text is not None else raw_text
 
         # ------------------------------------------------------------------
         # Stage 3: Clipboard (non-fatal - log and continue on failure)
         # ------------------------------------------------------------------
         clipboard_start = time.perf_counter()
+        _emit_stage(stage_callback, "delivering")
         copied = False
         pasted = False
         deferred_paste = False

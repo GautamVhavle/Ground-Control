@@ -110,6 +110,7 @@ class TranscriptionPipeline(Protocol):
         suppress_paste: bool = False,
         context: CapturedContext | None = None,
         segment_callback: Callable[[str], None] | None = None,
+        stage_callback: Callable[[str], None] | None = None,
     ) -> PipelineResult | None:
         """Run the pipeline on *audio_buffer*.
 
@@ -125,6 +126,8 @@ class TranscriptionPipeline(Protocol):
                 recording start (Ask AI and Voice Agent modes).
             segment_callback: Optional callable invoked with each transcript
                 segment text as it is produced.  ``None`` disables streaming.
+            stage_callback: Optional callback receiving ``transcribing``,
+                ``polishing``, or ``delivering`` as the pipeline advances.
 
         Returns:
             A :class:`PipelineResult` when speech was detected and transcribed,

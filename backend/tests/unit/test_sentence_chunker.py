@@ -6,8 +6,6 @@ import pytest
 
 from groundcontrol.voice._chunker import (
     FIRST_MIN_CHARS,
-    FIRST_TARGET_CHARS,
-    GROWTH,
     MAX_CHARS,
     SentenceChunker,
 )
@@ -39,10 +37,6 @@ _STREAM_TEXTS: tuple[str, ...] = (
     ),
     "Before code.\n```python\nprint('hello')\n```\n",
 )
-
-
-def _target(index: int) -> int:
-    return min(MAX_CHARS, round(FIRST_TARGET_CHARS * GROWTH**index))
 
 
 def _run(text: str, step: int | None = None, chunker: SentenceChunker | None = None) -> list[str]:
@@ -97,11 +91,11 @@ def test_delta_size_invariance_after_code_fence() -> None:
 
 
 def test_first_chunk_at_first_sentence_end_within_window() -> None:
-    """The first chunk ends at the first sentence end in [first_min, first_target]."""
+    """The first chunk is the first complete sentence."""
     chunker = SentenceChunker()
     chunks = chunker.feed("The weather today is sunny. It will rain tomorrow afternoon though.")
     assert chunks == ["The weather today is sunny."]
-    assert FIRST_MIN_CHARS <= len(chunks[0]) <= FIRST_TARGET_CHARS
+    assert FIRST_MIN_CHARS <= len(chunks[0]) <= MAX_CHARS
 
 
 def test_first_chunk_emitted_before_target_is_reached() -> None:
@@ -125,21 +119,21 @@ def test_short_answer_is_only_emitted_at_flush() -> None:
     assert chunker.flush() == ["Sure!"]
 
 
-@pytest.mark.parametrize("text", [_LONG_ANSWER, "word " * 200, "alpha, beta; " * 60])
-def test_chunk_lengths_bounded_by_geometric_targets(text: str) -> None:
-    """Chunk n never exceeds 1.25 x target(n) (clause lookahead) plus a little slack."""
-    chunks = _run(text, 5)
-    assert len(chunks) > 3
-    for index, chunk in enumerate(chunks):
-        assert len(chunk) <= round(1.25 * _target(index)) + 2, (index, chunk)
+def test_each_complete_sentence_is_one_chunk() -> None:
+    """Normal sentences keep commas, clauses, and whole wording together."""
+    chunks = _run(_LONG_ANSWER, 5)
+    assert chunks
+    assert chunks[0] == "Sure! Here is a short summary of the meeting."
+    assert (
+        "The team agreed to ship the release on Friday after the final round of testing." in chunks
+    )
 
 
-def test_chunks_grow_over_time() -> None:
-    """Later chunks are allowed (and tend) to be longer than the first one."""
+def test_long_unpunctuated_text_is_capped_at_max_chars() -> None:
+    """Only a missing sentence boundary triggers fallback chunking."""
     chunks = _run("word " * 300)
-    assert len(chunks[0]) <= FIRST_TARGET_CHARS
-    assert max(len(c) for c in chunks) > 2 * FIRST_TARGET_CHARS
     assert all(len(c) <= MAX_CHARS for c in chunks)
+    assert len(chunks) > 1
 
 
 def test_long_text_without_punctuation_is_split_at_whitespace() -> None:
@@ -152,7 +146,7 @@ def test_long_text_without_punctuation_is_split_at_whitespace() -> None:
 
 def test_text_without_whitespace_is_hard_split_at_max() -> None:
     """A single huge word is hard-cut and no chunk exceeds max_chars."""
-    chunker = SentenceChunker(first_min_chars=5, first_target_chars=20, max_chars=30)
+    chunker = SentenceChunker(first_min_chars=5, max_chars=30)
     text = "x" * 200
     chunks = _run(text, 9, chunker)
     assert "".join(chunks) == text
@@ -168,9 +162,17 @@ def test_custom_max_chars_caps_every_chunk() -> None:
 
 def test_clause_boundary_preferred_over_word_boundary() -> None:
     """Past the target, a comma within the lookahead window wins over a bare space."""
-    chunker = SentenceChunker(first_min_chars=5, first_target_chars=24)
+    chunker = SentenceChunker(first_min_chars=5, max_chars=30)
     chunks = chunker.feed("one two three four five six, seven eight nine ten eleven twelve")
     assert chunks[0] == "one two three four five six,"
+
+
+def test_comma_never_splits_a_sentence_within_max_chars() -> None:
+    text = (
+        "This is a complete sentence with a comma, another clause, and a final phrase that "
+        "must stay together."
+    )
+    assert _run(text, 7) == [text]
 
 
 # ----------------------------------------------------------------------
@@ -218,7 +220,7 @@ def test_sentence_ends_are_boundaries(text: str) -> None:
 
 def test_newline_list_items_are_boundaries() -> None:
     """Each newline-separated list item is a candidate boundary."""
-    chunker = SentenceChunker(first_min_chars=5, first_target_chars=12, growth=1.0)
+    chunker = SentenceChunker(first_min_chars=5, max_chars=40)
     chunks = _run("- apples\n- bananas\n- cherries\n- dates\n", None, chunker)
     assert chunks == ["apples", "bananas", "cherries", "dates"]
 
@@ -255,7 +257,7 @@ def test_unclosed_code_block_announced_at_flush(step: int | None) -> None:
 
 def test_open_fence_holds_back_text_until_closed() -> None:
     """Text after an open fence is not spoken until the fence closes."""
-    chunker = SentenceChunker(first_min_chars=5, first_target_chars=10)
+    chunker = SentenceChunker(first_min_chars=5, max_chars=120)
     assert chunker.feed("```\ncode line one\ncode line two\n") == []
     later = chunker.feed("```\nAfter the code the explanation continues. More words follow.")
     assert later
@@ -266,7 +268,7 @@ def test_open_fence_holds_back_text_until_closed() -> None:
 
 def test_trailing_backtick_run_held_back() -> None:
     """A trailing backtick run may start a fence and is not spoken yet."""
-    chunker = SentenceChunker(first_min_chars=5, first_target_chars=10)
+    chunker = SentenceChunker(first_min_chars=5, max_chars=120)
     chunks = chunker.feed("Hello there friend ``")
     assert not any("`" in c for c in chunks)
     assert chunker._buffer.endswith("``")

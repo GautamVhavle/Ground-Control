@@ -123,6 +123,28 @@ def test_warm_up_swallows_unexpected_errors() -> None:
     assert len(recorder.requests) == 1
 
 
+def test_generate_applies_per_request_timeout_without_changing_provider_default() -> None:
+    requests: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(
+            200,
+            json={"choices": [{"message": {"content": "done"}}]},
+        )
+
+    provider = OpenAICompatibleProvider(
+        base_url="https://api.test/v1",
+        model="m",
+        timeout=30.0,
+        transport=httpx.MockTransport(respond),
+    )
+    assert provider.generate("first", timeout=4.0) == "done"
+    assert provider.generate("second") == "done"
+    assert set(requests[0].extensions["timeout"].values()) == {4.0}
+    assert set(requests[1].extensions["timeout"].values()) == {30.0}
+
+
 def test_warm_up_reuses_one_client_for_later_requests() -> None:
     recorder = _Transport()
     provider = OllamaProvider(transport=recorder.transport())

@@ -104,6 +104,10 @@ class PipelineSession:
                 logger.warning("Speech model unavailable - skipping recording", reason=reason)
                 self._publish("pipeline_skipped", {"reason": reason})
                 return
+
+            def publish_stage(stage: str) -> None:
+                self._publish("pipeline_stage", {"stage": stage})
+
             result = self._pipeline_factory().run(
                 audio_buf,
                 language=language,
@@ -111,6 +115,7 @@ class PipelineSession:
                 suppress_paste=segment_callback is not None and auto_paste,
                 context=context,
                 segment_callback=segment_callback,
+                stage_callback=publish_stage,
             )
             if result is None:
                 self._publish("pipeline_skipped", {"reason": "no_speech"})

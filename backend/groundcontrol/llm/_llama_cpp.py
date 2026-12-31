@@ -110,12 +110,16 @@ class LlamaCppProvider:
         *,
         temperature: float = 0.3,
         max_tokens: int = 1024,
+        timeout: float | None = None,
+        reasoning_effort: str | None = None,
     ) -> str:
         """Generate a completion for *prompt*.
 
         Raises:
             LLMError: If the model is not loaded or generation fails.
         """
+        # Local inference has no HTTP deadline or provider reasoning control.
+        _ = (timeout, reasoning_effort)
         if self._model is None:
             raise LLMError("llama.cpp model is not initialized - call initialize() first")
 
