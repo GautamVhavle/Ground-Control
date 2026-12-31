@@ -421,6 +421,22 @@ describe("OverlayIndicator - Voice Agent states", () => {
     expect(tooltip()).toBe("Ground Control - Ready");
   });
 
+  it("re-arms the processing deadline when the pipeline reports a new stage", () => {
+    vi.useFakeTimers();
+    const { socket, tooltip } = renderConnected();
+    act(() => socket.emit("pipeline_started", {}));
+    act(() => {
+      vi.advanceTimersByTime(10_000);
+      socket.emit("pipeline_stage", { stage: "polishing" });
+      vi.advanceTimersByTime(10_000);
+    });
+    expect(tooltip()).toBe("Ground Control - Processing…");
+    act(() => {
+      vi.advanceTimersByTime(5_000);
+    });
+    expect(tooltip()).toBe("Ground Control - Ready");
+  });
+
   it("re-arms the agent guard when speech starts", () => {
     vi.useFakeTimers();
     const { socket, tooltip } = renderConnected();

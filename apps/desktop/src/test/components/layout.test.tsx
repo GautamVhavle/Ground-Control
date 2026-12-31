@@ -123,6 +123,7 @@ describe("Sidebar", () => {
     expect(screen.getByRole("button", { name: /models/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /transformations/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /history/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "About" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^llms$/i })).not.toBeInTheDocument();
   });
 
@@ -179,15 +180,15 @@ describe("Sidebar", () => {
 
     it("shows the version returned by the hook", () => {
       render(<Sidebar />);
-      expect(screen.getByRole("button", { name: "Application version 1.2.3" })).toHaveTextContent(
+      expect(screen.getByLabelText("Application version 1.2.3")).toHaveTextContent(
         "v1.2.3",
       );
     });
 
-    it("navigates to About when clicked", () => {
+    it("opens About from its dedicated navigation button", () => {
       render(<Sidebar />);
       act(() => {
-        fireEvent.click(screen.getByRole("button", { name: /application version/i }));
+        fireEvent.click(screen.getByRole("button", { name: "About" }));
       });
       expect(useNavigationStore.getState().currentPage).toBe("about");
     });
@@ -196,13 +197,13 @@ describe("Sidebar", () => {
       fakeAppVersion.version = null;
       fakeAppVersion.isLoading = true;
       render(<Sidebar />);
-      expect(screen.getByRole("button", { name: "Application version" })).toHaveTextContent("");
+      expect(screen.getByLabelText("Application version")).toHaveTextContent("");
     });
 
     it("shows a placeholder when the version is unavailable", () => {
       fakeAppVersion.version = null;
       render(<Sidebar />);
-      expect(screen.getByRole("button", { name: "Application version" })).toHaveTextContent("v-");
+      expect(screen.getByLabelText("Application version")).toHaveTextContent("v-");
     });
   });
 

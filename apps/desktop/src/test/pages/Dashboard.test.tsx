@@ -5,6 +5,7 @@
 import { afterEach, describe, expect, it, beforeEach, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import { Dashboard } from "@/pages/Dashboard";
+import { useRecordingStore } from "@/stores/recording";
 import { INITIAL_AGENT_STATE, useVoiceAgentStore } from "@/stores/voiceAgent";
 import type {
   CorrectionStatusResponse,
@@ -225,6 +226,13 @@ beforeEach(() => {
   fakeConnection.status = "connected";
   fakeConnection.backendState = "running";
   fakeConnection.hasConnected = true;
+  useRecordingStore.setState({
+    isRecording: false,
+    isProcessing: false,
+    processingStage: null,
+    pending: false,
+    error: null,
+  });
   mockUseMutation.mockReturnValue({ mutate: vi.fn(), isPending: false });
   mockUseQueryClient.mockReturnValue({ invalidateQueries: vi.fn() });
 });
@@ -234,6 +242,22 @@ describe("Dashboard - connected state", () => {
     setupQueries();
     render(<Dashboard />);
     expect(screen.getByRole("heading", { name: /dashboard/i })).toBeInTheDocument();
+  });
+
+  it("shows an honest cloud-polish stage and its raw-transcript safety net", () => {
+    setupQueries({
+      correction: { ...BASE_CORRECTION, provider: "cloud", model_name: "GPT-5" },
+    });
+    useRecordingStore.setState({
+      isRecording: false,
+      isProcessing: true,
+      processingStage: "polishing",
+    });
+    render(<Dashboard />);
+    expect(screen.getByRole("heading", { name: "Polishing your text…" })).toBeInTheDocument();
+    expect(
+      screen.getByText("Cloud polish has a short deadline. Your raw transcript stays safe."),
+    ).toBeInTheDocument();
   });
 
   it("shows the loaded speech model display name", () => {

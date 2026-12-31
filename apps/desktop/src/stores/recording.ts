@@ -9,9 +9,12 @@ import { create } from "zustand";
 
 import { startRecording, stopRecording } from "@/services/http";
 
+export type ProcessingStage = "transcribing" | "polishing" | "delivering" | null;
+
 interface RecordingState {
   isRecording: boolean;
   isProcessing: boolean;
+  processingStage: ProcessingStage;
   pending: boolean;
   error: string | null;
 }
@@ -28,6 +31,7 @@ export type RecordingStore = RecordingState & RecordingActions;
 export const useRecordingStore = create<RecordingStore>((set, get) => ({
   isRecording: false,
   isProcessing: false,
+  processingStage: null,
   pending: false,
   error: null,
 
@@ -35,10 +39,10 @@ export const useRecordingStore = create<RecordingStore>((set, get) => ({
     try {
       set({ error: null });
       const result = await startRecording(backendUrl);
-      set({ isRecording: result.is_recording, isProcessing: false });
+      set({ isRecording: result.is_recording, isProcessing: false, processingStage: null });
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to start recording";
-      set({ isRecording: false, isProcessing: false, error: message });
+      set({ isRecording: false, isProcessing: false, processingStage: null, error: message });
       throw err;
     }
   },
@@ -47,10 +51,14 @@ export const useRecordingStore = create<RecordingStore>((set, get) => ({
     try {
       set({ error: null });
       const result = await stopRecording(backendUrl);
-      set({ isRecording: result.is_recording, isProcessing: !result.is_recording });
+      set({
+        isRecording: result.is_recording,
+        isProcessing: !result.is_recording,
+        processingStage: result.is_recording ? null : "transcribing",
+      });
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to stop recording";
-      set({ isRecording: false, isProcessing: false, error: message });
+      set({ isRecording: false, isProcessing: false, processingStage: null, error: message });
       throw err;
     }
   },
@@ -67,6 +75,10 @@ export const useRecordingStore = create<RecordingStore>((set, get) => ({
   },
 
   setRecording: (isRecording: boolean) => {
-    set({ isRecording });
+    set(
+      isRecording
+        ? { isRecording: true, isProcessing: false, processingStage: null }
+        : { isRecording: false },
+    );
   },
 }));
