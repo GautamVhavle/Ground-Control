@@ -91,8 +91,8 @@ export function PrivateSlide() {
                 ))}
               </div>
               <p className="mt-3 text-[12px] leading-snug text-white/40">
-                Ready to use offline from the first launch. Larger speech models download later if
-                you want them.
+                Downloaded on demand after onboarding with verified checksums. The installer
+                contains no model weights.
               </p>
             </div>
           </SlideItem>

@@ -164,7 +164,7 @@ export function VoiceSection() {
         <SectionHeader
           index="03"
           label="Ground Control Voice"
-          meta="Complete-sentence speech · v1.6"
+          meta="Complete-sentence speech · v1.7"
           title="Ask out loud. Hear the answer."
           subtitle="Hold Option+Space, ask a question, and keep the whole exchange in one calm workspace. Show it your screen or a document, type a follow-up, and hear a natural answer that is spoken on your Mac."
         />
