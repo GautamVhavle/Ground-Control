@@ -296,6 +296,7 @@ class DefaultVoiceAgentService:
                 temperature=cfg.llm.temperature,
                 max_tokens=max_tokens_for(agent_cfg.answer_length),
                 cancel=turn.cancel,
+                reasoning_effort="none",
             ):
                 if turn.llm_first_token_at is None:
                     turn.llm_first_token_at = self._clock()

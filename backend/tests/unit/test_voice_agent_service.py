@@ -125,7 +125,7 @@ class FakeChatProvider:
         self.model_name = model_name
         self.metadata_error = metadata_error
         self.calls: list[list[ChatMessage]] = []
-        self.kwargs: list[dict[str, float | int]] = []
+        self.kwargs: list[dict[str, float | int | str | None]] = []
         self.blocking = threading.Event()
         self.release = threading.Event()
         self.release.set()
@@ -175,10 +175,17 @@ class FakeChatProvider:
         temperature: float = 0.3,
         max_tokens: int = 1024,
         cancel: threading.Event | None = None,
+        reasoning_effort: str | None = None,
     ) -> Iterator[str]:
         """Record the call and stream the next script."""
         self.calls.append(list(messages))
-        self.kwargs.append({"temperature": temperature, "max_tokens": max_tokens})
+        self.kwargs.append(
+            {
+                "temperature": temperature,
+                "max_tokens": max_tokens,
+                "reasoning_effort": reasoning_effort,
+            }
+        )
         script = self.scripts[min(len(self.calls), len(self.scripts)) - 1]
         return self._run(script, messages, cancel)
 
@@ -490,7 +497,7 @@ class TestHappyPath:
         h.ask()
         h.completed()
 
-        assert llm.kwargs == [{"temperature": 0.7, "max_tokens": 160}]
+        assert llm.kwargs == [{"temperature": 0.7, "max_tokens": 160, "reasoning_effort": "none"}]
         assert h.voice.start_calls == 1
 
     def test_history_sent_on_second_turn(self, make_harness: Callable[..., Harness]) -> None:

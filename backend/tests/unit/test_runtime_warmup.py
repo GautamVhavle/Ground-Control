@@ -82,6 +82,20 @@ def test_idle_scheduler_forces_warmup_and_skips_active_recording() -> None:
     coordinator.request.assert_not_called()
 
 
+def test_idle_scheduler_default_interval_keeps_models_hot_every_three_minutes() -> None:
+    scheduler = IdleWarmupScheduler(MagicMock())
+    assert scheduler.interval_s == 180.0
+
+
+def test_speech_warmup_never_loads_an_unloaded_model() -> None:
+    engine = MagicMock()
+    engine.is_loaded.return_value = False
+    coordinator = RuntimeWarmupCoordinator(min_interval_s=0)
+    with patch("groundcontrol.speech.get_speech_engine", return_value=engine):
+        coordinator._warm_speech()
+    engine.warm_up.assert_not_called()
+
+
 def test_idle_scheduler_stops_cleanly() -> None:
     coordinator = MagicMock()
     scheduler = IdleWarmupScheduler(coordinator, interval_s=0.01)
