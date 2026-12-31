@@ -28,7 +28,7 @@ interface AmbientGlowProps {
 /** A single restrained radial light behind a section. */
 export function AmbientGlow({
   className = "",
-  color = "radial-gradient(closest-side, rgba(79,70,229,0.10), rgba(79,70,229,0.03) 55%, transparent)",
+  color = "radial-gradient(closest-side, rgba(21,94,239,0.10), rgba(21,94,239,0.025) 55%, transparent)",
 }: AmbientGlowProps) {
   return (
     <div
@@ -57,7 +57,7 @@ export interface SpotlightCardProps {
 export function SpotlightCard({
   children,
   className = "",
-  color = "rgba(79,70,229,0.07)",
+  color = "rgba(21,94,239,0.07)",
   size = 360,
 }: SpotlightCardProps) {
   const ref = useRef<HTMLDivElement>(null);

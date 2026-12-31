@@ -61,6 +61,7 @@ export function Dashboard() {
   const queryClient = useQueryClient();
   const isRecording = useRecordingStore((s) => s.isRecording);
   const isProcessing = useRecordingStore((s) => s.isProcessing);
+  const processingStage = useRecordingStore((s) => s.processingStage);
   const toggleRecording = useRecordingStore((s) => s.toggle);
   const pending = useRecordingStore((s) => s.pending);
   const [lastTranscript, setLastTranscript] = useState<string>("");
@@ -292,7 +293,11 @@ export function Dashboard() {
   const stateLabel = isRecording
     ? "Recording"
     : isProcessing
-      ? "Transcribing…"
+      ? processingStage === "polishing"
+        ? "Polishing your text…"
+        : processingStage === "delivering"
+          ? "Finishing up…"
+          : "Transcribing…"
       : resultFeedback === "done" && ready
         ? "Done. Your text is ready"
         : resultFeedback === "skipped"
@@ -387,7 +392,13 @@ export function Dashboard() {
               ) : isRecording ? (
                 "Release the shortcut or click stop"
               ) : isProcessing ? (
-                "Preparing your transcript"
+                processingStage === "polishing"
+                  ? correctionStatus?.provider === "cloud"
+                    ? "Cloud polish has a short deadline. Your raw transcript stays safe."
+                    : "Improving clarity while preserving your meaning"
+                  : processingStage === "delivering"
+                    ? "Almost ready"
+                    : "Preparing your transcript"
               ) : resultFeedback === "done" ? (
                 "Transcript ready below"
               ) : resultFeedback === "skipped" ? (

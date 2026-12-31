@@ -9,6 +9,7 @@ import {
   AudioLines,
   Volume2,
   Settings,
+  Info,
   ChevronDown,
   MoreHorizontal,
   type LucideIcon,
@@ -40,6 +41,7 @@ const NAV_ITEMS: NavEntry[] = [
 ];
 
 const BOTTOM_NAV_ITEMS: NavEntry[] = [
+  { id: "about", label: "About", icon: Info },
   { id: "settings", label: "Settings", icon: Settings },
 ];
 
@@ -221,14 +223,10 @@ export function Sidebar() {
           </div>
         )}
         <div className="flex items-center">
-          <button
-            type="button"
-            onClick={() => navigate("about")}
-            onMouseEnter={() => preloadPage("about")}
-            onFocus={() => preloadPage("about")}
+          <div
             aria-label={version ? `Application version ${version}` : "Application version"}
             title="About Ground Control"
-            className="flex min-h-6 flex-1 items-center justify-start rounded-md px-2.5 text-[10px] text-muted-foreground/60 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="flex min-h-6 flex-1 items-center justify-start px-2.5 text-[10px] text-muted-foreground/60"
           >
             {versionLoading ? (
               <span
@@ -238,7 +236,7 @@ export function Sidebar() {
             ) : (
               <span className="font-mono">{version ? `v${version}` : "v-"}</span>
             )}
-          </button>
+          </div>
         </div>
       </div>
     </nav>

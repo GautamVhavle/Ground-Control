@@ -550,6 +550,19 @@ def _make_lifespan(
 
             threading.Thread(target=_warm_clipboard, daemon=True, name="clipboard-warmup").start()
 
+        # macOS may page hot Metal/CPU model weights out during long active idle periods.
+        # A quiet loaded-only keepalive avoids waiting for a cold page-in on the next hold.
+        from groundcontrol.runtime_warmup import IdleWarmupScheduler, get_runtime_warmup
+
+        idle_warmup = IdleWarmupScheduler(
+            get_runtime_warmup(),
+            should_skip=lambda: (
+                recording_controller is not None and recording_controller.is_recording()
+            ),
+        )
+        idle_warmup.start()
+        app.state.idle_warmup = idle_warmup
+
         # ------------------------------------------------------------------
         # Hotkey system (degrades gracefully if pynput is not installed).
         # ------------------------------------------------------------------
@@ -679,6 +692,9 @@ def _make_lifespan(
         try:
             yield
         finally:
+            idle_warmup = getattr(app.state, "idle_warmup", None)
+            if idle_warmup is not None:
+                idle_warmup.stop()
             session = getattr(app.state, "pipeline_session", None)
             if session is not None:
                 session.shutdown()

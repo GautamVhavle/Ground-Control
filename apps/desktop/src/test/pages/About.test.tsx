@@ -196,6 +196,19 @@ describe("About - static content", () => {
       "https://github.com/GautamVhavle/Ground-Control/blob/main/LICENSE",
     );
   });
+
+  it("renders the crafted footer with product and privacy identity", () => {
+    render(<About />);
+    const footer = screen.getByRole("contentinfo");
+    expect(footer).toHaveTextContent("A quiet voice layer for your Mac");
+    expect(footer).toHaveTextContent("Apple silicon");
+    expect(footer).toHaveTextContent("Private by default");
+    expect(footer).toHaveTextContent("Open source");
+    expect(screen.getByRole("link", { name: /Built in the open/i })).toHaveAttribute(
+      "href",
+      "https://github.com/GautamVhavle/Ground-Control",
+    );
+  });
 });
 
 describe("About - backend version badge", () => {

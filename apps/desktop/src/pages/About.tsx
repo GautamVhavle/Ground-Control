@@ -9,6 +9,8 @@ import {
   Cpu,
   ExternalLink,
   Gauge,
+  Laptop,
+  LockKeyhole,
   MemoryStick,
   MonitorCog,
   Scale,
@@ -177,14 +179,14 @@ export function About(): React.JSX.Element {
       />
 
       <m.div custom={0} initial="hidden" animate="visible" variants={CARD_VARIANTS}>
-        <section className="relative overflow-hidden rounded-[24px] border border-white/[0.08] bg-[linear-gradient(135deg,rgba(255,255,255,0.06),rgba(255,255,255,0.018))] shadow-[0_24px_70px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.055)]">
+        <section className="relative overflow-hidden rounded-[28px] border border-white/[0.095] bg-[linear-gradient(135deg,rgba(255,255,255,0.075),rgba(255,255,255,0.02)_46%,rgba(10,132,255,0.045))] shadow-[0_28px_80px_rgba(0,0,0,0.32),inset_0_1px_0_rgba(255,255,255,0.075)]">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-[#0A84FF]/[0.16] blur-3xl"
+            className="pointer-events-none absolute -right-20 -top-28 h-80 w-80 rounded-full bg-[#0A84FF]/[0.18] blur-3xl"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -bottom-28 left-1/4 h-56 w-56 rounded-full bg-[#8b7cf6]/[0.12] blur-3xl"
+            className="pointer-events-none absolute -bottom-32 left-1/4 h-64 w-64 rounded-full bg-[#64D2FF]/[0.09] blur-3xl"
           />
           <div className="relative flex flex-col gap-7 px-6 py-7 sm:px-8 sm:py-8 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 items-center gap-4 sm:gap-5">
@@ -196,20 +198,20 @@ export function About(): React.JSX.Element {
                 />
               </div>
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-agent-cyan">
-                  Local-first voice workspace
+                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#64D2FF]">
+                  Ground Control for macOS
                 </p>
                 <h2 className="mt-1 text-[28px] font-semibold tracking-[-0.035em] text-foreground sm:text-[32px]">
                   Ground Control
                 </h2>
-                <p className="mt-1.5 max-w-xl text-[13px] leading-6 text-muted-foreground">
+                <p className="mt-2 max-w-xl text-[13px] leading-6 text-zinc-300/80">
                   Fast, private dictation and a focused voice agent in one native Mac workspace.
                   Your audio and transcripts stay on your device.
                 </p>
               </div>
             </div>
 
-            <div className="grid shrink-0 grid-cols-3 divide-x divide-white/[0.07] rounded-2xl border border-white/[0.07] bg-black/15 px-1 py-3 lg:w-[330px]">
+            <div className="grid shrink-0 grid-cols-3 divide-x divide-white/[0.08] rounded-[18px] border border-white/[0.09] bg-black/20 px-1 py-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] backdrop-blur-xl lg:w-[336px]">
               <div className="px-4">
                 <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                   App
@@ -467,18 +469,72 @@ export function About(): React.JSX.Element {
       </m.div>
 
       <m.div custom={5} initial="hidden" animate="visible" variants={CARD_VARIANTS}>
-        <div className="flex items-center justify-center gap-3 rounded-2xl border border-white/[0.055] bg-white/[0.018] px-4 py-4">
-          <img
-            src={LOGO_SRC}
-            alt=""
+        <footer
+          aria-labelledby="about-footer-title"
+          className="relative overflow-hidden rounded-[24px] border border-white/[0.075] bg-[linear-gradient(135deg,rgba(255,255,255,0.055),rgba(255,255,255,0.015))] px-5 py-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] sm:px-6 sm:py-6"
+        >
+          <div
             aria-hidden="true"
-            draggable={false}
-            className="h-6 w-6 rounded-lg opacity-75"
+            className="pointer-events-none absolute -right-10 -top-16 h-40 w-40 rounded-full bg-[#0A84FF]/[0.1] blur-3xl"
           />
-          <p className="text-[11px] text-muted-foreground">
-            Ground Control is free and open source under the MIT License.
-          </p>
-        </div>
+          <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex min-w-0 items-center gap-4">
+              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-white/[0.09] bg-white/[0.05] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+                <img
+                  src={LOGO_SRC}
+                  alt=""
+                  aria-hidden="true"
+                  draggable={false}
+                  className="h-8 w-8 object-contain"
+                />
+              </div>
+              <div className="min-w-0">
+                <p
+                  id="about-footer-title"
+                  className="text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-500"
+                >
+                  Built with intent
+                </p>
+                <h2 className="mt-1 text-[18px] font-semibold tracking-[-0.025em] text-zinc-100">
+                  A quiet voice layer for your Mac
+                </h2>
+                <p className="mt-1 max-w-lg text-[11.5px] leading-5 text-zinc-400">
+                  Ground Control is free and open source under the MIT License. Local processing
+                  stays private by default, with cloud features only when you choose them.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2 lg:max-w-[390px] lg:justify-end">
+              {[
+                { icon: Laptop, label: "Apple silicon" },
+                { icon: LockKeyhole, label: "Private by default" },
+                { icon: CheckCircle2, label: "Open source" },
+              ].map(({ icon: Icon, label }) => (
+                <span
+                  key={label}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.075] bg-black/15 px-3 py-1.5 text-[10px] font-medium text-zinc-300"
+                >
+                  <Icon className="h-3 w-3 text-[#64D2FF]" aria-hidden="true" />
+                  {label}
+                </span>
+              ))}
+            </div>
+          </div>
+          <div className="relative mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.065] pt-4 text-[10px] text-zinc-500">
+            <span>Ground Control {appVersion ? `v${appVersion}` : "v-"}</span>
+            <a
+              href="https://github.com/GautamVhavle/Ground-Control"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-md text-zinc-400 transition-colors hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <GithubMark className="h-3 w-3" />
+              Built in the open
+              <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+            </a>
+          </div>
+        </footer>
       </m.div>
     </PageShell>
   );

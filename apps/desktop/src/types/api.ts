@@ -17,6 +17,7 @@ export type WebSocketMessageType =
   | "pong"
   | "error"
   | "pipeline_started"
+  | "pipeline_stage"
   | "pipeline_skipped"
   | "transcription_result"
   | "transcription_progress"
@@ -162,6 +163,7 @@ export interface CorrectionSettings {
   model_id: string | null;
   temperature: number;
   max_tokens: number;
+  cloud_timeout_seconds?: number;
 }
 
 export interface AudioSettings {

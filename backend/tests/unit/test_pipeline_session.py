@@ -242,6 +242,34 @@ def test_pipeline_started_carries_context_summary_and_run_gets_context() -> None
 
 
 @pytest.mark.unit
+def test_pipeline_stages_are_published_in_order() -> None:
+    publish = MagicMock(return_value=None)
+    pipeline = MagicMock()
+
+    def run(_audio: AudioBuffer, **kwargs: object) -> None:
+        callback = kwargs["stage_callback"]
+        assert callable(callback)
+        callback("transcribing")
+        callback("polishing")
+        callback("delivering")
+        return
+
+    pipeline.run.side_effect = run
+    session = PipelineSession(lambda: pipeline, publish, MagicMock(), lambda: None)
+    try:
+        session.submit(_buffer(), language=None, auto_paste=False, context=None).result(2)
+        assert publish.call_args_list == [
+            call("pipeline_started", {"context_summary": None}),
+            call("pipeline_stage", {"stage": "transcribing"}),
+            call("pipeline_stage", {"stage": "polishing"}),
+            call("pipeline_stage", {"stage": "delivering"}),
+            call("pipeline_skipped", {"reason": "no_speech"}),
+        ]
+    finally:
+        session.shutdown()
+
+
+@pytest.mark.unit
 def test_result_payload_propagates_context_summary() -> None:
     publish = MagicMock(return_value=None)
     persist = MagicMock()

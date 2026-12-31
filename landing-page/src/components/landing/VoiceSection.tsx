@@ -162,11 +162,11 @@ export function VoiceSection() {
     <section id="voice" className="relative py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-6">
         <SectionHeader
-          index="05"
+          index="03"
           label="Ground Control Voice"
-          meta="New in v1.2"
+          meta="Complete-sentence speech in v1.5"
           title="Ask out loud. Hear the answer."
-          subtitle="Same shortcut, different mode. Ask a question, show it your screen or a document, and Ground Control talks back in a natural voice that runs on your Mac."
+          subtitle="Hold Option+Space, ask a question, and keep the whole exchange in one calm workspace. Show it your screen or a document, type a follow-up, and hear a natural answer that is spoken on your Mac."
         />
 
         <motion.div
@@ -244,11 +244,10 @@ export function VoiceSection() {
         </motion.div>
 
         <p className="mt-8 text-center text-sm text-zinc-500">
-          Kokoro voice · runs on your Mac · first words in about a second*
+          Kokoro voice · 41 voices · synthesized on your Mac · complete sentences, not fragments
         </p>
         <p className="mt-1 text-center text-xs text-zinc-400">
-          *Measured with Azure OpenAI. With a local AI, speed depends on your Mac. Voice needs an AI
-          model set up.
+          *Voice Agent needs an AI model set up. Speed depends on your Mac and provider.
         </p>
       </div>
     </section>

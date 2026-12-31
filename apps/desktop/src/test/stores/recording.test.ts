@@ -18,6 +18,7 @@ beforeEach(() => {
   useRecordingStore.setState({
     isRecording: false,
     isProcessing: false,
+    processingStage: null,
     pending: false,
     error: null,
   });
@@ -35,6 +36,7 @@ describe("recording store failure recovery", () => {
     expect(useRecordingStore.getState()).toMatchObject({
       isRecording: false,
       isProcessing: false,
+      processingStage: null,
       error: "Microphone unavailable",
     });
   });
@@ -50,6 +52,7 @@ describe("recording store failure recovery", () => {
     expect(useRecordingStore.getState()).toMatchObject({
       isRecording: false,
       isProcessing: false,
+      processingStage: null,
       error: "Stop request failed",
     });
   });
@@ -63,6 +66,7 @@ describe("recording store failure recovery", () => {
     expect(useRecordingStore.getState()).toMatchObject({
       isRecording: false,
       isProcessing: true,
+      processingStage: "transcribing",
       error: null,
     });
   });

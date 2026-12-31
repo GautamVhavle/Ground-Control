@@ -16,7 +16,9 @@ from groundcontrol.corrections._apple import (
     get_apple_foundation_status,
 )
 from groundcontrol.corrections._prompts import (
+    build_cloud_messages,
     build_messages,
+    cloud_output_budget,
     sanitize_output,
 )
 from groundcontrol.models._catalog import (
@@ -386,8 +388,18 @@ class CorrectionRuntime:
         """Whether a correction engine is currently ready to serve a request."""
         return self.status_state() in {"ready", "fallback"}
 
+    @property
+    def uses_general_llm(self) -> bool:
+        """Whether this runtime delegates corrections to the configured AI Provider."""
+        from groundcontrol.config.settings import get_settings
+
+        return get_settings().corrections.provider == "cloud"
+
     def warm_loaded(self) -> None:
         """Page an already-loaded model back in without cold-loading a new one."""
+        if self.uses_general_llm:
+            self.warm_up()
+            return
         with self._lock:
             loaded = (self._service is not None and self._service.is_ready) or (
                 self._apple_service is not None and self._apple_service.is_ready
@@ -428,6 +440,16 @@ class CorrectionRuntime:
         if not cfg.corrections.enabled:
             return
         if cfg.corrections.provider == "cloud":
+            if cfg.llm.enabled:
+                try:
+                    from groundcontrol.llm import get_llm_provider
+                    from groundcontrol.llm._types import WarmableLLMProvider
+
+                    provider = get_llm_provider()
+                    if isinstance(provider, WarmableLLMProvider):
+                        provider.warm_up()
+                except Exception as exc:
+                    logger.debug("Cloud polish connection warm-up failed", error=str(exc))
             return
         active_mode_id = cfg.llm.active_mode_id
         warm_mode_id = (
@@ -610,14 +632,20 @@ class CorrectionRuntime:
             if metadata.is_local:
                 logger.warning("Cloud polish requires a non-local AI Provider")
                 return None
-            messages = build_messages(text, mode_id=mode_id, mode_prompt=mode_prompt)
+            settings = get_settings()
+            messages = build_cloud_messages(text, mode_id=mode_id, mode_prompt=mode_prompt)
             prompt = "\n\n".join(message["content"] for message in messages)
             raw = provider.generate(
                 prompt,
                 temperature=temperature,
-                max_tokens=max_tokens,
+                max_tokens=cloud_output_budget(text, max_tokens),
+                timeout=settings.corrections.cloud_timeout_seconds,
+                reasoning_effort="none",
             )
-            return sanitize_output(raw, text, mode_id)
+            cleaned = sanitize_output(raw, text, mode_id)
+            if cleaned is None:
+                logger.info("Cloud correction output was rejected", mode=mode_id)
+            return cleaned
         except Exception as exc:
             logger.warning("Cloud polish unavailable - keeping raw transcript", error=str(exc))
             return None

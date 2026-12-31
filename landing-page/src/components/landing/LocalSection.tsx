@@ -174,7 +174,7 @@ export function LocalSection() {
     <section id="privacy" className="relative py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-6">
         <SectionHeader
-          index="07"
+          index="04"
           label="Private by design"
           meta="Local-first"
           title="Everything stays on your Mac."

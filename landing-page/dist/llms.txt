@@ -2,7 +2,7 @@
 
 > Private, local-first dictation and voice for Apple silicon Mac.
 
-Ground Control is an open-source macOS app that turns speech into clean text in any application. Hold Option, speak naturally, release, and Ground Control pastes the result into the active app. Phonon 2.5 English is the default on-device speech model. Optional Whisper models add multilingual transcription. Local Polish handles deterministic cleanup and on-device tone rewrites. An optional provider connection unlocks Ask AI, translation, and spoken Voice answers.
+Ground Control is an open-source macOS app that turns speech into clean text in any application. Hold Option, speak naturally, release, and Ground Control pastes the result into the active app. Phonon 2.5 English is the default on-device speech model. Optional Whisper models add multilingual transcription. Model-backed Local Polish handles Default cleanup and tone transformations on device, with an optional Cloud Polish engine. An optional provider connection unlocks Ask AI, translation, and spoken Voice Agent answers.
 
 ## Primary links
 
@@ -10,6 +10,12 @@ Ground Control is an open-source macOS app that turns speech into clean text in 
 - [Download for Mac](https://github.com/GautamVhavle/Ground-Control/releases)
 - [Source code](https://github.com/GautamVhavle/Ground-Control)
 - [Documentation](https://github.com/GautamVhavle/Ground-Control#readme)
+- [Setup and reference docs](https://gautamvhavle.github.io/Ground-Control/docs/)
+- [Release notes](https://gautamvhavle.github.io/Ground-Control/changelog/)
+- [Public roadmap](https://gautamvhavle.github.io/Ground-Control/roadmap/)
+- [Contributor guide](https://gautamvhavle.github.io/Ground-Control/community/)
+- [Privacy boundary](https://gautamvhavle.github.io/Ground-Control/privacy/)
+- [Local browser demo](https://gautamvhavle.github.io/Ground-Control/demo/)
 
 ## Platform
 
@@ -24,3 +30,6 @@ Ground Control is an open-source macOS app that turns speech into clean text in 
 - The app is MIT licensed and the source is public.
 - Optional cloud providers include OpenCode Go, OpenAI, Anthropic, Gemini, xAI, Groq, Mistral, DeepSeek, OpenRouter, Together, and Azure OpenAI.
 - Local providers include Ollama, LM Studio, llama.cpp, and importable local model engines.
+- The current public version is Ground Control 1.5.0.
+- Voice Agent keeps a chat-style conversation and can speak answers locally with Kokoro-82M.
+- The browser demo uses the open-source Phonon-2 Web WASM engine. Its 163 MB model downloads only after explicit consent, is cached in the browser, and transcribes audio on device.

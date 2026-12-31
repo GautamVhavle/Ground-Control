@@ -58,17 +58,34 @@ export function useDesktopEvents(settings: SettingsResponse | undefined) {
     if (type === "status_update") {
       switch (payload.status) {
         case "recording_started":
-          useRecordingStore.setState({ isRecording: true, isProcessing: false });
+          useRecordingStore.setState({
+            isRecording: true,
+            isProcessing: false,
+            processingStage: null,
+          });
           break;
         case "recording_stopped":
-          useRecordingStore.setState({ isRecording: false, isProcessing: true });
+          useRecordingStore.setState({
+            isRecording: false,
+            isProcessing: true,
+            processingStage: "transcribing",
+          });
           break;
         case "recording_cancelled":
-          useRecordingStore.setState({ isRecording: false, isProcessing: false });
+          useRecordingStore.setState({
+            isRecording: false,
+            isProcessing: false,
+            processingStage: null,
+          });
           break;
       }
     } else if (type === "pipeline_started") {
-      useRecordingStore.setState({ isProcessing: true });
+      useRecordingStore.setState({ isProcessing: true, processingStage: "transcribing" });
+    } else if (type === "pipeline_stage") {
+      const stage = payload.stage;
+      if (stage === "transcribing" || stage === "polishing" || stage === "delivering") {
+        useRecordingStore.setState({ isProcessing: true, processingStage: stage });
+      }
     } else if (type === "transcription_result" || type === "pipeline_skipped" || type === "error") {
       if (shouldRequestNativePaste(type, payload)) {
         void invoke<void>("paste_clipboard").catch((err: unknown) => {
@@ -78,7 +95,7 @@ export function useDesktopEvents(settings: SettingsResponse | undefined) {
           );
         });
       }
-      useRecordingStore.setState({ isProcessing: false });
+      useRecordingStore.setState({ isProcessing: false, processingStage: null });
       // Apple can fall back to Qwen after the startup warm-up looked healthy. Refresh
       // the engine badge after every completed or skipped dictation so it stays honest.
       void queryClient.invalidateQueries({ queryKey: ["correction-status", backendUrl] });
@@ -98,7 +115,7 @@ export function useDesktopEvents(settings: SettingsResponse | undefined) {
 
   useEffect(() => {
     if (!connected) {
-      useRecordingStore.setState({ isRecording: false, isProcessing: false });
+      useRecordingStore.setState({ isRecording: false, isProcessing: false, processingStage: null });
       return;
     }
     // A hotkey can be held while the app launches. Let newer events win the race.
@@ -136,22 +153,38 @@ export function useDesktopEvents(settings: SettingsResponse | undefined) {
     subscribe("recording-intent", (payload) => {
       const intent = typeof payload === "string" ? payload : "";
       if (intent === "start") {
-        useRecordingStore.setState({ isRecording: true, isProcessing: false, error: null });
+        useRecordingStore.setState({
+          isRecording: true,
+          isProcessing: false,
+          processingStage: null,
+          error: null,
+        });
       } else if (intent === "stop") {
-        useRecordingStore.setState({ isRecording: false, isProcessing: true, error: null });
+        useRecordingStore.setState({
+          isRecording: false,
+          isProcessing: true,
+          processingStage: "transcribing",
+          error: null,
+        });
       } else if (intent === "cancel") {
-        useRecordingStore.setState({ isRecording: false, isProcessing: false, error: null });
+        useRecordingStore.setState({
+          isRecording: false,
+          isProcessing: false,
+          processingStage: null,
+          error: null,
+        });
       }
     });
     subscribe("shortcut-error", (payload) => {
       // The optimistic intent must never leave the dashboard stuck in Recording.
-      useRecordingStore.setState({ isRecording: false, isProcessing: false });
+      useRecordingStore.setState({ isRecording: false, isProcessing: false, processingStage: null });
       notify.error("Could not record", shortcutErrorMessage(payload));
       void fetchRecordingStatus(backendUrl)
         .then((result) => {
           useRecordingStore.setState({
             isRecording: result.is_recording,
             isProcessing: false,
+            processingStage: null,
           });
         })
         .catch(() => {});

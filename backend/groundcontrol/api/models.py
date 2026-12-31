@@ -35,6 +35,7 @@ class WebSocketMessageType(StrEnum):
     PONG = "pong"
     ERROR = "error"
     PIPELINE_STARTED = "pipeline_started"
+    PIPELINE_STAGE = "pipeline_stage"
     PIPELINE_SKIPPED = "pipeline_skipped"
     TRANSCRIPTION_RESULT = "transcription_result"
     TRANSCRIPTION_PROGRESS = "transcription_progress"

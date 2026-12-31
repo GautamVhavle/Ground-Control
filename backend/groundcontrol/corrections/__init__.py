@@ -10,8 +10,10 @@ from groundcontrol.corrections._apple import (
 from groundcontrol.corrections._prompts import (
     GENERAL_LLM_MODE_IDS,
     SYSTEM_PROMPT,
+    build_cloud_messages,
     build_messages,
     build_translation_prompt,
+    cloud_output_budget,
     sanitize_output,
 )
 from groundcontrol.corrections._service import (
@@ -33,8 +35,10 @@ __all__ = [
     "CorrectionRuntime",
     "LocalCorrectionService",
     "MlxCorrectionService",
+    "build_cloud_messages",
     "build_messages",
     "build_translation_prompt",
+    "cloud_output_budget",
     "get_apple_foundation_status",
     "get_correction_runtime",
     "reset_correction_runtime",

@@ -102,7 +102,7 @@ export function OverlayIndicator({ client }: OverlayIndicatorProps): React.JSX.E
           setState("idle");
           resetInactivityTimer();
         }
-      } else if (msg.type === "pipeline_started") {
+      } else if (msg.type === "pipeline_started" || msg.type === "pipeline_stage") {
         setLevel(0);
         setState("processing");
         if (processingTimeoutRef.current) clearTimeout(processingTimeoutRef.current);

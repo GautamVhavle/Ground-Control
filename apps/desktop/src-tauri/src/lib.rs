@@ -248,15 +248,58 @@ fn floating_collection_behavior() -> objc2_app_kit::NSWindowCollectionBehavior {
 }
 
 #[cfg(target_os = "macos")]
-fn configure_floating_window(window: &tauri::WebviewWindow) -> tauri::Result<()> {
-    use objc2_app_kit::{NSFloatingWindowLevel, NSWindow};
+fn floating_window_level() -> objc2_app_kit::NSWindowLevel {
+    // Status level stays above native full-screen app chrome, unlike floating level.
+    objc2_app_kit::NSStatusWindowLevel
+}
+
+#[cfg(target_os = "macos")]
+fn apply_floating_window(
+    window: &tauri::WebviewWindow,
+    _main_thread: objc2::MainThreadMarker,
+) -> tauri::Result<()> {
+    use objc2_app_kit::NSWindow;
 
     let pointer = window.ns_window()?;
     // SAFETY: Tauri returns the live NSWindow owned by this window while it is open.
     let native: &NSWindow = unsafe { &*pointer.cast::<NSWindow>() };
     native.setCollectionBehavior(floating_collection_behavior());
-    native.setLevel(NSFloatingWindowLevel);
+    native.setLevel(floating_window_level());
+    native.setHidesOnDeactivate(false);
+    native.setCanHide(false);
     Ok(())
+}
+
+#[cfg(target_os = "macos")]
+fn configure_floating_window(window: &tauri::WebviewWindow) -> tauri::Result<()> {
+    use objc2::MainThreadMarker;
+
+    if let Some(main_thread) = MainThreadMarker::new() {
+        return apply_floating_window(window, main_thread);
+    }
+
+    // AppKit window properties must never be mutated from a Tokio or command worker thread.
+    let owned = window.clone();
+    window.run_on_main_thread(move || {
+        let Some(main_thread) = MainThreadMarker::new() else {
+            eprintln!("[overlay] main-thread dispatch did not land on the main thread");
+            return;
+        };
+        if let Err(error) = apply_floating_window(&owned, main_thread) {
+            eprintln!("[overlay] could not refresh floating window: {error}");
+        }
+    })
+}
+
+#[cfg(target_os = "macos")]
+fn refresh_floating_windows(app: &tauri::AppHandle) {
+    for label in ["overlay", "overlay-menu"] {
+        if let Some(window) = app.get_webview_window(label) {
+            if let Err(error) = configure_floating_window(&window) {
+                eprintln!("[overlay] could not queue {label} refresh: {error}");
+            }
+        }
+    }
 }
 
 /// Allow the floating overlay to join another app's native full-screen Space.
@@ -534,6 +577,8 @@ async fn run_dev_mode(
             tokio::select! {
                 _ = restart_notify.notified() => break,
                 _ = sleep(HEALTH_POLL_INTERVAL) => {
+                    #[cfg(target_os = "macos")]
+                    refresh_floating_windows(&app);
                     warm_backend_after_resume(port, &mut last_poll).await;
                     if !check_health(port).await {
                         let mut s = status.lock().await;
@@ -667,6 +712,8 @@ async fn run_production_mode(
                     break;
                 }
                 _ = sleep(HEALTH_POLL_INTERVAL) => {
+                    #[cfg(target_os = "macos")]
+                    refresh_floating_windows(&app);
                     warm_backend_after_resume(port, &mut last_poll).await;
                     if check_health(port).await {
                         consecutive_health_failures = 0;
@@ -1248,6 +1295,7 @@ mod tests {
         assert!(behavior.contains(Behavior::FullScreenAuxiliary));
         assert!(behavior.contains(Behavior::Stationary));
         assert!(behavior.contains(Behavior::IgnoresCycle));
+        assert_eq!(floating_window_level(), objc2_app_kit::NSStatusWindowLevel);
     }
 
     #[test]

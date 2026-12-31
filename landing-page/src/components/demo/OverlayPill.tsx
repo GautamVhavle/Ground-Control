@@ -28,14 +28,14 @@ const DEFAULT_LABEL: Record<OverlayState, string> = {
 
 const DOT: Record<OverlayState, string> = {
   listening: "bg-[#ef4444]",
-  processing: "bg-[#a78bfa]",
+  processing: "bg-[#4f8fff]",
   done: "bg-[#00ff88]",
   speaking: "bg-[#00d4ff]",
 };
 
 const BAR: Record<OverlayState, string> = {
   listening: "bg-gradient-to-t from-[#ef4444] to-[#fb7185]",
-  processing: "bg-[#a78bfa]/60",
+  processing: "bg-[#4f8fff]/60",
   done: "bg-[#00ff88]/50",
   speaking: "bg-gradient-to-t from-[#3B82F6] to-[#00d4ff]",
 };

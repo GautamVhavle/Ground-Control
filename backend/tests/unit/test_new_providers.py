@@ -10,6 +10,7 @@ import pytest
 
 from groundcontrol.llm._http_providers import (
     AnthropicProvider,
+    OpenAICompatibleProvider,
     OpenCodeGoProvider,
     _openai_api_root,
 )
@@ -62,6 +63,42 @@ def test_opencode_go_usage_chat_headers_and_endpoints() -> None:
     assert chat.headers["x-opencode-session"]
     payload = json.loads(chat.content)
     assert payload["model"] == "glm-5"
+
+
+@pytest.mark.unit
+def test_openai_null_reasoning_content_is_empty_not_the_word_none() -> None:
+    provider = OpenAICompatibleProvider(
+        base_url="https://api.test/v1",
+        model="reasoner",
+        transport=httpx.MockTransport(
+            lambda _request: httpx.Response(200, json={"choices": [{"message": {"content": None}}]})
+        ),
+    )
+
+    assert provider.generate("hello") == ""
+
+
+@pytest.mark.unit
+def test_openai_reasoning_effort_is_sent_and_retried_when_unsupported() -> None:
+    requests: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        payload = json.loads(request.content)
+        if payload.get("reasoning_effort") == "none":
+            return httpx.Response(400, json={"error": "unknown parameter"})
+        return httpx.Response(200, json={"choices": [{"message": {"content": "ready"}}]})
+
+    provider = OpenAICompatibleProvider(
+        base_url="https://api.test/v1",
+        model="reasoner",
+        transport=httpx.MockTransport(respond),
+    )
+
+    assert provider.generate("hello", reasoning_effort="none") == "ready"
+    assert len(requests) == 2
+    assert json.loads(requests[0].content)["reasoning_effort"] == "none"
+    assert "reasoning_effort" not in json.loads(requests[1].content)
 
 
 @pytest.mark.unit

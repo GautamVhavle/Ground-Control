@@ -142,6 +142,31 @@ def _extract_json_path(data: Any, path: str) -> str:
     return current
 
 
+def _openai_message_text(data: Any) -> str:
+    """Read assistant text from an OpenAI-compatible response.
+
+    Reasoning models can return ``content: null`` when their entire budget was spent on
+    hidden reasoning. Returning ``""`` keeps that failure explicit instead of turning
+    ``None`` into the literal word ``"None"``.
+    """
+    try:
+        choices = data["choices"]
+        if not choices:
+            return ""
+        content = choices[0]["message"].get("content")
+    except (KeyError, TypeError, IndexError) as exc:
+        raise LLMError("OpenAI-compatible response did not contain assistant content") from exc
+    if content is None:
+        return ""
+    if isinstance(content, list):
+        return "".join(
+            str(block.get("text", ""))
+            for block in content
+            if isinstance(block, dict) and block.get("type") in {None, "text", "output_text"}
+        ).strip()
+    return str(content).strip()
+
+
 # ---------------------------------------------------------------------------
 # OllamaProvider
 # ---------------------------------------------------------------------------
@@ -198,12 +223,15 @@ class OllamaProvider(_HTTPClientProvider):
         *,
         temperature: float = 0.3,
         max_tokens: int = 1024,
+        timeout: float | None = None,
+        reasoning_effort: str | None = None,
     ) -> str:
         """Generate text via ``POST /api/generate``.
 
         Raises:
             LLMError: If the request fails or the response cannot be parsed.
         """
+        del reasoning_effort
         payload: dict[str, Any] = {
             "model": self._model,
             "prompt": prompt,
@@ -215,7 +243,7 @@ class OllamaProvider(_HTTPClientProvider):
             resp = self._get_client().post(
                 f"{self._base_url}/api/generate",
                 json=payload,
-                timeout=self._timeout,
+                timeout=timeout if timeout is not None else self._timeout,
             )
             resp.raise_for_status()
             data: dict[str, Any] = resp.json()
@@ -369,6 +397,8 @@ class OpenAICompatibleProvider(_HTTPClientProvider):
         *,
         temperature: float = 0.3,
         max_tokens: int = 1024,
+        timeout: float | None = None,
+        reasoning_effort: str | None = None,
     ) -> str:
         """Generate text via ``POST /v1/chat/completions``.
 
@@ -381,19 +411,38 @@ class OpenAICompatibleProvider(_HTTPClientProvider):
             "temperature": temperature,
             "max_tokens": max_tokens,
         }
+        if reasoning_effort is not None:
+            payload["reasoning_effort"] = reasoning_effort
         try:
             resp = self._get_client().post(
                 f"{self._api_root}/chat/completions",
                 json=payload,
                 headers=self._headers(),
-                timeout=self._timeout,
+                timeout=timeout if timeout is not None else self._timeout,
             )
             resp.raise_for_status()
-            data: dict[str, Any] = resp.json()
-            return str(data["choices"][0]["message"]["content"]).strip()
+            return _openai_message_text(resp.json())
         except LLMError:
             raise
         except Exception as exc:
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            if reasoning_effort is not None and status in {400, 422}:
+                # Older compatible servers reject reasoning_effort. Retry once with the
+                # standard payload so a provider rollout cannot break cloud polish.
+                payload.pop("reasoning_effort", None)
+                try:
+                    retry = self._get_client().post(
+                        f"{self._api_root}/chat/completions",
+                        json=payload,
+                        headers=self._headers(),
+                        timeout=timeout if timeout is not None else self._timeout,
+                    )
+                    retry.raise_for_status()
+                    return _openai_message_text(retry.json())
+                except Exception as retry_exc:
+                    raise LLMError(
+                        f"OpenAI-compatible generation failed: {retry_exc}"
+                    ) from retry_exc
             raise LLMError(f"OpenAI-compatible generation failed: {exc}") from exc
 
     def _warm_url(self) -> str | None:
@@ -622,7 +671,16 @@ class AnthropicProvider(_HTTPClientProvider):
             if isinstance(block, dict) and block.get("type") == "text"
         ).strip()
 
-    def generate(self, prompt: str, *, temperature: float = 0.3, max_tokens: int = 1024) -> str:
+    def generate(
+        self,
+        prompt: str,
+        *,
+        temperature: float = 0.3,
+        max_tokens: int = 1024,
+        timeout: float | None = None,
+        reasoning_effort: str | None = None,
+    ) -> str:
+        del reasoning_effort
         from groundcontrol.llm._types import ChatMessage as _ChatMessage
 
         message = _ChatMessage(role="user", content=prompt)
@@ -634,7 +692,7 @@ class AnthropicProvider(_HTTPClientProvider):
                 f"{self._base_url}/v1/messages",
                 json=payload,
                 headers=self._headers(),
-                timeout=self._timeout,
+                timeout=timeout if timeout is not None else self._timeout,
             )
             response.raise_for_status()
             return self._text_from_response(response.json())
@@ -819,12 +877,15 @@ class CustomRESTProvider(_HTTPClientProvider):
         *,
         temperature: float = 0.3,
         max_tokens: int = 1024,
+        timeout: float | None = None,
+        reasoning_effort: str | None = None,
     ) -> str:
         """Send a POST request and extract the generated text.
 
         Raises:
             LLMError: If the request fails or extraction fails.
         """
+        del reasoning_effort
         if self._request_template is not None:
             try:
                 body_str = self._request_template.format(
@@ -843,7 +904,10 @@ class CustomRESTProvider(_HTTPClientProvider):
         headers = {"Content-Type": "application/json", **self._extra_headers}
         try:
             resp = self._get_client().post(
-                self._url, json=body, headers=headers, timeout=self._timeout
+                self._url,
+                json=body,
+                headers=headers,
+                timeout=timeout if timeout is not None else self._timeout,
             )
             resp.raise_for_status()
             data: Any = resp.json()
@@ -1010,6 +1074,8 @@ class AzureOpenAIProvider(_HTTPClientProvider):
         *,
         temperature: float = 0.3,
         max_tokens: int = 1024,
+        timeout: float | None = None,
+        reasoning_effort: str | None = None,
     ) -> str:
         """Generate text via the Azure OpenAI chat completions API.
 
@@ -1021,16 +1087,17 @@ class AzureOpenAIProvider(_HTTPClientProvider):
             "temperature": temperature,
             "max_tokens": max_tokens,
         }
+        if reasoning_effort is not None:
+            payload["reasoning_effort"] = reasoning_effort
         try:
             resp = self._get_client().post(
                 self._url(),
                 json=payload,
                 headers=self._headers(),
-                timeout=self._timeout,
+                timeout=timeout if timeout is not None else self._timeout,
             )
             resp.raise_for_status()
-            data: dict[str, Any] = resp.json()
-            return str(data["choices"][0]["message"]["content"]).strip()
+            return _openai_message_text(resp.json())
         except LLMError:
             raise
         except Exception as exc:
