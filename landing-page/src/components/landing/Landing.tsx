@@ -9,7 +9,7 @@ import { VoiceSection } from "./VoiceSection";
 import { LocalSection } from "./LocalSection";
 import { FAQSection } from "./FAQSection";
 import { CtaSection } from "./CtaSection";
-import { Footer } from "./Footer";
+import { LandingFooter } from "./LandingFooter";
 import "./landing.css";
 
 const FRAGMENT_IDS = new Set([
@@ -80,7 +80,7 @@ export function Landing() {
         <FAQSection />
         <CtaSection />
       </main>
-      <Footer />
+      <LandingFooter />
     </div>
   );
 }
