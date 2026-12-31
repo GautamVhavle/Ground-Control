@@ -72,10 +72,11 @@ def make_fermion_loader(fermion: ModuleType | None) -> ModelLoader:
             raise RuntimeError("fermion is not installed in this environment")
         if threads > 0:
             os.environ[THREADS_ENV] = str(threads)
+        from groundcontrol.models._phonon_profiles import prepare_phonon_model_dir
         from groundcontrol_phonon_worker.mlx_runtime import install_fast_packed_reader
 
         install_fast_packed_reader()
-        return fermion.load_speech(str(model_dir))
+        return fermion.load_speech(str(prepare_phonon_model_dir(model_dir)))
 
     return load
 

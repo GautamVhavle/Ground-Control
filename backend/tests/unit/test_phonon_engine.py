@@ -316,6 +316,18 @@ def test_metadata_and_languages(tmp_path: Path) -> None:
 
 
 @pytest.mark.unit
+def test_multilingual_phonon_reports_all_catalog_languages(tmp_path: Path) -> None:
+    h = Harness(tmp_path)
+    h.engine.load("phonon-2.5-multilingual")
+
+    meta = h.engine.metadata()
+
+    assert len(meta.supported_languages) == 25
+    assert {"en", "es", "fr", "de", "el"} <= set(meta.supported_languages)
+    assert h.engine.languages() == meta.supported_languages
+
+
+@pytest.mark.unit
 def test_metadata_reports_mlx_runtime(tmp_path: Path) -> None:
     mlx_load = dict(LOAD_OK, runtime="mlx-audio parakeet graph; packed encoder weights")
     h = Harness(
