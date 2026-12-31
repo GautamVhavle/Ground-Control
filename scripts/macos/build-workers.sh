@@ -217,6 +217,8 @@ PY
 build_phonon_worker() {
   log_step "Building the Phonon worker (MLX + fermion)"
   [[ -x "$PHONON_VENV_PYTHON" ]] || fail ".venv-phonon not found. Run scripts/macos/setup-phonon-dev.sh first"
+  command -v uv >/dev/null || fail "uv is required to refresh the Phonon venv package metadata"
+  uv pip install --python "$PHONON_VENV_PYTHON" --no-deps -e "$BACKEND_DIR" >/dev/null
   "$PHONON_VENV_PYTHON" - <<'PY' || fail ".venv-phonon lacks fermion-research/PyInstaller"
 import importlib
 for mod in ("torch", "fermion", "PyInstaller"):
@@ -310,8 +312,6 @@ env.update(
     HF_HUB_OFFLINE="1",
     PYTHONIOENCODING="utf-8",
 )
-if smoke_device == "mlx":
-    env["FERMION_P2_FAST"] = ""
 with wave.open(wav_path, "rb") as handle:
     if handle.getframerate() != 16000 or handle.getnchannels() != 1:
         sys.exit("fixture must be 16 kHz mono")

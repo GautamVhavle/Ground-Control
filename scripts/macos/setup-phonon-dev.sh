@@ -23,8 +23,7 @@ uv pip install --python "$PYTHON" \
   torch "$FERMION_SPEC" numpy loguru psutil pytest pytest-asyncio pyinstaller \
   mlx mlx-audio mlx-lm soundfile scipy zstandard
 
-if ! "$PYTHON" -c "import importlib.metadata as m, json, sys; d = m.distribution('groundcontrol'); sys.exit(0 if json.loads(d.read_text('direct_url.json') or '{}').get('dir_info', {}).get('editable') else 1)" 2>/dev/null; then
-  uv pip install --python "$PYTHON" --no-deps -e "$ROOT/backend"
-fi
+# Always refresh the editable install so release metadata tracks the source version.
+uv pip install --python "$PYTHON" --no-deps -e "$ROOT/backend"
 
 "$PYTHON" -c "import torch, fermion; from fermion._speech import gate; print('Phonon venv ready:', torch.__version__, 'fermion', fermion.__version__, 'mlx', gate.available())"
