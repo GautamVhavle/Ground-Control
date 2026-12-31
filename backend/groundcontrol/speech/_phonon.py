@@ -646,24 +646,24 @@ class PhononEngine:
         self,
         audio: NDArray[np.float32],
         sample_rate: int,
-        language: str | None = None,  # noqa: ARG002 - English-only model
+        language: str | None = None,
     ) -> TranscriptionResult:
         """Transcribe *audio*; non-16 kHz input is resampled first.
 
-        *language* is ignored: Phonon-2 is English-only.
+        Phonon performs its own language detection. *language* is retained as a result hint.
 
         Raises:
             SpeechError: If the engine is not loaded, is in its error state or the worker
                 reports a failure.
             WorkerCrashedError: If the worker died or hung during this request.
         """
-        return self._transcribe_impl(audio, sample_rate, None)
+        return self._transcribe_impl(audio, sample_rate, None, language_hint=language)
 
     def transcribe_streaming(
         self,
         audio: NDArray[np.float32],
         sample_rate: int,
-        language: str | None = None,  # noqa: ARG002 - English-only model
+        language: str | None = None,
         *,
         on_segment: Callable[[str], None],
     ) -> TranscriptionResult:
@@ -671,13 +671,15 @@ class PhononEngine:
 
         The worker answers in a single frame, so the callbacks fire after decoding finishes.
         """
-        return self._transcribe_impl(audio, sample_rate, on_segment)
+        return self._transcribe_impl(audio, sample_rate, on_segment, language_hint=language)
 
     def _transcribe_impl(
         self,
         audio: NDArray[np.float32],
         sample_rate: int,
         on_segment: Callable[[str], None] | None,
+        *,
+        language_hint: str | None = None,
     ) -> TranscriptionResult:
         """Run one request, restarting a crashed worker first when needed."""
         samples = resample(audio, sample_rate, SAMPLE_RATE)
@@ -699,7 +701,11 @@ class PhononEngine:
                 response, _ = transport.request(header, payload, timeout)
                 latency = time.perf_counter() - start
                 result, segments = self._parse_transcription(
-                    response, request_id, duration_seconds, latency
+                    response,
+                    request_id,
+                    duration_seconds,
+                    latency,
+                    language_hint=language_hint,
                 )
             except WorkerCrashedError as exc:
                 self._record_crash(transport, str(exc))
@@ -799,6 +805,8 @@ class PhononEngine:
         request_id: str,
         duration_seconds: float,
         latency: float,
+        *,
+        language_hint: str | None = None,
     ) -> tuple[TranscriptionResult, list[str]]:
         """Map a transcribe response to a result plus the segment texts."""
         if response.get("ok") is not True:
@@ -812,7 +820,7 @@ class PhononEngine:
         segments = [text for text, _start, _end in _timed_items(response, "segments")]
         result = TranscriptionResult(
             text=_str_field(response, "text").strip(),
-            language=PHONON_LANGUAGES[0],
+            language=self._result_language(language_hint),
             duration_seconds=duration_seconds,
             latency_seconds=latency,
             word_timestamps=words,
@@ -826,8 +834,23 @@ class PhononEngine:
     # ------------------------------------------------------------------
 
     def languages(self) -> list[str]:
-        """Return the supported language codes (English only)."""
-        return list(PHONON_LANGUAGES)
+        """Return the supported language codes for the loaded model."""
+        return list(self._supported_languages())
+
+    def _supported_languages(self) -> tuple[str, ...]:
+        info = get_model_registry().get_model(self._model_id)
+        if info is not None and info.languages:
+            return tuple(info.languages)
+        entry = get_catalog_entry(self._model_id)
+        if entry is not None and entry.languages:
+            return entry.languages
+        return PHONON_LANGUAGES
+
+    def _result_language(self, hint: str | None) -> str:
+        supported = self._supported_languages()
+        if hint and hint.lower() != "auto" and hint.lower() in supported:
+            return hint
+        return supported[0]
 
     def benchmark(self, audio: NDArray[np.float32], sample_rate: int) -> float:
         """Transcribe *audio* three times and return the mean latency in seconds.
@@ -860,7 +883,7 @@ class PhononEngine:
             model_size=self._model_id,
             device="metal" if uses_mlx else PHONON_DEVICE,
             compute_type="bf16" if uses_mlx else PHONON_COMPUTE_TYPE,
-            supported_languages=list(PHONON_LANGUAGES),
+            supported_languages=list(self._supported_languages()),
             model_id=self._model_id,
             engine=ENGINE_PHONON,
             display_name=display_name,

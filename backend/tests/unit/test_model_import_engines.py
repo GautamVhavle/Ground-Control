@@ -21,6 +21,28 @@ def _make_dir(path: Path, files: tuple[str, ...]) -> Path:
     return path
 
 
+def _make_sparse(path: Path, sizes: tuple[tuple[str, int], ...]) -> Path:
+    path.mkdir(parents=True)
+    for name, size in sizes:
+        with (path / name).open("wb") as handle:
+            handle.truncate(size)
+    return path
+
+
+_PHONON1_TEST_LAYOUTS = (
+    ("micro", 48_883, (("model-00001.safetensors", 326_620_439),)),
+    ("audio6", 48_841, (("model-00001.safetensors", 449_914_173),)),
+    (
+        "parity",
+        24_278,
+        (
+            ("model-00001.safetensors", 372_786_236),
+            ("model-00002.safetensors", 444_785_512),
+        ),
+    ),
+)
+
+
 @pytest.mark.unit
 def test_engine_overview_covers_supported_runtimes() -> None:
     engines = {engine.id: engine for engine in list_engines()}
@@ -53,6 +75,46 @@ def test_phonon_import_is_linked_persisted_and_restored(tmp_path: Path) -> None:
     assert restored is not None
     assert restored.name == "My Phonon"
     assert restored.is_installed is True
+
+
+@pytest.mark.unit
+def test_phonon_nano_and_phonon_one_imports_are_supported(tmp_path: Path) -> None:
+    registry = DefaultModelRegistry(tmp_path / "managed")
+    nano = _make_dir(tmp_path / "my-nano", ("phonon_nano.fmn", "tokenizer.model"))
+    info = registry.import_model(str(nano), engine="phonon", name="My Nano")
+    assert info.model_type == ModelType.PHONON
+    assert info.languages == ["en"]
+    assert Path(info.path) == nano.resolve()
+
+    for layout, manifest_size, shards in _PHONON1_TEST_LAYOUTS:
+        source = _make_sparse(
+            tmp_path / f"custom-{layout}",
+            (
+                ("config.json", len('{"languages":["en"]}')),
+                ("model.safetensors.index.json", 2),
+                ("packed_manifest.json", manifest_size),
+                *shards,
+            ),
+        )
+        imported = registry.import_model(str(source), engine="phonon")
+        assert imported.model_type == ModelType.PHONON
+        assert imported.engine == "phonon"
+        assert Path(imported.path) == source.resolve()
+
+
+@pytest.mark.unit
+def test_catalog_name_collision_gets_custom_suffix_but_explicit_id_is_rejected(
+    tmp_path: Path,
+) -> None:
+    registry = DefaultModelRegistry(tmp_path / "managed")
+    source = _make_dir(tmp_path / "phonon-nano", ("phonon_nano.fmn", "tokenizer.model"))
+
+    imported = registry.import_model(str(source), engine="phonon")
+    assert imported.id == "phonon-nano-custom"
+
+    second = _make_dir(tmp_path / "other-nano", ("phonon_nano.fmn", "tokenizer.model"))
+    with pytest.raises(ModelError, match="reserved"):
+        registry.import_model(str(second), engine="phonon", model_id="phonon-nano")
 
 
 @pytest.mark.unit

@@ -106,4 +106,98 @@ test.describe("Speech model storage and cards", () => {
 
     await expect(page.getByText("No speech models found")).toBeVisible();
   });
+
+  test("shows Phonon and Whisper provider logos across recommended models", async ({ page }) => {
+    const phonon = {
+      ...MOCK_WHISPER_BASE_MODEL,
+      id: "phonon-2.5-multilingual",
+      name: "Phonon 2.5 Multilingual",
+      model_type: "phonon",
+      engine: "phonon",
+      description: "Phonon 2.5 dictation for 25 languages.",
+      size_bytes: 177_871_642,
+      is_installed: false,
+      tags: ["phonon", "multilingual", "recommended"],
+      languages: ["en", "es", "fr"],
+    };
+    const whisper = {
+      ...MOCK_WHISPER_BASE_MODEL,
+      id: "whisper-large-v3-turbo",
+      name: "Whisper Large v3 Turbo",
+      description: "Fast multilingual Whisper in CTranslate2 format.",
+      size_bytes: 1_621_665_983,
+      is_installed: false,
+      tags: ["whisper", "multilingual", "recommended"],
+    };
+    await mockBackend(page, { "/api/models": [phonon, whisper] });
+    await page.goto("/");
+    await navigateTo(page, "Models");
+
+    await expect(page.locator('img[data-model-logo="Fermion Research"]')).toBeVisible();
+    await expect(page.locator('img[data-model-logo="OpenAI Whisper"]')).toBeVisible();
+    await expect(page.getByText("Phonon 2.5 Multilingual")).toBeVisible();
+    await expect(page.getByText("Whisper Large v3 Turbo")).toBeVisible();
+    await expect(page.getByText("Recommended", { exact: true })).toHaveCount(2);
+  });
+
+  test("shows compatibility limits on a large model before download", async ({ page }) => {
+    const large = {
+      ...MOCK_WHISPER_BASE_MODEL,
+      id: "whisper-large-v3",
+      name: "Whisper Large v3",
+      description: "Highest-accuracy multilingual Whisper in CTranslate2 format.",
+      size_bytes: 3_090_835_702,
+      is_installed: false,
+      compatibility: {
+        level: "limited",
+        summary: "Compatible, with limits",
+        reasons: ["Recommends 8 GB RAM; this PC has less, so transcription may be slower."],
+      },
+    };
+    await mockBackend(page, { "/api/models": [large] });
+    await page.goto("/");
+    await navigateTo(page, "Models");
+
+    await expect(page.getByText("Limited", { exact: true })).toBeVisible();
+    await expect(page.getByText(/CTranslate2/)).toBeVisible();
+    await expect(page.getByText(/Recommends 8 GB RAM/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Download Whisper Large v3" })).toBeEnabled();
+  });
+
+  test("custom Phonon import posts engine, linked path, name and id", async ({ page }) => {
+    let posted: unknown = null;
+    await mockBackend(page);
+    await page.route("**/api/models/import", async (route) => {
+      posted = route.request().postDataJSON();
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ...MOCK_WHISPER_BASE_MODEL,
+          id: "my-phonon-one",
+          name: "My Phonon One",
+          model_type: "phonon",
+          engine: "phonon",
+          path: "/Users/me/models/phonon-one",
+          tags: ["imported", "phonon"],
+        }),
+      });
+    });
+    await page.goto("/");
+    await navigateTo(page, "Models");
+
+    await page.getByRole("button", { name: "Import model" }).click();
+    await page.getByLabel("Import engine").selectOption("phonon");
+    await page.getByLabel("Model source path").fill("/Users/me/models/phonon-one");
+    await page.getByLabel("Imported model name").fill("My Phonon One");
+    await page.getByLabel("Imported model ID").fill("my-phonon-one");
+    await page.getByRole("button", { name: "Link model" }).click();
+
+    await expect.poll(() => posted).toEqual({
+      source_path: "/Users/me/models/phonon-one",
+      engine: "phonon",
+      name: "My Phonon One",
+      model_id: "my-phonon-one",
+    });
+  });
 });

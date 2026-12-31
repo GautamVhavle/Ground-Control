@@ -215,6 +215,46 @@ class TestDefaultModelRegistrySeed:
         assert small is not None
         assert "fallback" in small.tags
 
+    def test_speech_catalog_entries_are_fully_pinned(self) -> None:
+        speech = [
+            entry
+            for entry in SPEECH_CATALOG
+            if entry.id != KOKORO_MODEL_ID and entry.model_type.value in {"phonon", "whisper"}
+        ]
+        assert len(speech) == 14
+        assert {entry.engine for entry in speech} == {"phonon", "whisper"}
+        assert [entry.id for entry in speech if entry.engine == "phonon"] == [
+            "phonon-2.5-en",
+            "phonon-2",
+            "phonon-2.5-multilingual",
+            "phonon-nano",
+            "phonon-1-micro",
+            "phonon-1",
+            "phonon-1-big",
+        ]
+        for entry in speech:
+            pinned_sizes = [file.size_bytes for file in entry.files]
+            if entry.archive is not None:
+                pinned_sizes.extend(size for _name, size in entry.file_sizes)
+            assert sum(pinned_sizes) == entry.size_bytes, entry.id
+            assert entry.repo_url.startswith("https://huggingface.co/"), entry.id
+            assert entry.required_files, entry.id
+            assert all(len(sha) == 64 for _name, sha in entry.file_sha256), entry.id
+            for file in entry.files:
+                assert "/resolve/" in file.url and len(file.sha256) == 64, entry.id
+            if entry.archive is not None:
+                assert "/resolve/" in entry.archive.url and len(entry.archive.sha256) == 64
+                assert len(entry.file_sha256) == len(entry.file_sizes) == len(entry.required_files)
+        multilingual = get_catalog_entry("phonon-2.5-multilingual")
+        assert multilingual is not None and len(multilingual.languages or ()) == 25
+        assert multilingual.dir_name == "model_phonon25_f25x1_48k_int6"
+        nano = get_catalog_entry("phonon-nano")
+        assert nano is not None and nano.size_bytes == 8_661_458
+        assert nano.required_files == ("phonon_nano.fmn", "tokenizer.model")
+        turbo = get_catalog_entry("whisper-large-v3-turbo")
+        assert turbo is not None and "vocabulary.json" in turbo.required_files
+        assert "recommended" in turbo.tags
+
     def test_list_models_sorted_by_name(self, tmp_path: Path) -> None:
         registry = _make_registry(tmp_path / "models")
         names = [m.name for m in registry.list_models()]
@@ -346,9 +386,25 @@ class TestDefaultModelRegistryListModels:
     def test_model_type_filter(self, tmp_path: Path) -> None:
         registry = _make_registry(tmp_path / "models")
         whisper = registry.list_models(model_type=ModelType.WHISPER)
-        assert {m.id for m in whisper} == {"whisper-tiny", "whisper-base", "whisper-small"}
+        assert {m.id for m in whisper} == {
+            "whisper-tiny",
+            "whisper-base",
+            "whisper-small",
+            "whisper-medium",
+            "whisper-distil-large-v3",
+            "whisper-large-v3-turbo",
+            "whisper-large-v3",
+        }
         phonon = registry.list_models(model_type=ModelType.PHONON)
-        assert [m.id for m in phonon] == [DEFAULT_SPEECH_MODEL_ID, PHONON_MODEL_ID]
+        assert {m.id for m in phonon} == {
+            DEFAULT_SPEECH_MODEL_ID,
+            PHONON_MODEL_ID,
+            "phonon-2.5-multilingual",
+            "phonon-nano",
+            "phonon-1-micro",
+            "phonon-1",
+            "phonon-1-big",
+        }
         voice = registry.list_models(model_type=ModelType.VOICE)
         assert [m.id for m in voice] == [KOKORO_MODEL_ID]
 

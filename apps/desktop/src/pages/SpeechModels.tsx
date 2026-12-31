@@ -1,6 +1,6 @@
 /** Download, load and remove speech, polish and voice models on demand. */
 
-import { useCallback, useState } from "react";
+import { type CSSProperties, useCallback, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -64,6 +64,28 @@ const SPEECH_ENGINES: readonly string[] = ["whisper", "phonon"];
 const VOICE_ENGINES: readonly string[] = ["voice"];
 const CORRECTION_ENGINES: readonly string[] = ["correction"];
 const DOWNLOAD_POLL_MS = 1200;
+
+interface ModelLogoSpec {
+  src: string;
+  provider: string;
+  imageClass: string;
+  tileStyle: CSSProperties;
+}
+
+const MODEL_LOGOS: Readonly<Record<string, ModelLogoSpec>> = {
+  phonon: {
+    src: "/models/fermion-research.svg",
+    provider: "Fermion Research",
+    imageClass: "h-5 w-auto",
+    tileStyle: { backgroundColor: "#f5f5f7", borderColor: "rgba(255,255,255,0.18)" },
+  },
+  whisper: {
+    src: "/models/openai-whisper.svg",
+    provider: "OpenAI Whisper",
+    imageClass: "h-6 w-6",
+    tileStyle: {},
+  },
+};
 
 function isEnglishOnly(model: ModelInfoResponse): boolean {
   return model.languages?.length === 1 && model.languages[0] === "en";
@@ -295,9 +317,33 @@ export function SpeechModels(): React.JSX.Element {
         className={cn("settings-row !items-start", isActive && "bg-[#0A84FF]/[0.045]")}
         data-active={isActive ? "true" : "false"}
       >
-        <span className="settings-icon mt-0.5" data-tone={isActive ? "accent" : undefined} aria-hidden>
-          <CategoryIcon className="h-[15px] w-[15px]" strokeWidth={1.8} />
-        </span>
+        {(() => {
+          const logo = MODEL_LOGOS[model.engine];
+          return logo ? (
+            <span
+              className="settings-icon mt-0.5 overflow-hidden p-1"
+              data-tone={isActive ? "accent" : undefined}
+              style={logo.tileStyle}
+              aria-hidden="true"
+            >
+              <img
+                src={logo.src}
+                alt=""
+                data-model-logo={logo.provider}
+                className={cn(logo.imageClass, "object-contain")}
+                draggable={false}
+              />
+            </span>
+          ) : (
+            <span
+              className="settings-icon mt-0.5"
+              data-tone={isActive ? "accent" : undefined}
+              aria-hidden="true"
+            >
+              <CategoryIcon className="h-[15px] w-[15px]" strokeWidth={1.8} />
+            </span>
+          );
+        })()}
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">

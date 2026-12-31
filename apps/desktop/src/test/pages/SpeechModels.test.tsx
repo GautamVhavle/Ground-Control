@@ -384,6 +384,30 @@ describe("SpeechModels - with models", () => {
   });
 });
 
+describe("SpeechModels - provider logos", () => {
+  it("renders the original Fermion Research mark on a light tile for Phonon", () => {
+    setupQueries({ models: [makePhononModel()] });
+    const { container } = render(<SpeechModels />);
+    const logo = container.querySelector('[data-model-logo="Fermion Research"]');
+    expect(logo).toHaveAttribute("src", "/models/fermion-research.svg");
+    expect(logo?.closest(".settings-icon")).toHaveStyle({ backgroundColor: "#f5f5f7" });
+  });
+
+  it("renders the original OpenAI mark for Whisper models", () => {
+    setupQueries({ models: [makeModel()] });
+    const { container } = render(<SpeechModels />);
+    const logo = container.querySelector('[data-model-logo="OpenAI Whisper"]');
+    expect(logo).toHaveAttribute("src", "/models/openai-whisper.svg");
+  });
+
+  it("keeps the Lucide fallback for model runtimes without a provider mark", () => {
+    setupQueries({ models: [makeModel({ engine: "voice", model_type: "voice" })] });
+    const { container } = render(<SpeechModels />);
+    expect(container.querySelector("[data-model-logo]")).toBeNull();
+    expect(screen.getByText("base")).toBeInTheDocument();
+  });
+});
+
 
 describe("SpeechModels - Phonon card", () => {
   it("renders only the useful Phonon badges on a default model", () => {

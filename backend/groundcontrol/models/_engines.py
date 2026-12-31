@@ -41,11 +41,17 @@ _ENGINE_DEFINITIONS: tuple[EngineInfo, ...] = (
         name="Phonon",
         runtime="MLX on Apple Silicon, CPU elsewhere",
         description=(
-            "Fermion Research Phonon models for fast, local speech recognition. "
-            "Phonon 2.5 English is the default."
+            "Fermion Research Phonon models for fast, local speech recognition across "
+            "Phonon 2, 2.5, Nano and Phonon-1 profiles."
         ),
         model_types=(ModelType.PHONON.value,),
-        formats=("Phonon directory: config.json, model.fermion, packed_manifest.json",),
+        formats=(
+            (
+                "Phonon 2 or 2.5: config.json, model.fermion, packed_manifest.json | "
+                "Nano: phonon_nano.fmn, tokenizer.model | "
+                "Phonon-1: config.json, packed_manifest.json, model*.safetensors"
+            ),
+        ),
         source_kind="directory",
         requires_worker="phonon",
     ),

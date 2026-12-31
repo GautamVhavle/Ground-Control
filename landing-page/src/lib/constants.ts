@@ -4,7 +4,7 @@
  */
 
 /** Release a visitor downloads today. Bump together with the desktop app. */
-export const APP_VERSION = "1.6.0";
+export const APP_VERSION = "1.7.0";
 
 /** Canonical external links used across the site. */
 export const LINKS = {
@@ -53,14 +53,32 @@ export interface WhisperModel {
 
 /** Recommended speech models downloaded on demand. Phonon 2.5 English is the default. */
 export const WHISPER_MODELS: WhisperModel[] = [
-  { name: "Phonon 2.5", size: "177 MB", speed: "Fastest", quality: "Best English", speedStars: 5 },
-  { name: "Whisper Tiny", size: "78 MB", speed: "Blazing", quality: "Good", speedStars: 5 },
-  { name: "Whisper Base", size: "148 MB", speed: "Very fast", quality: "Better", speedStars: 4 },
+  {
+    name: "Phonon 2.5 English",
+    size: "177 MB",
+    speed: "Fastest",
+    quality: "Best English",
+    speedStars: 5,
+  },
+  {
+    name: "Phonon 2.5 Multilingual",
+    size: "177 MB",
+    speed: "Very fast",
+    quality: "25 languages",
+    speedStars: 5,
+  },
+  {
+    name: "Whisper Large v3 Turbo",
+    size: "1.6 GB",
+    speed: "Fast",
+    quality: "Best multilingual",
+    speedStars: 3,
+  },
   {
     name: "Whisper Small",
     size: "486 MB",
     speed: "Fast",
-    quality: "Great multilingual",
+    quality: "Compact multilingual",
     speedStars: 3,
   },
 ];
