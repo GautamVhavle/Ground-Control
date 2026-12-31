@@ -1,8 +1,15 @@
-import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "framer-motion";
+import {
+  AnimatePresence,
+  motion,
+  useIsPresent,
+  useMotionValueEvent,
+  useReducedMotion,
+  useScroll,
+} from "framer-motion";
 import { ArrowUpRight, Download, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { APP_VERSION, LINKS, sitePath } from "../../lib/constants";
+import { LINKS, assetUrl, sitePath } from "../../lib/constants";
 import { EASE_OUT } from "../../lib/animations";
 import { GithubMark } from "../ui/GithubMark";
 import { MAC_RELEASE_URL } from "./landingContent";
@@ -22,15 +29,68 @@ const NAV_LINKS: readonly NavLink[] = [
 
 const MOBILE_QUERY = "(min-width: 1024px)";
 
+function MenuPanel({ active, close }: { active: string; close: () => void }) {
+  const present = useIsPresent();
+  const reduced = useReducedMotion();
+  return (
+    <motion.nav
+      id="mobile-nav"
+      aria-label="Sections"
+      className="gc-mobile-nav"
+      inert={!present}
+      initial={{ opacity: 0, y: reduced ? 0 : -6 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: reduced ? 0 : -4, transition: { duration: reduced ? 0 : 0.14 } }}
+      transition={{ duration: reduced ? 0 : 0.18, ease: EASE_OUT }}
+    >
+      {NAV_LINKS.map(({ id, label }) => (
+        <a
+          key={id}
+          href={`#${id}`}
+          onClick={close}
+          aria-current={id === active ? "location" : undefined}
+        >
+          {label}
+        </a>
+      ))}
+      <a href={sitePath("docs")} onClick={close}>
+        Docs &amp; guides <ArrowUpRight size={16} aria-hidden="true" />
+      </a>
+      <a href={LINKS.repo} onClick={close}>
+        GitHub <GithubMark className="size-4" />
+      </a>
+    </motion.nav>
+  );
+}
+
 /** Sticky light header with native fragment links and an accessible mobile disclosure. */
 export function Header() {
   const { scrollY } = useScroll();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [active, setActive] = useState("");
   const headerRef = useRef<HTMLElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   useMotionValueEvent(scrollY, "change", (latest) => setScrolled(latest > 16));
+
+  // Observe sections crossing the reading line, without rewriting scroll history.
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const sections = Array.from(document.querySelectorAll<HTMLElement>(".gc-home main > section"));
+    const observer = new IntersectionObserver(
+      () => {
+        const current = sections.find((section) => {
+          const { top, bottom } = section.getBoundingClientRect();
+          return top <= 100 && bottom > 100;
+        });
+        setActive(current?.id ?? "");
+      },
+      { rootMargin: "-100px 0px 0px" },
+    );
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -80,17 +140,22 @@ export function Header() {
     >
       <div className="gc-header-inner">
         <a
-          href={sitePath()}
+          href="#main-content"
+          onClick={closeMenu}
           className="gc-brand"
           aria-label="Ground Control home"
         >
-          <img src={sitePath("logo.png")} alt="" width="32" height="32" />
+          <img src={assetUrl("logo.png")} alt="" width="36" height="36" />
           <span className="gc-brand-name">Ground Control</span>
         </a>
 
         <nav aria-label="Sections" className="gc-desktop-nav">
           {NAV_LINKS.map((link) => (
-            <a key={link.id} href={`#${link.id}`}>
+            <a
+              key={link.id}
+              href={`#${link.id}`}
+              aria-current={active === link.id ? "location" : undefined}
+            >
               {link.label}
             </a>
           ))}
@@ -98,9 +163,14 @@ export function Header() {
 
         <div className="gc-header-actions">
           <a
-            href={MAC_RELEASE_URL}
-            className="gc-button gc-button--ink gc-header-cta"
+            href={LINKS.repo}
+            className="gc-source"
+            aria-label="Source code on GitHub"
+            title="Source code on GitHub"
           >
+            <GithubMark className="size-5" />
+          </a>
+          <a href={MAC_RELEASE_URL} className="gc-button gc-button--ink gc-header-cta">
             <Download aria-hidden="true" />
             Get for Mac
           </a>
@@ -111,7 +181,7 @@ export function Header() {
             onClick={() => setMobileOpen((open) => !open)}
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileOpen}
-            aria-controls="mobile-nav"
+            aria-controls={mobileOpen ? "mobile-nav" : undefined}
           >
             {mobileOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
           </button>
@@ -119,35 +189,7 @@ export function Header() {
       </div>
 
       <AnimatePresence>
-        {mobileOpen && (
-          <motion.nav
-            id="mobile-nav"
-            aria-label="Sections"
-            className="gc-mobile-nav"
-            inert={!mobileOpen ? true : undefined}
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0, transition: { duration: 0.14, ease: EASE_OUT } }}
-            transition={{ duration: 0.18, ease: EASE_OUT }}
-          >
-            <div className="gc-mobile-nav-inner">
-              {NAV_LINKS.map((link) => (
-                <a key={link.id} href={`#${link.id}`} onClick={closeMenu}>
-                  {link.label}
-                </a>
-              ))}
-              <span className="gc-mobile-nav-rule" aria-hidden="true" />
-              <a href={sitePath("docs")} onClick={closeMenu}>
-                Docs &amp; guides <ArrowUpRight aria-hidden="true" />
-              </a>
-              <a href={LINKS.repo} onClick={closeMenu} rel="noreferrer">
-                <GithubMark className="gc-mobile-github" />
-                GitHub
-              </a>
-              <p className="gc-mobile-version">Ground Control v{APP_VERSION}</p>
-            </div>
-          </motion.nav>
-        )}
+        {mobileOpen && <MenuPanel active={active} close={closeMenu} />}
       </AnimatePresence>
     </header>
   );

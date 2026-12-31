@@ -1,337 +1,196 @@
-import { Pause, Play, RotateCcw } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Mail, Pause, Play, RotateCcw, Sparkles } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import { Keycap } from "../demo/Keycap";
 import { VoiceBars } from "../demo/VoiceBars";
-import { HERO_EXAMPLE } from "./landingContent";
 import type { HeroTimelineControls } from "./heroTimeline";
+import { HERO_EXAMPLE } from "./landingContent";
 
-type PlaybackState = "idle" | "loading" | "playing" | "paused" | "complete" | "failed";
+const VISIBILITY_THRESHOLD = 0.6;
+const controls = {
+  playing: { label: "Pause example", icon: Pause },
+  paused: { label: "Resume example", icon: Play },
+  complete: { label: "Replay example", icon: RotateCcw },
+};
+type Playback = keyof typeof controls;
 
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
-
-function splitWord(text: string, word: string) {
-  const index = text.indexOf(word);
-  if (index < 0) return { before: text, match: "", after: "" };
-  return {
-    before: text.slice(0, index),
-    match: word,
-    after: text.slice(index + word.length),
-  };
-}
-
-/** A complete, readable dictation example. Motion is layered on only after this renders. */
-export function HeroExample() {
-  const { spoken, result, changedWord } = HERO_EXAMPLE;
-  const phraseStart = spoken.indexOf("Thursday");
-  const phraseEnd = spoken.indexOf(changedWord) + changedWord.length;
-  const spokenBefore = phraseStart >= 0 ? spoken.slice(0, phraseStart) : "";
-  const spokenPhrase =
-    phraseStart >= 0 && phraseEnd > phraseStart
-      ? spoken.slice(phraseStart, phraseEnd)
-      : spoken;
-  const spokenAfter =
-    phraseStart >= 0 && phraseEnd > phraseStart ? spoken.slice(phraseEnd) : "";
-  const phraseParts = splitWord(spokenPhrase, changedWord);
-  const resultParts = splitWord(result, changedWord);
-
-  const figureElementRef = useRef<HTMLElement>(null);
-  const timelineRef = useRef<HeroTimelineControls | null>(null);
-  const mountedRef = useRef(true);
-  const loadTokenRef = useRef(0);
-  const loadingRef = useRef(false);
-  const startedRef = useRef(false);
-  const stateRef = useRef<PlaybackState>("idle");
-  const intentRef = useRef<"idle" | "play" | "paused" | "done">("idle");
-  const eligibleRef = useRef(false);
-  const reducedRef = useRef(prefersReducedMotion());
-
-  const [reduced, setReduced] = useState(prefersReducedMotion);
-  const [inView, setInView] = useState(false);
-  const [docVisible, setDocVisible] = useState(
-    typeof document === "undefined" ? true : document.visibilityState !== "hidden",
-  );
-  const [playback, setPlayback] = useState<PlaybackState>("idle");
-
-  const eligible = inView && docVisible && !reduced;
+/** Visibility can suspend playback, but only the visitor can undo a manual pause. */
+function useExamplePlayback() {
+  const figure = useRef<HTMLElement>(null);
+  const toggle = useRef<() => void>(undefined);
+  const [playback, setPlayback] = useState<Playback | null>(null);
 
   useEffect(() => {
-    const media = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    if (!media) return;
-    const onChange = () => setReduced(media.matches);
-    media.addEventListener?.("change", onChange);
-    return () => media.removeEventListener?.("change", onChange);
-  }, []);
+    const root = figure.current;
+    if (!root || !window.matchMedia || !window.IntersectionObserver) return;
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let timeline: HeroTimelineControls | undefined;
+    let visible = false;
+    let loading = false;
+    let failed = false;
+    let disposed = false;
+    let state: Playback | null = null;
+    const eligible = () => visible && !document.hidden && !media.matches;
 
-  useEffect(() => {
-    reducedRef.current = reduced;
-    if (!reduced) return;
-
-    loadTokenRef.current += 1;
-    loadingRef.current = false;
-    if (timelineRef.current) {
-      timelineRef.current.dispose();
-      timelineRef.current = null;
+    function update(next: Playback | null) {
+      state = next;
+      setPlayback(next);
     }
-    if (
-      stateRef.current === "idle" ||
-      stateRef.current === "playing" ||
-      stateRef.current === "paused" ||
-      stateRef.current === "loading"
-    ) {
-      stateRef.current = "complete";
-      setPlayback("complete");
-    }
-    intentRef.current = "idle";
-  }, [reduced]);
 
-  useEffect(() => {
-    const node = figureElementRef.current;
-    if (!node || typeof IntersectionObserver === "undefined") return;
+    async function load() {
+      if (loading || failed || !root) return;
+      loading = true;
+      try {
+        const { createHeroTimeline } = await import("./heroTimeline");
+        if (disposed || !eligible() || state !== null) return;
+        timeline = createHeroTimeline(root, () => update("complete"));
+        update("playing");
+        timeline.play();
+      } catch {
+        // The example is complete without JavaScript animation.
+        if (!disposed) {
+          failed = true;
+          timeline?.dispose();
+          update(null);
+          observer.disconnect();
+        }
+      } finally {
+        loading = false;
+      }
+    }
+
+    function sync() {
+      if (disposed) return;
+      if (state === "playing") {
+        if (eligible()) timeline?.play();
+        else timeline?.pause();
+      } else if (!state && eligible()) {
+        void load();
+      }
+    }
 
     const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.target === node) setInView(entry.isIntersecting);
-        }
+      ([entry]) => {
+        visible = entry.isIntersecting && entry.intersectionRatio >= VISIBILITY_THRESHOLD;
+        sync();
       },
-      { threshold: 0.6 },
+      { threshold: VISIBILITY_THRESHOLD },
     );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
 
-  useEffect(() => {
-    const onChange = () => setDocVisible(document.visibilityState !== "hidden");
-    document.addEventListener("visibilitychange", onChange);
-    return () => document.removeEventListener("visibilitychange", onChange);
-  }, []);
+    const onPreference = () => {
+      timeline?.dispose();
+      timeline = undefined;
+      update(media.matches || failed ? null : "complete");
+    };
 
-  const loadAndPlay = useCallback(async (force = false) => {
-    if (!mountedRef.current || loadingRef.current || reducedRef.current) return;
-    if (force) {
-      if (stateRef.current !== "complete") return;
-    } else if (
-      !eligibleRef.current ||
-      startedRef.current ||
-      stateRef.current !== "idle"
-    ) {
-      return;
-    }
-
-    const token = ++loadTokenRef.current;
-    loadingRef.current = true;
-    stateRef.current = "loading";
-    setPlayback("loading");
-
-    try {
-      const { createHeroTimeline } = await import("./heroTimeline");
-      if (!mountedRef.current || reducedRef.current || token !== loadTokenRef.current) {
-        if (token === loadTokenRef.current) loadingRef.current = false;
-        return;
+    toggle.current = () => {
+      if (media.matches || loading) return;
+      if (state === "playing") {
+        timeline?.pause();
+        update("paused");
+      } else if (timeline) {
+        if (state === "complete") timeline.restart();
+        else timeline.play();
+        update("playing");
+      } else {
+        // Re-enabling motion requires an explicit replay before the first import.
+        state = null;
+        void load();
       }
-      if (!force && !eligibleRef.current) {
-        loadingRef.current = false;
-        stateRef.current = "idle";
-        setPlayback("idle");
-        return;
-      }
+    };
 
-      const figure = figureElementRef.current;
-      if (!figure) {
-        loadingRef.current = false;
-        stateRef.current = "failed";
-        setPlayback("failed");
-        return;
-      }
-
-      const timeline = createHeroTimeline(figure, () => {
-        if (!mountedRef.current || reducedRef.current) return;
-        stateRef.current = "complete";
-        intentRef.current = "done";
-        setPlayback("complete");
-      });
-
-      if (!mountedRef.current || reducedRef.current || token !== loadTokenRef.current) {
-        timeline.dispose();
-        loadingRef.current = false;
-        return;
-      }
-
-      timelineRef.current = timeline;
-      startedRef.current = true;
-      loadingRef.current = false;
-      stateRef.current = "playing";
-      intentRef.current = "play";
-      setPlayback("playing");
-      timeline.play();
-    } catch {
-      if (!mountedRef.current || token !== loadTokenRef.current) return;
-      loadingRef.current = false;
-      stateRef.current = "failed";
-      setPlayback("failed");
-    }
-  }, []);
-
-  useEffect(() => {
-    eligibleRef.current = eligible;
-    if (!eligible) {
-      if (stateRef.current === "playing") timelineRef.current?.pause();
-      return;
-    }
-    if (stateRef.current === "playing" && intentRef.current === "play") {
-      timelineRef.current?.play();
-    }
-  }, [eligible]);
-
-  useEffect(() => {
-    if (eligible && !reduced && stateRef.current === "idle" && !startedRef.current) {
-      void loadAndPlay(false);
-    }
-  }, [eligible, reduced, loadAndPlay]);
-
-  useEffect(() => {
-    mountedRef.current = true;
+    observer.observe(root);
+    media.addEventListener("change", onPreference);
+    document.addEventListener("visibilitychange", sync);
     return () => {
-      mountedRef.current = false;
-      loadTokenRef.current += 1;
-      timelineRef.current?.dispose();
-      timelineRef.current = null;
-      loadingRef.current = false;
-      startedRef.current = false;
-      stateRef.current = "idle";
-      intentRef.current = "idle";
+      disposed = true;
+      toggle.current = undefined;
+      observer.disconnect();
+      media.removeEventListener("change", onPreference);
+      document.removeEventListener("visibilitychange", sync);
+      timeline?.dispose();
     };
   }, []);
 
-  const togglePlayback = () => {
-    if (reducedRef.current) return;
+  return { figure, control: playback && controls[playback], toggle: () => toggle.current?.() };
+}
 
-    if (stateRef.current === "complete") {
-      if (timelineRef.current) {
-        intentRef.current = "play";
-        stateRef.current = "playing";
-        setPlayback("playing");
-        timelineRef.current.restart();
-      } else {
-        void loadAndPlay(true);
-      }
-      return;
-    }
+// A fixed envelope for the illustrated utterance. Never sample the visitor's microphone.
+const waveform = [
+  2, 3, 5, 3, 7, 11, 8, 16, 23, 15, 10, 14, 8, 6, 4, 5, 10, 17, 25, 31, 21, 14, 23, 36, 44, 35, 23,
+  16, 20, 10, 6, 4, 6, 9, 6, 4, 3, 4, 7, 16, 24, 15, 9, 20, 29, 15, 8, 4, 2, 3, 4, 8, 11, 7, 5, 11,
+  19, 26, 18, 31, 42, 32, 21, 28, 39, 26, 16, 10, 8, 4, 3, 4, 9, 14, 20, 26, 15, 21, 11, 6, 4, 3, 6,
+  8, 5, 3, 3, 2,
+];
 
-    if (stateRef.current === "playing") {
-      intentRef.current = "paused";
-      stateRef.current = "paused";
-      setPlayback("paused");
-      timelineRef.current?.pause();
-      return;
-    }
-
-    if (stateRef.current === "paused") {
-      intentRef.current = "play";
-      stateRef.current = "playing";
-      setPlayback("playing");
-      if (eligibleRef.current) timelineRef.current?.play();
-    }
-  };
-
-  const showControl =
-    !reduced && (playback === "playing" || playback === "paused" || playback === "complete");
-  const controlLabel =
-    playback === "playing"
-      ? "Pause example"
-      : playback === "paused"
-        ? "Resume example"
-        : "Replay example";
+export function HeroExample() {
+  const { figure, control, toggle } = useExamplePlayback();
+  const { spoken, result, changedWord } = HERO_EXAMPLE;
+  const [before, after] = result.split(changedWord);
+  const [opening, correction] = spoken.split("…");
+  const [revised, ending] = correction.split(changedWord);
 
   return (
-    <div className="gc-hero-example">
-      <div className="gc-hero-caption-row">
-        <figure ref={figureElementRef} className="gc-hero-figure" data-hero-example>
-          <div className="gc-hero-stage">
-            <div className="gc-hero-audio">
-              <div className="gc-hero-audio-head">
-                <span>You say</span>
-                <span className="gc-hero-hold">
-                  <span>Hold</span>
-                  <span className="gc-hero-key" data-hero-key>
-                    <Keycap keys={["Option"]} size="sm" tone="dark" />
-                  </span>
-                </span>
-                <span className="gc-hero-bars" data-hero-bars>
-                  <VoiceBars mode="idle" size={44} />
-                </span>
-              </div>
-              <p className="gc-hero-spoken">
-                {spokenBefore}
-                <span className="gc-hero-heard" data-hero-heard>
-                  {phraseParts.before}
-                  {phraseParts.match && (
-                    <span className="gc-hero-spoken-word" data-hero-spoken-friday>
-                      {phraseParts.match}
-                    </span>
-                  )}
-                  {phraseParts.after}
-                  <span
-                    className="gc-hero-heard-line"
-                    data-hero-heard-line
-                    aria-hidden="true"
-                  />
-                </span>
-                {spokenAfter}
-              </p>
-            </div>
-
-            <div className="gc-hero-trace" aria-hidden="true">
-              <span data-hero-trace />
-            </div>
-
-            <div className="gc-hero-reply">
-              <p className="gc-hero-reply-label">Reply · Project review</p>
-              <p className="gc-hero-result">
-                {resultParts.before}
-                {resultParts.match && (
-                  <span className="gc-hero-changed" data-hero-result-friday>
-                    <span
-                      className="gc-hero-changed-bg"
-                      data-hero-highlight
-                      aria-hidden="true"
-                    />
-                    <span className="gc-hero-changed-text">{resultParts.match}</span>
-                  </span>
-                )}
-                {resultParts.after}
-                <span className="gc-hero-caret" data-hero-caret aria-hidden="true" />
-              </p>
-            </div>
-          </div>
-          <figcaption>Mac app example · Local polish</figcaption>
-        </figure>
-
-        <div className="gc-hero-control-slot">
-          {showControl && (
-            <button type="button" className="gc-hero-playback" onClick={togglePlayback}>
-              {playback === "playing" ? (
-                <Pause aria-hidden="true" />
-              ) : playback === "paused" ? (
-                <Play aria-hidden="true" />
-              ) : (
-                <RotateCcw aria-hidden="true" />
-              )}
-              <span>{controlLabel}</span>
+    <figure className="gc-hero-figure" data-hero-example ref={figure}>
+      <div className="gc-hero-audio">
+        <div className="gc-audio-head">
+          <span className="gc-hero-bars">
+            <VoiceBars mode="idle" size={30} />
+            You say
+          </span>
+          <span>
+            Hold{" "}
+            <span data-hero-key>
+              <Keycap keys={["Option"]} size="sm" />
+            </span>
+          </span>
+        </div>
+        <p className="gc-hero-spoken">
+          <span>{opening}…</span>
+          <span className="gc-heard" data-hero-heard-line>
+            {revised}
+            {changedWord}
+          </span>
+          {ending}
+        </p>
+        <div className="gc-waveform" aria-hidden="true">
+          {waveform.map((height, i) => (
+            <i key={i} style={{ height: `${height * 2}%` }} />
+          ))}
+        </div>
+      </div>
+      <div className="gc-hero-trace" aria-hidden="true">
+        <span data-hero-trace>
+          <Sparkles size={18} />
+        </span>
+      </div>
+      <div className="gc-hero-reply">
+        <div className="gc-reply-bar">
+          <span className="gc-window-dots" aria-hidden="true" />
+          <Mail size={16} aria-hidden="true" /> Reply · Project review
+        </div>
+        <p className="gc-hero-result">
+          {before}
+          <mark>
+            {changedWord}
+            <span data-hero-highlight aria-hidden="true" />
+          </mark>
+          {after}
+          <span data-hero-caret aria-hidden="true" />
+        </p>
+      </div>
+      <figcaption>
+        <div className="gc-example-caption">
+          <span>Mac app example · Local polish</span>
+          {control && (
+            <button type="button" className="gc-hero-playback" onClick={toggle}>
+              <control.icon size={15} aria-hidden="true" />
+              {control.label}
             </button>
           )}
         </div>
-      </div>
-      <p className="gc-hero-explanation">
-        With local polish on, an AI model on your Mac keeps the day you meant.
-      </p>
-    </div>
+        <p>With local polish on, an AI model on your Mac keeps the day you meant.</p>
+      </figcaption>
+    </figure>
   );
 }

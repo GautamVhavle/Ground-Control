@@ -25,9 +25,7 @@ describe("HeroSection", () => {
 
     expect(screen.getByText("Mac app example · Local polish")).toBeTruthy();
     expect(
-      screen.getByText(
-        "With local polish on, an AI model on your Mac keeps the day you meant.",
-      ),
+      screen.getByText("With local polish on, an AI model on your Mac keeps the day you meant."),
     ).toBeTruthy();
   });
 
@@ -52,7 +50,12 @@ describe("HeroSection", () => {
     expect(browser.getAttribute("target")).toBeNull();
 
     const hero = screen.getByRole("heading", { level: 1 }).closest("section");
-    expect(within(hero as HTMLElement).getByText("Transcription only · 163 MB model on first use")).toBeTruthy();
+    expect(
+      within(hero as HTMLElement).getByText("Transcription only 163 MB model on first use"),
+    ).toBeTruthy();
+    expect(
+      document.getElementById(browser.getAttribute("aria-describedby")!)?.textContent,
+    ).toContain("163 MB model on first use");
   });
 
   it("never opens a scripted popup", () => {

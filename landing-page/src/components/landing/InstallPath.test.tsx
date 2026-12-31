@@ -55,7 +55,9 @@ describe("Installation path", () => {
   it("explains first-run setup before the final action", () => {
     render(<CtaSection />);
 
-    expect(screen.getByRole("heading", { level: 2, name: "Try your first sentence." })).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Try your first sentence." }),
+    ).toBeTruthy();
     expect(screen.getByText(/file ending in/)).toBeTruthy();
     expect(screen.getByText("_aarch64.dmg")).toBeTruthy();
     expect(screen.getByText(/choose your microphone/)).toBeTruthy();
@@ -83,6 +85,9 @@ describe("LandingFooter", () => {
     expect(getLink("Community").href).toContain(sitePath("community"));
     expect(getLink("License").href).toBe(LINKS.license);
     expect(getLink(`v${APP_VERSION}`).href).toContain(sitePath("changelog"));
+    expect(getLink("Back to top").hash).toBe("#main-content");
+    expect(getLink("Privacy details").getAttribute("href")).toBe(sitePath("privacy"));
+    expect(getLink("FAQ").hash).toBe("#faq");
     expect(footer.textContent).not.toMatch(/coming soon|about a minute/i);
   });
 });

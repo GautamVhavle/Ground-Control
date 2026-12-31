@@ -1,9 +1,12 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { useState } from "react";
+import { ClipboardCheck, Mail, MessageCircle, NotebookPen } from "lucide-react";
 
 import { EASE_OUT } from "../../lib/animations";
 import { DESTINATIONS } from "./landingContent";
 import type { DestinationId } from "./landingContent";
+
+const destinationIcons = { email: Mail, chat: MessageCircle, notes: NotebookPen };
 
 /** Plain dictation in the place where people actually write. */
 export function DictateSection() {
@@ -17,6 +20,10 @@ export function DictateSection() {
         <div className="gc-section-heading">
           <h2>Dictate where you work.</h2>
           <p>Put the cursor in a reply, a chat or a note. Hold Option, speak and release.</p>
+          <p className="gc-dictate-caption">
+            <ClipboardCheck size={18} aria-hidden="true" />
+            Your clipboard is restored after pasting by default.
+          </p>
         </div>
 
         <div className="gc-dictate-layout">
@@ -24,37 +31,40 @@ export function DictateSection() {
             <fieldset className="gc-choice-fieldset">
               <legend className="gc-sr-only">Destination</legend>
               <div className="gc-segmented">
-                {DESTINATIONS.map((item) => (
-                  <label key={item.id} className="gc-choice">
-                    {destination === item.id && (
-                      <motion.span
-                        layoutId="destination-selection"
-                        className="gc-choice-indicator"
-                        aria-hidden="true"
-                        transition={{ duration: reduced ? 0 : 0.18, ease: EASE_OUT }}
+                {DESTINATIONS.map((item) => {
+                  const Icon = destinationIcons[item.id];
+                  return (
+                    <label key={item.id} className="gc-choice">
+                      {destination === item.id && (
+                        <motion.span
+                          layoutId="destination-selection"
+                          className="gc-choice-indicator"
+                          aria-hidden="true"
+                          transition={{ duration: reduced ? 0 : 0.18, ease: EASE_OUT }}
+                        />
+                      )}
+                      <input
+                        type="radio"
+                        name="destination"
+                        value={item.id}
+                        checked={destination === item.id}
+                        onChange={() => setDestination(item.id)}
                       />
-                    )}
-                    <input
-                      type="radio"
-                      name="destination"
-                      value={item.id}
-                      checked={destination === item.id}
-                      onChange={() => setDestination(item.id)}
-                    />
-                    <span className="gc-choice-surface">{item.label}</span>
-                  </label>
-                ))}
+                      <span className="gc-choice-surface">
+                        <Icon aria-hidden="true" size={17} />
+                        {item.label}
+                      </span>
+                    </label>
+                  );
+                })}
               </div>
             </fieldset>
-            <p className="gc-dictate-caption">
-              By default, Ground Control puts your previous clipboard contents back after pasting.
-            </p>
           </div>
 
           <div className="gc-editor">
             <div className="gc-editor-bar">
               <span>{example.chrome}</span>
-              <span>Compose</span>
+              <span aria-hidden="true" className="gc-window-dots" />
             </div>
             <div
               className={`gc-editor-body gc-editor-body--${example.id}`}

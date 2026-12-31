@@ -23,10 +23,7 @@ function readIdleScale(bar: HTMLElement, index: number): number {
 }
 
 /** One finite, paused GSAP timeline for the hero's corrected dictation example. */
-export function createHeroTimeline(
-  root: HTMLElement,
-  onFinish: () => void,
-): HeroTimelineControls {
+export function createHeroTimeline(root: HTMLElement, onFinish: () => void): HeroTimelineControls {
   let disposed = false;
   let timeline: gsap.core.Timeline | null = null;
 
@@ -36,6 +33,7 @@ export function createHeroTimeline(
       root.querySelectorAll<HTMLElement>(".gc-hero-bars .gc-voice-bars__bar"),
     );
     const underline = root.querySelector<HTMLElement>("[data-hero-heard-line]");
+    const wave = root.querySelectorAll(".gc-waveform i");
     const trace = root.querySelector<HTMLElement>("[data-hero-trace]");
     const highlight = root.querySelector<HTMLElement>("[data-hero-highlight]");
     const caret = root.querySelector<HTMLElement>("[data-hero-caret]");
@@ -55,8 +53,8 @@ export function createHeroTimeline(
       .addLabel("correct", 1.75)
       .addLabel("paste", 2.35)
       .set(key, { y: 0 }, 0)
-      .set(underline, { scaleX: 0 }, 0)
-      .set(trace, { scaleY: 0 }, 0)
+      .set(underline, { backgroundSize: "0% 2px" }, 0)
+      .set(trace, { scale: 0.9, opacity: 0.75 }, 0)
       .set(highlight, { scaleX: 0 }, 0)
       .set(caret, { opacity: 0, scaleY: 0.7 }, 0);
 
@@ -112,12 +110,22 @@ export function createHeroTimeline(
       );
     }
 
-    if (underline) {
-      tl.to(underline, { scaleX: 1, duration: 0.95, ease: "power2.out" }, "listen");
-    }
+    tl.fromTo(
+      wave,
+      { scaleY: 0.3, opacity: 0.5 },
+      {
+        scaleY: 1,
+        opacity: 1,
+        stagger: { amount: 1 },
+        duration: 0.26,
+        ease: "sine.out",
+      },
+      "listen",
+    );
+    if (underline) tl.to(underline, { backgroundSize: "100% 2px", duration: 0.95 }, "listen");
 
     if (trace) {
-      tl.to(trace, { scaleY: 1, duration: 0.28, ease: "power2.out" }, "release+=0.04");
+      tl.to(trace, { scale: 1, opacity: 1, duration: 0.28 }, "release");
     }
 
     if (highlight) {
@@ -125,11 +133,7 @@ export function createHeroTimeline(
     }
 
     if (caret) {
-      tl.to(
-        caret,
-        { opacity: 1, scaleY: 1, duration: 0.2, ease: "power2.out" },
-        "correct+=0.1",
-      )
+      tl.to(caret, { opacity: 1, scaleY: 1, duration: 0.2, ease: "power2.out" }, "correct+=0.1")
         .to(caret, { opacity: 0.25, duration: 0.12, ease: "sine.inOut" }, "paste")
         .to(caret, { opacity: 1, duration: 0.16, ease: "sine.inOut" }, "paste+=0.12");
     }
@@ -151,9 +155,8 @@ export function createHeroTimeline(
     dispose() {
       if (disposed) return;
       disposed = true;
-      timeline?.kill();
-      timeline = null;
       context.revert();
+      timeline = null;
     },
   };
 }

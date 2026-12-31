@@ -134,6 +134,17 @@ afterEach(() => {
 });
 
 describe("Hero playback", () => {
+  it("waits for 60% visibility and pauses below that threshold", async () => {
+    render(<HeroExample />);
+    observeView(true, 0.15);
+    await act(() => vi.dynamicImportSettled());
+    expect(hero.create).not.toHaveBeenCalled();
+    observeView(true, 0.6);
+    await waitFor(() => expect(hero.fake.play).toHaveBeenCalledTimes(1));
+    observeView(true, 0.59);
+    expect(hero.fake.pause).toHaveBeenCalledTimes(1);
+  });
+
   it("reduced motion presents the final comparison without loading GSAP", async () => {
     reduceMatches = true;
     installMatchMedia();
@@ -158,6 +169,16 @@ describe("Hero playback", () => {
     });
     expect(container.textContent).toContain("Can we meet Friday at four?");
     expect(screen.queryByRole("button", { name: /example/ })).toBeNull();
+  });
+
+  it("ignores a late import after the visitor scrolls away", async () => {
+    render(<HeroExample />);
+    observeView(true);
+    observeView(false);
+    await act(() => vi.dynamicImportSettled());
+    expect(hero.create).not.toHaveBeenCalled();
+    observeView(true);
+    await waitFor(() => expect(hero.create).toHaveBeenCalledTimes(1));
   });
 
   it("pause survives a visibility change", async () => {
@@ -262,7 +283,9 @@ describe("Rapid state changes", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Professional" }));
     fireEvent.click(screen.getByRole("radio", { name: "Professional in German" }));
 
-    expect((screen.getByRole("radio", { name: "Professional in German" }) as HTMLInputElement).checked).toBe(true);
+    expect(
+      (screen.getByRole("radio", { name: "Professional in German" }) as HTMLInputElement).checked,
+    ).toBe(true);
     expect(document.querySelector("[data-mode-result]")?.textContent).toBe(
       "Wäre ein Treffen am Freitag um vier für Sie möglich?",
     );
