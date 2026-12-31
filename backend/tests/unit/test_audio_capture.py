@@ -351,6 +351,128 @@ class TestCaptureEngineStop:
         stream.abort.assert_called_once()
 
 
+class TestCaptureCallbackRecovery:
+    def test_stalled_callbacks_restart_stream_and_ignore_stale_generation(self) -> None:
+        import time
+
+        from groundcontrol.audio._capture import SounddeviceCaptureEngine
+
+        clock = _FakeClock()
+        sd_mock = MagicMock()
+        stalled = _make_mock_stream()
+        replacement = _make_mock_stream()
+        sd_mock.InputStream.side_effect = [stalled, replacement]
+
+        with patch.dict("sys.modules", {"sounddevice": sd_mock}):
+            engine = SounddeviceCaptureEngine(clock=clock)
+            engine.start(sample_rate=16000)
+            stalled_callback = sd_mock.InputStream.call_args_list[0].kwargs["callback"]
+            stalled_callback(np.ones((4, 1), dtype=np.float32), 4, None, None)
+
+            clock.now += 1.0
+            assert engine._check_callback_liveness() is True
+            for _ in range(100):
+                if engine.recovery_count == 1:
+                    break
+                time.sleep(0.01)
+
+            assert engine.recovery_count == 1
+            assert sd_mock.InputStream.call_count == 2
+            replacement_callback = sd_mock.InputStream.call_args_list[1].kwargs["callback"]
+            replacement_callback(np.full((6, 1), 2.0, dtype=np.float32), 6, None, None)
+            # A late callback from the detached generation must not append duplicate audio.
+            stalled_callback(np.full((8, 1), 9.0, dtype=np.float32), 8, None, None)
+            engine.stop()
+            buffer = engine.drain()
+
+        assert stalled.abort.called
+        assert len(buffer.data) == 10
+        np.testing.assert_array_equal(buffer.data[:4], np.ones(4, dtype=np.float32))
+        np.testing.assert_array_equal(buffer.data[4:], np.full(6, 2.0, dtype=np.float32))
+
+    def test_stop_during_recovery_retains_buffer_and_closes_replacement(self) -> None:
+        import threading
+        import time
+
+        from groundcontrol.audio._capture import SounddeviceCaptureEngine
+
+        clock = _FakeClock()
+        sd_mock = MagicMock()
+        stalled = _make_mock_stream()
+        replacement = _make_mock_stream()
+        entered_recovery = threading.Event()
+        release_recovery = threading.Event()
+        calls = 0
+
+        def open_stream(**_kwargs: object) -> MagicMock:
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                return stalled
+            entered_recovery.set()
+            assert release_recovery.wait(timeout=2.0)
+            return replacement
+
+        sd_mock.InputStream.side_effect = open_stream
+        with patch.dict("sys.modules", {"sounddevice": sd_mock}):
+            engine = SounddeviceCaptureEngine(clock=clock)
+            engine.start(sample_rate=16000)
+            stalled_callback = sd_mock.InputStream.call_args_list[0].kwargs["callback"]
+            stalled_callback(np.ones((5, 1), dtype=np.float32), 5, None, None)
+
+            clock.now += 1.0
+            assert engine._check_callback_liveness() is True
+            assert entered_recovery.wait(timeout=1.0)
+            engine.stop()
+            release_recovery.set()
+            for _ in range(100):
+                if replacement.close.called:
+                    break
+                time.sleep(0.01)
+            buffer = engine.drain()
+
+        assert engine.is_recording() is False
+        assert engine.recovery_count == 0
+        assert replacement.close.called
+        np.testing.assert_array_equal(buffer.data, np.ones(5, dtype=np.float32))
+
+    def test_recovery_failure_retains_captured_audio(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        import time
+
+        from groundcontrol.audio import _capture
+        from groundcontrol.audio._capture import SounddeviceCaptureEngine
+
+        monkeypatch.setattr(_capture, "_RECOVERY_RETRY_DELAY_S", 0.0)
+        clock = _FakeClock()
+        sd_mock = MagicMock()
+        stalled = _make_mock_stream()
+        sd_mock.InputStream.side_effect = [
+            stalled,
+            RuntimeError("device busy"),
+            RuntimeError("device busy"),
+            RuntimeError("device busy"),
+        ]
+
+        with patch.dict("sys.modules", {"sounddevice": sd_mock}):
+            engine = SounddeviceCaptureEngine(clock=clock)
+            engine.start(sample_rate=16000)
+            stalled_callback = sd_mock.InputStream.call_args_list[0].kwargs["callback"]
+            stalled_callback(np.ones((3, 1), dtype=np.float32), 3, None, None)
+            clock.now += 1.0
+            assert engine._check_callback_liveness() is True
+            for _ in range(100):
+                if not engine._recovering:
+                    break
+                time.sleep(0.01)
+            assert engine._recovering is False
+            assert engine.recovery_count == 0
+            engine.stop()
+            buffer = engine.drain()
+
+        assert sd_mock.InputStream.call_count == 4
+        np.testing.assert_array_equal(buffer.data, np.ones(3, dtype=np.float32))
+
+
 # ---------------------------------------------------------------------------
 # drain()
 # ---------------------------------------------------------------------------
