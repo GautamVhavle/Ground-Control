@@ -26,23 +26,30 @@ Ground Control is a native macOS voice layer that turns speech into clean, corre
 
 ## Why it feels different
 
-| Private by design | Fast where it counts | Native to the Mac |
-| --- | --- | --- |
+| Private by design                                                                                               | Fast where it counts                                                                                                                          | Native to the Mac                                                                                                           |
+| --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Audio is processed locally by default. Cloud providers only see text when you explicitly configure and use one. | Phonon 2.5 English, a real on-device editing model, compiled runtimes, and native clipboard delivery are tuned for the release-to-paste path. | Native glass, SF typography, a borderless voice meter, real menu bar behavior, and macOS permissions that survive rebuilds. |
+
+### New in 1.6
+
+- **Capture stall recovery.** PortAudio callback stalls are detected and recovered without discarding audio already captured.
+- **Cloud Polish for long dictation.** Strict copy-editing prompts preserve wording, while deadlines and token budgets scale up to 60 seconds and 8192 tokens for long transcripts.
+- **Lower idle and Voice Agent latency.** Three-minute loaded-only keepalive and reasoning-free spoken replies reduce first-use pauses.
+- **Production safeguards.** 57 Playwright browser tests, dependency audits and a 450 MB DMG release ceiling run in CI.
 
 ## What is inside
 
-| Capability | What it does |
-| --- | --- |
-| **Hold Option dictation** | A global press-and-hold shortcut. Release to stop, transcribe, correct, paste, and restore your clipboard. |
-| **Phonon 2.5 English** | The default English speech model on Apple silicon through MLX. No language menu, no cloud request. |
+| Capability                    | What it does                                                                                                                                                                                                          |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Hold Option dictation**     | A global press-and-hold shortcut. Release to stop, transcribe, correct, paste, and restore your clipboard.                                                                                                            |
+| **Phonon 2.5 English**        | The default English speech model on Apple silicon through MLX. No language menu, no cloud request.                                                                                                                    |
 | **Model-backed Local Polish** | Default and every tone transformation run through the selected on-device LLM. Qwen2.5 1.5B is recommended for corrections; Qwen2.5 0.5B is the lighter option; Apple Foundation Models is supported on eligible Macs. |
-| **Transformations** | Default, Professional, Friendly, Casual, Technical, translation, custom modes, Ask AI, and Voice Agent. |
-| **Voice Agent** | Optional spoken answers with Kokoro-82M. The model downloads only if you choose to use it. |
-| **AI Providers** | OpenCode Go subscription support plus OpenAI, Anthropic, Gemini, xAI, Groq, Mistral, DeepSeek, OpenRouter, Together, Azure OpenAI, Ollama, LM Studio, and llama.cpp. |
-| **Bring your own engines** | Import validated Phonon, Whisper, MLX polish, llama.cpp GGUF, and Kokoro models without copying large files. |
-| **Verified updates** | Background GitHub Release checks, signed download, pre-update backup, one-click restart, and preserved settings, history, and models. |
-| **24-hour diagnostics** | Rotating logs are merged into a filterable, searchable view for faster support without sending telemetry anywhere. |
+| **Transformations**           | Default, Professional, Friendly, Casual, Technical, translation, custom modes, Ask AI, and Voice Agent.                                                                                                               |
+| **Voice Agent**               | Optional spoken answers with Kokoro-82M. The model downloads only if you choose to use it.                                                                                                                            |
+| **AI Providers**              | OpenCode Go subscription support plus OpenAI, Anthropic, Gemini, xAI, Groq, Mistral, DeepSeek, OpenRouter, Together, Azure OpenAI, Ollama, LM Studio, and llama.cpp.                                                  |
+| **Bring your own engines**    | Import validated Phonon, Whisper, MLX polish, llama.cpp GGUF, and Kokoro models without copying large files.                                                                                                          |
+| **Verified updates**          | Background GitHub Release checks, signed download, pre-update backup, one-click restart, and preserved settings, history, and models.                                                                                 |
+| **24-hour diagnostics**       | Rotating logs are merged into a filterable, searchable view for faster support without sending telemetry anywhere.                                                                                                    |
 
 ## From voice to typed text
 
@@ -71,13 +78,13 @@ Only that single speech model downloads during onboarding. You can choose anothe
 
 ## Models and official sources
 
-| Category | Recommended models | Runtime and source |
-| --- | --- | --- |
-| English dictation | **Phonon 2.5 English**, Phonon-2 | MLX on Apple silicon. [Phonon 2.5 English](https://huggingface.co/FermionResearch/Phonon-2.5-English), [Phonon-2](https://huggingface.co/FermionResearch/Phonon-2) |
-| Multilingual dictation | Whisper Tiny, Base, Small | faster-whisper and CTranslate2. [Systran faster-whisper](https://huggingface.co/Systran) |
-| Private polish | **Apple Foundation Models**, Qwen2.5 1.5B Instruct 4-bit (recommended), Qwen2.5 0.5B Instruct 4-bit (light) | Native FoundationModels helper on eligible macOS 26 Macs, or MLX. [Qwen 1.5B](https://huggingface.co/mlx-community/Qwen2.5-1.5B-Instruct-4bit), [Qwen 0.5B](https://huggingface.co/mlx-community/Qwen2.5-0.5B-Instruct-4bit) |
-| Spoken answers | Kokoro-82M and its 41-voice pack | ONNX in an isolated optional voice worker. [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) |
-| General local AI | Any compatible GGUF model | llama.cpp |
+| Category               | Recommended models                                                                                          | Runtime and source                                                                                                                                                                                                           |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| English dictation      | **Phonon 2.5 English**, Phonon-2                                                                            | MLX on Apple silicon. [Phonon 2.5 English](https://huggingface.co/FermionResearch/Phonon-2.5-English), [Phonon-2](https://huggingface.co/FermionResearch/Phonon-2)                                                           |
+| Multilingual dictation | Whisper Tiny, Base, Small                                                                                   | faster-whisper and CTranslate2. [Systran faster-whisper](https://huggingface.co/Systran)                                                                                                                                     |
+| Private polish         | **Apple Foundation Models**, Qwen2.5 1.5B Instruct 4-bit (recommended), Qwen2.5 0.5B Instruct 4-bit (light) | Native FoundationModels helper on eligible macOS 26 Macs, or MLX. [Qwen 1.5B](https://huggingface.co/mlx-community/Qwen2.5-1.5B-Instruct-4bit), [Qwen 0.5B](https://huggingface.co/mlx-community/Qwen2.5-0.5B-Instruct-4bit) |
+| Spoken answers         | Kokoro-82M and its 41-voice pack                                                                            | ONNX in an isolated optional voice worker. [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)                                                                                                                           |
+| General local AI       | Any compatible GGUF model                                                                                   | llama.cpp                                                                                                                                                                                                                    |
 
 Imported models are validated into the right engine: Phonon directories, CTranslate2 Whisper directories, MLX polish directories, GGUF files, or Kokoro ONNX directories. Registrations stay local and removing an import never deletes your original file.
 
@@ -97,20 +104,20 @@ Read the [full Apple versus Qwen report](docs/reports/apple-foundation-models-vs
 
 Measured on the 8 GB Apple M1 development Mac with the installed app. Results vary by Mac, microphone, utterance, and selected engine.
 
-| Path | Result |
-| --- | ---: |
-| Steady cold launch to backend health | under 1 second |
-| First Tauri WebSocket after launch | about 2.2 seconds |
-| Phonon 2.5 background load | about 3.5 to 4.0 seconds |
-| Installed dictation, first measured run | 517 ms |
-| Installed dictation, warm | 440 to 457 ms |
-| Default LLM cleanup, warm | 185 to 350 ms |
-| Two-pass tone transformation, warm | 445 to 805 ms |
-| Audio capture stop worst-case budget | 250 ms before detached abort |
-| Auto-paste into TextEdit | about 850 ms including STT, LLM cleanup and native paste |
-| Qwen2.5 0.5B tone rewrites, warm | 191 to 624 ms |
-| Qwen2.5 0.5B benchmark | 115.9 ms median, 193.1 ms p95 |
-| Apple Foundation Models benchmark | 516.6 ms median, 594.5 ms p95 |
+| Path                                    |                                                   Result |
+| --------------------------------------- | -------------------------------------------------------: |
+| Steady cold launch to backend health    |                                           under 1 second |
+| First Tauri WebSocket after launch      |                                        about 2.2 seconds |
+| Phonon 2.5 background load              |                                 about 3.5 to 4.0 seconds |
+| Installed dictation, first measured run |                                                   517 ms |
+| Installed dictation, warm               |                                            440 to 457 ms |
+| Default LLM cleanup, warm               |                                            185 to 350 ms |
+| Two-pass tone transformation, warm      |                                            445 to 805 ms |
+| Audio capture stop worst-case budget    |                             250 ms before detached abort |
+| Auto-paste into TextEdit                | about 850 ms including STT, LLM cleanup and native paste |
+| Qwen2.5 0.5B tone rewrites, warm        |                                            191 to 624 ms |
+| Qwen2.5 0.5B benchmark                  |                            115.9 ms median, 193.1 ms p95 |
+| Apple Foundation Models benchmark       |                            516.6 ms median, 594.5 ms p95 |
 
 ## Architecture
 
@@ -127,16 +134,16 @@ flowchart LR
     Releases[Signed GitHub Releases] --> Updater[Tauri updater]
 ```
 
-| Layer | Technology |
-| --- | --- |
-| Desktop shell | Tauri 2 and Rust |
-| Interface | React 19, TypeScript, Tailwind CSS 4, Framer Motion |
-| Backend | Python 3.12, FastAPI, Pydantic |
-| Speech | Phonon 2.5 with MLX and Fermion, faster-whisper fallback |
-| Polish | Apple FoundationModels, MLX, llama.cpp |
-| Voice | Kokoro-82M through ONNX Runtime in an isolated worker |
-| Storage | SQLite |
-| Packaging | PyInstaller workers, Tauri app and DMG |
+| Layer         | Technology                                               |
+| ------------- | -------------------------------------------------------- |
+| Desktop shell | Tauri 2 and Rust                                         |
+| Interface     | React 19, TypeScript, Tailwind CSS 4, Framer Motion      |
+| Backend       | Python 3.12, FastAPI, Pydantic                           |
+| Speech        | Phonon 2.5 with MLX and Fermion, faster-whisper fallback |
+| Polish        | Apple FoundationModels, MLX, llama.cpp                   |
+| Voice         | Kokoro-82M through ONNX Runtime in an isolated worker    |
+| Storage       | SQLite                                                   |
+| Packaging     | PyInstaller workers, Tauri app and DMG                   |
 
 The Python sidecar never imports Torch or GPL voice dependencies. Speech and voice inference run in isolated workers, native paste runs in the Rust app that owns the Accessibility grant, and the floating meter updates at 20 Hz with compositor-only transforms.
 

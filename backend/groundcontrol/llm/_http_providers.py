@@ -268,8 +268,10 @@ class OllamaProvider(_HTTPClientProvider):
         temperature: float = 0.3,
         max_tokens: int = 1024,
         cancel: threading.Event | None = None,
+        reasoning_effort: str | None = None,
     ) -> Iterator[str]:
         """Stream a reply via ``POST /api/chat`` (newline-delimited JSON)."""
+        del reasoning_effort
         payload: dict[str, Any] = {
             "model": self._model,
             "messages": ollama_messages(messages),
@@ -400,6 +402,24 @@ class OpenAICompatibleProvider(_HTTPClientProvider):
         timeout: float | None = None,
         reasoning_effort: str | None = None,
     ) -> str:
+        """Generate text from a single user prompt."""
+        return self.generate_messages(
+            [{"role": "user", "content": prompt}],
+            temperature=temperature,
+            max_tokens=max_tokens,
+            timeout=timeout,
+            reasoning_effort=reasoning_effort,
+        )
+
+    def generate_messages(
+        self,
+        messages: Sequence[dict[str, str]],
+        *,
+        temperature: float = 0.3,
+        max_tokens: int = 1024,
+        timeout: float | None = None,
+        reasoning_effort: str | None = None,
+    ) -> str:
         """Generate text via ``POST /v1/chat/completions``.
 
         Raises:
@@ -407,7 +427,7 @@ class OpenAICompatibleProvider(_HTTPClientProvider):
         """
         payload: dict[str, Any] = {
             "model": self._model,
-            "messages": [{"role": "user", "content": prompt}],
+            "messages": [dict(message) for message in messages],
             "temperature": temperature,
             "max_tokens": max_tokens,
         }
@@ -460,6 +480,7 @@ class OpenAICompatibleProvider(_HTTPClientProvider):
         temperature: float = 0.3,
         max_tokens: int = 1024,
         cancel: threading.Event | None = None,
+        reasoning_effort: str | None = None,
     ) -> Iterator[str]:
         """Stream a reply via ``POST /v1/chat/completions`` with ``stream: true``."""
         payload: dict[str, Any] = {
@@ -469,6 +490,8 @@ class OpenAICompatibleProvider(_HTTPClientProvider):
             "max_tokens": max_tokens,
             "stream": True,
         }
+        if reasoning_effort is not None:
+            payload["reasoning_effort"] = reasoning_effort
         yield from stream_openai_compatible(
             self._get_client(),
             f"{self._api_root}/chat/completions",
@@ -706,7 +729,9 @@ class AnthropicProvider(_HTTPClientProvider):
         temperature: float = 0.3,
         max_tokens: int = 1024,
         cancel: threading.Event | None = None,
+        reasoning_effort: str | None = None,
     ) -> Iterator[str]:
+        del reasoning_effort
         payload = self._payload(
             messages, stream=True, max_tokens=max_tokens, temperature=temperature
         )
@@ -938,12 +963,16 @@ class CustomRESTProvider(_HTTPClientProvider):
         temperature: float = 0.3,
         max_tokens: int = 1024,
         cancel: threading.Event | None = None,
+        reasoning_effort: str | None = None,
     ) -> Iterator[str]:
         """Yield the single non-streaming reply for the flattened conversation."""
         if has_images(messages):
             raise LLMVisionUnsupportedError("Custom REST provider does not accept images")
         text = self.generate(
-            flatten_messages(messages), temperature=temperature, max_tokens=max_tokens
+            flatten_messages(messages),
+            temperature=temperature,
+            max_tokens=max_tokens,
+            reasoning_effort=reasoning_effort,
         )
         if cancel is None or not cancel.is_set():
             yield text
@@ -1077,13 +1106,31 @@ class AzureOpenAIProvider(_HTTPClientProvider):
         timeout: float | None = None,
         reasoning_effort: str | None = None,
     ) -> str:
+        """Generate text from a single user prompt."""
+        return self.generate_messages(
+            [{"role": "user", "content": prompt}],
+            temperature=temperature,
+            max_tokens=max_tokens,
+            timeout=timeout,
+            reasoning_effort=reasoning_effort,
+        )
+
+    def generate_messages(
+        self,
+        messages: Sequence[dict[str, str]],
+        *,
+        temperature: float = 0.3,
+        max_tokens: int = 1024,
+        timeout: float | None = None,
+        reasoning_effort: str | None = None,
+    ) -> str:
         """Generate text via the Azure OpenAI chat completions API.
 
         Raises:
             LLMError: If the request fails or the response cannot be parsed.
         """
         payload: dict[str, Any] = {
-            "messages": [{"role": "user", "content": prompt}],
+            "messages": [dict(message) for message in messages],
             "temperature": temperature,
             "max_tokens": max_tokens,
         }
@@ -1118,6 +1165,7 @@ class AzureOpenAIProvider(_HTTPClientProvider):
         temperature: float = 0.3,
         max_tokens: int = 1024,
         cancel: threading.Event | None = None,
+        reasoning_effort: str | None = None,
     ) -> Iterator[str]:
         """Stream a reply from the deployment's chat completions endpoint."""
         payload: dict[str, Any] = {
@@ -1126,6 +1174,8 @@ class AzureOpenAIProvider(_HTTPClientProvider):
             "max_tokens": max_tokens,
             "stream": True,
         }
+        if reasoning_effort is not None:
+            payload["reasoning_effort"] = reasoning_effort
         yield from stream_openai_compatible(
             self._get_client(),
             self._url(),

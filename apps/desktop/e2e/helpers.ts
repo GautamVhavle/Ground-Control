@@ -49,6 +49,16 @@ export const MOCK_SETTINGS = {
     translation_enabled: false,
     translation_language: "English",
   },
+  corrections: {
+    enabled: true,
+    provider: "apple",
+    model_id: null,
+    temperature: 0,
+    max_tokens: 1024,
+    cloud_max_tokens: 8192,
+    cloud_timeout_seconds: 4,
+    cloud_timeout_max_seconds: 60,
+  },
   audio: {
     device_id: "default",
     output_device_id: null,
@@ -57,11 +67,34 @@ export const MOCK_SETTINGS = {
     noise_suppression: false,
     whisper_mode: false,
   },
-  clipboard: { auto_copy: true, auto_paste: false, paste_delay_ms: 50 },
+  clipboard: {
+    auto_copy: true,
+    auto_paste: false,
+    restore_clipboard: true,
+    paste_delay_ms: 50,
+  },
   downloads: { custom_model_dir: null, max_concurrent_downloads: 2 },
   advanced: { gpu_enabled: false, cpu_threads: 4, log_level: "INFO" },
-  hotkeys: { record_combination: "Ctrl+Shift+R", cancel_combination: null },
+  hotkeys: {
+    record_combination: "Ctrl+Shift+R",
+    voice_agent_combination: "Ctrl+Shift+V",
+    cancel_combination: null,
+  },
   updates: { auto_check: true, dismissed_version: null },
+  voice_agent: {
+    system_prompt: "Answer concisely.",
+    voice: "af_heart",
+    speed: 1,
+    volume: 1,
+    answer_length: "balanced",
+    memory_turns: 5,
+    idle_reset_minutes: 30,
+    include_clipboard_context: true,
+    remember_last_image: false,
+    interrupt_on_hotkey: true,
+    show_captions: true,
+    output_device_id: null,
+  },
 };
 
 export const MOCK_SPEECH_STATUS = {
@@ -104,6 +137,38 @@ export const MOCK_MODELS: unknown[] = [];
 /** Built-in transformations only (`GET /api/llm/modes`). */
 export const MOCK_LLM_MODES = { modes: [], active_mode_id: "default" };
 
+export const MOCK_PERMISSIONS = {
+  platform: "darwin",
+  accessibility: true,
+  input_monitoring: true,
+  hotkey_listener_active: true,
+  native_hotkeys: true,
+  post_events: true,
+  screen_recording: true,
+  microphone: true,
+};
+
+export const MOCK_CORRECTION_STATUS = {
+  enabled: true,
+  provider: "apple",
+  model_id: "apple-foundation-models",
+  model_name: "Apple Foundation Models",
+  installed: true,
+  ready: true,
+  fallback_ready: true,
+  state: "ready",
+  size_bytes: 0,
+};
+
+export const MOCK_APPLE_STATUS = {
+  platform_supported: true,
+  os_supported: true,
+  framework_available: true,
+  model_available: true,
+  reason: "available",
+  recommended_fallback: "Qwen2.5 1.5B Instruct",
+};
+
 export const MOCK_HISTORY_STATS = {
   total_count: 0,
   total_audio_duration_ms: 0,
@@ -116,6 +181,7 @@ export const MOCK_WHISPER_BASE_MODEL = {
   id: "whisper-base",
   name: "Whisper Base",
   model_type: "whisper",
+  engine: "whisper",
   path: "C:\\models\\base",
   size_bytes: 148_000_000,
   is_installed: true,
@@ -123,6 +189,9 @@ export const MOCK_WHISPER_BASE_MODEL = {
   description: "Balanced speed and accuracy",
   tags: ["recommended"],
   download_url: null,
+  languages: ["en"],
+  is_default: false,
+  compatibility: null,
 };
 
 export const MOCK_LLM_STATUS = {
@@ -161,12 +230,17 @@ export async function mockBackendRoutes(
     "/api/health": MOCK_HEALTH,
     "/api/settings": MOCK_SETTINGS,
     "/api/speech/status": MOCK_SPEECH_STATUS,
+    "/api/system/permissions": MOCK_PERMISSIONS,
+    "/api/corrections/status": MOCK_CORRECTION_STATUS,
+    "/api/corrections/apple/status": MOCK_APPLE_STATUS,
     "/api/audio/devices": MOCK_AUDIO_DEVICES,
     "/api/history": MOCK_HISTORY_EMPTY,
     "/api/history/search": MOCK_HISTORY_EMPTY,
     "/api/history/stats": MOCK_HISTORY_STATS,
     "/api/models": MOCK_MODELS,
+    "/api/models/engines": [],
     "/api/models/disk-usage": MOCK_DISK_USAGE,
+    "/api/downloads": [],
     "/api/llm/status": MOCK_LLM_STATUS,
     "/api/llm/modes": MOCK_LLM_MODES,
     ...overrides,
@@ -253,10 +327,12 @@ export async function mockTauriInternals(page: Page): Promise<void> {
  * Scoped to the navigation landmark so page content with similar names is never matched.
  */
 export async function navigateTo(page: Page, label: string): Promise<void> {
-  await page
-    .getByLabel("Application navigation")
-    .getByRole("button", { name: label, exact: true })
-    .click();
+  const nav = page.getByLabel("Application navigation");
+  const target = nav.getByRole("button", { name: label, exact: true });
+  if ((await target.count()) === 0) {
+    await nav.getByRole("button", { name: "More", exact: true }).click();
+  }
+  await nav.getByRole("button", { name: label, exact: true }).click();
 }
 
 /** Full backend mock: Tauri IPC stub, HTTP routes and WebSocket. */

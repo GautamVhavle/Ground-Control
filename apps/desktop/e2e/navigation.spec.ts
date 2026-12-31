@@ -15,14 +15,15 @@ test.beforeEach(async ({ page }) => {
 });
 
 const PAGES: readonly { nav: string; heading: string }[] = [
-  { nav: "Speech Models", heading: "Speech Models" },
-  { nav: "LLMs", heading: "LLM Post-Processing" },
+  { nav: "Ask AI", heading: "Ask AI" },
+  { nav: "Voice Agent", heading: "Voice Agent" },
+  { nav: "Models", heading: "Models" },
   { nav: "Transformations", heading: "Transformations" },
+  { nav: "AI Providers", heading: "AI Provider" },
   { nav: "Translation", heading: "Translation" },
   { nav: "History", heading: "History" },
-  { nav: "Audio", heading: "Audio" },
+  { nav: "Audio & Mic", heading: "Audio & Mic" },
   { nav: "Settings", heading: "Settings" },
-  { nav: "Developer", heading: "Developer" },
   { nav: "About", heading: "About" },
 ];
 
@@ -35,7 +36,7 @@ for (const { nav, heading } of PAGES) {
   });
 }
 
-test("sidebar has no Downloads entry (model downloads live under Speech Models)", async ({
+test("sidebar has no Downloads entry (model downloads live under Models)", async ({
   page,
 }) => {
   await expect(

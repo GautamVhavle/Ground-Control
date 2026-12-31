@@ -6,20 +6,17 @@
  */
 
 import { test, expect } from "@playwright/test";
-import { mockBackend, navigateTo } from "./helpers";
+import { MOCK_SPEECH_STATUS, mockBackend, navigateTo } from "./helpers";
 
 const NAV_LABELS = [
   "Dashboard",
-  "Speech Models",
-  "LLMs",
+  "Ask AI",
+  "Voice Agent",
+  "Models",
   "Transformations",
-  "Translation",
   "History",
-  "Productivity",
-  "Audio",
-  "Settings",
-  "Developer",
   "About",
+  "Settings",
 ] as const;
 
 test.beforeEach(async ({ page }) => {
@@ -34,6 +31,10 @@ test("renders the Ground Control wordmark in the sidebar", async ({ page }) => {
 test("sidebar shows every primary navigation item", async ({ page }) => {
   const nav = page.getByLabel("Application navigation");
   for (const label of NAV_LABELS) {
+    await expect(nav.getByRole("button", { name: label, exact: true })).toBeVisible();
+  }
+  await nav.getByRole("button", { name: "More", exact: true }).click();
+  for (const label of ["AI Providers", "Audio & Mic", "Translation"]) {
     await expect(nav.getByRole("button", { name: label, exact: true })).toBeVisible();
   }
 });
@@ -51,24 +52,29 @@ test("Dashboard shows the record control", async ({ page }) => {
   });
 });
 
-test("Dashboard shows speech engine card with no model loaded", async ({ page }) => {
-  await expect(page.getByText("Speech Engine")).toBeVisible({ timeout: 5000 });
+test("Dashboard prompts for a speech model when none is loaded", async ({ page }) => {
+  await expect(page.getByRole("heading", { name: "Choose a speech model" })).toBeVisible({
+    timeout: 5000,
+  });
   await expect(page.getByText("No model", { exact: true })).toBeVisible();
 });
 
-test("Dashboard shows the configured record hotkey hint", async ({ page }) => {
-  await expect(page.getByText("Press Ctrl+Shift+R or click to record")).toBeVisible({
+test("Dashboard shows the active record and Voice Agent shortcuts", async ({ page }) => {
+  await mockBackend(page, {
+    "/api/speech/status": { ...MOCK_SPEECH_STATUS, is_loaded: true, model_id: "phonon-2.5-en" },
+  });
+  await page.goto("/");
+
+  await expect(page.getByRole("heading", { name: "Ready to dictate" })).toBeVisible({ timeout: 5000 });
+  await expect(page.getByText("for Voice Agent")).toBeVisible();
+});
+
+test("Dashboard shows Cloud-capable polish status separately from the optional LLM provider", async ({
+  page,
+}) => {
+  await expect(page.getByRole("button", { name: /Polish On.*Apple ready/i })).toBeVisible({
     timeout: 5000,
   });
-});
-
-test("Dashboard shows LLM Correction card as disabled by default", async ({ page }) => {
-  await expect(page.getByText("LLM Correction")).toBeVisible({ timeout: 5000 });
-  await expect(page.getByText("Disabled", { exact: true })).toBeVisible();
-});
-
-test("Dashboard shows the Productivity card", async ({ page }) => {
-  await expect(page.getByText("View metrics")).toBeVisible({ timeout: 5000 });
 });
 
 test("About page reports the connected backend version", async ({ page }) => {

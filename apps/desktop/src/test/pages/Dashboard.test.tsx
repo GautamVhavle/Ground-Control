@@ -256,7 +256,9 @@ describe("Dashboard - connected state", () => {
     render(<Dashboard />);
     expect(screen.getByRole("heading", { name: "Polishing your text…" })).toBeInTheDocument();
     expect(
-      screen.getByText("Cloud polish has a short deadline. Your raw transcript stays safe."),
+      screen.getByText(
+        "Long dictation can take a few extra seconds. Your raw transcript stays safe.",
+      ),
     ).toBeInTheDocument();
   });
 

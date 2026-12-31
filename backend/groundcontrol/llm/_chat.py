@@ -289,14 +289,22 @@ class GenerateChatAdapter:
         temperature: float = 0.3,
         max_tokens: int = 1024,
         cancel: threading.Event | None = None,
+        reasoning_effort: str | None = None,
     ) -> Iterator[str]:
         """Yield the whole ``generate`` reply for the flattened conversation at once."""
         if has_images(messages):
             raise LLMVisionUnsupportedError("this provider does not accept images")
         _check_cancel(cancel)
-        text = self._provider.generate(
-            flatten_messages(messages), temperature=temperature, max_tokens=max_tokens
-        )
+        prompt = flatten_messages(messages)
+        if reasoning_effort is None:
+            text = self._provider.generate(prompt, temperature=temperature, max_tokens=max_tokens)
+        else:
+            text = self._provider.generate(
+                prompt,
+                temperature=temperature,
+                max_tokens=max_tokens,
+                reasoning_effort=reasoning_effort,
+            )
         _check_cancel(cancel)
         if text:
             yield text

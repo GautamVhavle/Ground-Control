@@ -34,7 +34,7 @@ import { useSpeechStatus } from "@/hooks/useSpeechStatus";
 import { UNKNOWN_MODEL_ID, formatLatencyMs } from "@/hooks/useModelNames";
 import { notify } from "@/stores/notifications";
 import { cn } from "@/lib/utils";
-import type { PipelineResultPayload, WebSocketMessage } from "@/types/api";
+import type { PipelineResultPayload, SettingsResponse, WebSocketMessage } from "@/types/api";
 
 type ResultFeedback = "idle" | "done" | "skipped";
 
@@ -188,6 +188,7 @@ export function Dashboard() {
     queryFn: () => fetchSettings(backendUrl),
     enabled: status === "connected",
   });
+  const loadedSettings: Partial<SettingsResponse> | undefined = settings;
 
   const { data: modesData } = useQuery({
     queryKey: ["llm-modes", backendUrl],
@@ -228,10 +229,10 @@ export function Dashboard() {
 
   // ── derived ───────────────────────────────────────────────────────────────
   const allModes = mergeWithBuiltinModes(modesData?.modes, modesData?.active_mode_id);
-  const llmEnabled = settings?.llm.enabled ?? false;
-  const separateVoiceShortcut = Boolean(settings?.hotkeys.voice_agent_combination);
+  const llmEnabled = loadedSettings?.llm?.enabled ?? false;
+  const separateVoiceShortcut = Boolean(loadedSettings?.hotkeys?.voice_agent_combination);
   const correctionsEnabled =
-    settings?.corrections.enabled ?? correctionStatus?.enabled ?? true;
+    loadedSettings?.corrections?.enabled ?? correctionStatus?.enabled ?? true;
   const activeModeId = modesData?.active_mode_id ?? "default";
   const polishActive = correctionStatus?.installed === true && correctionsEnabled;
   const polishInstalled = correctionStatus?.installed === true;
@@ -258,7 +259,9 @@ export function Dashboard() {
   );
   const isAiMode = activeModeId === ASK_AI_MODE_ID || activeModeId === VOICE_AGENT_MODE_ID;
   const usesLocalForAi =
-    isAiMode && settings ? isLocalBackendProvider(settings.llm.provider) : false;
+    isAiMode && loadedSettings?.llm
+      ? isLocalBackendProvider(loadedSettings.llm.provider)
+      : false;
   const handleRecordToggle = useCallback(async () => {
     try {
       await toggleRecording(backendUrl);
@@ -281,7 +284,7 @@ export function Dashboard() {
 
   const connected = status === "connected";
   const ready = speechStatus?.is_loaded && !speechStatus.is_loading;
-  const hotkey = settings?.hotkeys.record_combination;
+  const hotkey = loadedSettings?.hotkeys?.record_combination;
   const modelLabel = speechError
     ? "Unavailable"
     : speechStatus?.is_loading
@@ -394,7 +397,7 @@ export function Dashboard() {
               ) : isProcessing ? (
                 processingStage === "polishing"
                   ? correctionStatus?.provider === "cloud"
-                    ? "Cloud polish has a short deadline. Your raw transcript stays safe."
+                      ? "Long dictation can take a few extra seconds. Your raw transcript stays safe."
                     : "Improving clarity while preserving your meaning"
                   : processingStage === "delivering"
                     ? "Almost ready"
@@ -505,7 +508,7 @@ export function Dashboard() {
         </div>
       </section>
 
-      {connected && permissions.nativeHotkeys && permissions.pasteAvailable === false && settings?.clipboard.auto_paste && (
+      {connected && permissions.nativeHotkeys && permissions.pasteAvailable === false && loadedSettings?.clipboard?.auto_paste && (
         <button
           onClick={() => navigate("settings")}
           className="flex items-center gap-2 px-1 text-left text-[12px] text-amber-200/90"

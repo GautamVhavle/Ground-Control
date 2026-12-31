@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 _DEFAULT_MIN_INTERVAL_S = 30.0
-_DEFAULT_IDLE_INTERVAL_S = 600.0
+_DEFAULT_IDLE_INTERVAL_S = 180.0
 
 
 class RuntimeWarmupCoordinator:
@@ -108,6 +108,11 @@ class IdleWarmupScheduler:
         self._should_skip = should_skip or (lambda: False)
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
+
+    @property
+    def interval_s(self) -> float:
+        """Seconds between idle keepalive ticks."""
+        return self._interval_s
 
     def start(self) -> None:
         """Start one daemon scheduler thread; repeated starts are no-ops."""

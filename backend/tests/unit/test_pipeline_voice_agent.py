@@ -60,7 +60,9 @@ class FakeChatProvider:
         temperature: float = 0.3,
         max_tokens: int = 1024,
         cancel: threading.Event | None = None,
+        reasoning_effort: str | None = None,
     ) -> Iterator[str]:
+        del reasoning_effort
         self.chats.append(list(messages))
         if self.reject_images and any(m.images for m in messages):
             raise LLMVisionUnsupportedError("model cannot see")

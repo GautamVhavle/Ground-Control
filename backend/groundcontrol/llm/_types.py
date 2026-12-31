@@ -194,6 +194,7 @@ class ChatLLMProvider(Protocol):
         temperature: float = 0.3,
         max_tokens: int = 1024,
         cancel: threading.Event | None = None,
+        reasoning_effort: str | None = None,
     ) -> Iterator[str]:
         """Yield text deltas of the assistant reply as they are generated.
 
@@ -201,6 +202,7 @@ class ChatLLMProvider(Protocol):
             LLMVisionUnsupportedError: If the request contained images the model cannot take.
             LLMCancelledError: If *cancel* was set; the underlying request is closed.
             LLMError: For any other failure.
+            reasoning_effort: Optional provider hint such as ``"none"`` for fast spoken replies.
         """
         ...
 

@@ -163,7 +163,9 @@ export interface CorrectionSettings {
   model_id: string | null;
   temperature: number;
   max_tokens: number;
+  cloud_max_tokens?: number;
   cloud_timeout_seconds?: number;
+  cloud_timeout_max_seconds?: number;
 }
 
 export interface AudioSettings {

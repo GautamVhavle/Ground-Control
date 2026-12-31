@@ -10,6 +10,7 @@ from __future__ import annotations
 import contextlib
 import threading
 import time
+import weakref
 from collections import deque
 from typing import TYPE_CHECKING, Final
 
@@ -28,6 +29,10 @@ _STATUS_LOG_INTERVAL_S: Final[float] = 1.0
 # PortAudio close occasionally wedges on macOS. The captured PCM is already in our
 # buffer, so do not hold the release-to-paste path hostage to a native close call.
 _STREAM_CLOSE_TIMEOUT_S: Final[float] = 0.75
+_CALLBACK_STALL_TIMEOUT_S: Final[float] = 0.75
+_WATCHDOG_TICK_S: Final[float] = 0.1
+_RECOVERY_ATTEMPTS: Final[int] = 3
+_RECOVERY_RETRY_DELAY_S: Final[float] = 0.1
 _PORTAUDIO_RETRY_DELAY_S: Final[float] = 0.15
 _PORTAUDIO_RETRY_SLOW_DELAY_S: Final[float] = 0.5
 _PORTAUDIO_RETRYABLE: Final[tuple[str, ...]] = (
@@ -75,6 +80,13 @@ class SounddeviceCaptureEngine:
         self._buffer: deque[NDArray[np.float32]] = deque()
         self._lock = threading.Lock()
         self._chunk_callbacks: list[Callable[[NDArray[np.float32], int], None]] = []
+        self._generation: int = 0
+        self._session: int = 0
+        self._last_callback_at: float | None = None
+        self._watchdog_stop: threading.Event | None = None
+        self._recovering: bool = False
+        self._recovery_count: int = 0
+        self._device_index: int | None = None
 
     # ------------------------------------------------------------------
     # AudioCaptureEngine protocol
@@ -89,6 +101,11 @@ class SounddeviceCaptureEngine:
     def sample_rate(self) -> int:
         """Active capture sample rate in Hz."""
         return self._sample_rate
+
+    @property
+    def recovery_count(self) -> int:
+        """Number of stream recoveries completed during the current recording."""
+        return self._recovery_count
 
     def start(
         self,
@@ -115,18 +132,29 @@ class SounddeviceCaptureEngine:
                 raise AudioError(f"Invalid device_id: {device_id!r}") from exc
 
         sd = _require_sounddevice()
+        watchdog_session: int | None = None
         with self._stream_lock:
-            if self._active and self._stream is not None:
+            if self._active:
                 logger.warning("start() called while already recording - ignoring")
                 return
 
             self._status_last_logged = None
             self._status_suppressed = 0
+            self._generation += 1
+            generation = self._generation
+            self._session += 1
+            session = self._session
+            self._last_callback_at = self._clock()
+            self._recovering = False
+            self._recovery_count = 0
             self._device_id = device_id
+            self._device_index = device_index
             self._sample_rate = sample_rate
             self._gain = gain
             with self._lock:
                 self._buffer.clear()
+
+            callback = self._callback_for_generation(generation)
 
             with PORTAUDIO_LOCK:
                 last_exc: Exception | None = None
@@ -139,11 +167,13 @@ class SounddeviceCaptureEngine:
                             samplerate=sample_rate,
                             channels=1,
                             dtype="float32",
-                            callback=self._audio_callback,
+                            callback=callback,
                         )
                         candidate.start()  # type: ignore[union-attr]
                         self._stream = candidate
                         self._active = True
+                        self._last_callback_at = self._clock()
+                        watchdog_session = session
                         logger.info(
                             "Audio capture started",
                             device_id=device_id,
@@ -178,6 +208,9 @@ class SounddeviceCaptureEngine:
                 self._stream = None
                 raise AudioError(f"Failed to open audio stream: {last_exc}") from last_exc
 
+        if watchdog_session is not None:
+            self._start_watchdog(watchdog_session)
+
     def stop(self) -> None:
         """Stop recording and close the PortAudio stream without blocking the caller.
 
@@ -187,12 +220,25 @@ class SounddeviceCaptureEngine:
         stopped state and transcribe the buffer that was already captured.
         """
         with self._stream_lock:
-            stream = self._stream
-            if stream is None or not self._active:
+            if not self._active:
                 return
+            stream = self._stream
             self._active = False
             self._stream = None
-            self._native_ops += 1
+            self._generation += 1
+            self._session += 1
+            self._recovering = False
+            watchdog_stop = self._watchdog_stop
+            self._watchdog_stop = None
+            if stream is not None:
+                self._native_ops += 1
+
+        if watchdog_stop is not None:
+            watchdog_stop.set()
+        if stream is None:
+            logger.info("Audio capture stopped")
+            return
+
         stopped = threading.Event()
 
         def _stop_stream() -> None:
@@ -231,12 +277,12 @@ class SounddeviceCaptureEngine:
 
     def is_recording(self) -> bool:
         """Return ``True`` while a recording stream is open and active."""
-        return self._active and self._stream is not None
+        return self._active
 
     def has_open_stream(self) -> bool:
         """Return ``True`` while a native stream is active or being closed."""
         with self._stream_lock:
-            return self._stream is not None or self._native_ops > 0
+            return self._stream is not None or self._native_ops > 0 or self._recovering
 
     def drain(self) -> AudioBuffer:
         """Consume all accumulated audio and return it as an :class:`AudioBuffer`.
@@ -303,6 +349,160 @@ class SounddeviceCaptureEngine:
     # Internal
     # ------------------------------------------------------------------
 
+    def _callback_for_generation(self, generation: int) -> Callable[..., None]:
+        """Bind a PortAudio callback to one stream generation."""
+
+        def callback(
+            indata: NDArray[np.float32],
+            frames: int,
+            time_info: object,
+            status: object,
+        ) -> None:
+            self._audio_callback(indata, frames, time_info, status, generation)
+
+        return callback
+
+    def _start_watchdog(self, session: int) -> None:
+        """Watch one recording session for stalled PortAudio callbacks."""
+        stop = threading.Event()
+        with self._stream_lock:
+            if self._session != session or not self._active:
+                return
+            previous = self._watchdog_stop
+            self._watchdog_stop = stop
+        if previous is not None:
+            previous.set()
+
+        engine_ref = weakref.ref(self)
+
+        def watch() -> None:
+            while not stop.wait(_WATCHDOG_TICK_S):
+                engine = engine_ref()
+                if engine is None:
+                    return
+                if engine._session != session or not engine._active:  # noqa: SLF001
+                    return
+                engine._check_callback_liveness()  # noqa: SLF001
+
+        threading.Thread(target=watch, name="audio-capture-watchdog", daemon=True).start()
+
+    def _check_callback_liveness(self, now: float | None = None) -> bool:
+        """Start one bounded recovery when callbacks have been silent too long."""
+        with self._stream_lock:
+            if not self._active or self._recovering or self._last_callback_at is None:
+                return False
+            current = self._clock() if now is None else now
+            stalled_for = current - self._last_callback_at
+            if stalled_for < _CALLBACK_STALL_TIMEOUT_S:
+                return False
+
+            stalled_stream = self._stream
+            self._stream = None
+            self._generation += 1
+            recovery_generation = self._generation
+            session = self._session
+            self._recovering = True
+            self._last_callback_at = self._clock()
+            device_index = self._device_index
+            sample_rate = self._sample_rate
+
+        logger.warning(
+            "Audio capture callbacks stalled - recovering stream",
+            stalled_ms=round(stalled_for * 1000),
+            generation=recovery_generation,
+        )
+        if stalled_stream is not None:
+            self._retire_stream_async(stalled_stream)
+        threading.Thread(
+            target=self._recover_stream,
+            args=(session, recovery_generation, device_index, sample_rate),
+            name="audio-capture-recovery",
+            daemon=True,
+        ).start()
+        return True
+
+    def _recover_stream(
+        self,
+        session: int,
+        generation: int,
+        device_index: int | None,
+        sample_rate: int,
+    ) -> None:
+        """Open a replacement stream for the same recording session."""
+        last_error: Exception | None = None
+        for attempt in range(1, _RECOVERY_ATTEMPTS + 1):
+            candidate: object | None = None
+            try:
+                sd = _require_sounddevice()
+                callback = self._callback_for_generation(generation)
+                with PORTAUDIO_LOCK:
+                    candidate = sd.InputStream(  # type: ignore[attr-defined]
+                        device=device_index,
+                        samplerate=sample_rate,
+                        channels=1,
+                        dtype="float32",
+                        callback=callback,
+                    )
+                    candidate.start()  # type: ignore[union-attr]
+
+                with self._stream_lock:
+                    stale = (
+                        not self._active
+                        or self._session != session
+                        or self._generation != generation
+                    )
+                    if not stale:
+                        self._stream = candidate
+                        self._recovering = False
+                        self._last_callback_at = self._clock()
+                        self._recovery_count += 1
+                        recovered = self._recovery_count
+                    else:
+                        recovered = 0
+                if stale:
+                    self._retire_stream_async(candidate)
+                    return
+                logger.info(
+                    "Audio capture stream recovered",
+                    attempt=attempt,
+                    recovery_count=recovered,
+                )
+                return
+            except Exception as exc:
+                last_error = exc
+                if candidate is not None:
+                    self._retire_stream_async(candidate)
+                if attempt < _RECOVERY_ATTEMPTS:
+                    time.sleep(_RECOVERY_RETRY_DELAY_S * attempt)
+
+        with self._stream_lock:
+            if self._session == session and self._generation == generation:
+                self._recovering = False
+                self._last_callback_at = self._clock()
+        logger.error(
+            "Audio capture stream recovery failed; retaining captured audio",
+            attempts=_RECOVERY_ATTEMPTS,
+            error=str(last_error),
+        )
+
+    @staticmethod
+    def _retire_stream_async(stream: object) -> None:
+        """Abort and close a detached stream without blocking capture or stop."""
+
+        def retire() -> None:
+            abort = getattr(stream, "abort", None)
+            if callable(abort):
+                try:
+                    abort()
+                except Exception as exc:
+                    logger.debug("Error aborting stalled audio stream", error=str(exc))
+            try:
+                stream.close()  # type: ignore[union-attr]
+            except Exception as exc:
+                logger.debug("Error closing stalled audio stream", error=str(exc))
+
+        threading.Thread(target=retire, name="audio-capture-retire", daemon=True).start()
+
     def _close_native_stream(self, stream: object) -> None:
         with self._stream_lock:
             self._native_ops += 1
@@ -320,8 +520,14 @@ class SounddeviceCaptureEngine:
         frames: int,  # noqa: ARG002
         time_info: object,  # noqa: ARG002
         status: object,
+        generation: int | None = None,
     ) -> None:
         """PortAudio callback - runs on a dedicated thread managed by sounddevice."""
+        if generation is not None:
+            with self._stream_lock:
+                if not self._active or generation != self._generation:
+                    return
+        self._last_callback_at = self._clock()
         if status:
             self._log_status(status)
 

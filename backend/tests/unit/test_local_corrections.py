@@ -19,8 +19,10 @@ from groundcontrol.corrections import (
     build_messages,
     build_translation_prompt,
     cloud_output_budget,
+    cloud_timeout_budget,
     get_correction_runtime,
     sanitize_output,
+    sanitize_output_with_reason,
     set_correction_runtime,
 )
 from groundcontrol.corrections._service import CorrectionRuntime, _model_file, _service_kind
@@ -85,6 +87,8 @@ class TestPromptAndSanitizer:
         assert "Let's meet at" not in cloud_text
         assert "Input: raw words\nOutput:" in cloud_text
         assert "smallest necessary edit" in cloud_text
+        assert "verbatim copy editor" in cloud[0]["content"]
+        assert cloud[0]["role"] == "system"
 
     def test_cloud_prompts_cover_each_builtin_mode(self) -> None:
         for mode_id, expected in {
@@ -107,6 +111,22 @@ class TestPromptAndSanitizer:
         assert cloud_output_budget("one two", 1024) == 48
         assert cloud_output_budget("word " * 240, 1024) == 384
         assert cloud_output_budget("word " * 1000, 512) == 512
+        assert cloud_output_budget("word " * 1000, 8192) == 1524
+
+    def test_cloud_timeout_budget_scales_only_for_long_text(self) -> None:
+        assert cloud_timeout_budget("word " * 48, 4.0, 60.0) == 4.0
+        assert cloud_timeout_budget("word " * 120, 4.0, 60.0) == pytest.approx(6.88)
+        assert cloud_timeout_budget("word " * 500, 4.0, 60.0) == pytest.approx(22.08)
+        assert cloud_timeout_budget("word " * 2000, 4.0, 60.0) == 60.0
+
+    def test_sanitize_output_reports_meaning_rewrite_reason(self) -> None:
+        source = "we should send the detailed quarterly forecast to finance tomorrow morning"
+        output = "send the forecast to finance"
+        assert sanitize_output_with_reason(output, source, "default") == (
+            None,
+            "meaning_rewrite",
+        )
+        assert sanitize_output_with_reason("", source, "default") == (None, "empty")
 
     def test_ask_ai_prompt_is_grounded_and_plain_text_first(self) -> None:
         mode = next(mode for mode in Settings().llm.modes if mode.id == "ask_ai")
@@ -954,7 +974,7 @@ class TestCorrectionRoutes:
         override_settings(settings.model_copy(update={"llm": llm, "corrections": corrections}))
         provider = MagicMock()
         provider.metadata.return_value.is_local = False
-        provider.generate.return_value = "Please send me the report by Friday."
+        provider.generate_messages.return_value = "Please send me the report by Friday."
 
         with patch("groundcontrol.llm.get_llm_provider", return_value=provider):
             result = CorrectionRuntime().correct(
@@ -964,13 +984,14 @@ class TestCorrectionRoutes:
             )
 
         assert result == "Please send me the report by Friday."
-        provider.generate.assert_called_once()
-        prompt = provider.generate.call_args.args[0]
-        assert "professional tone" in prompt
-        assert "dictation cleanup model" not in prompt
-        assert provider.generate.call_args.kwargs["timeout"] == 4.0
-        assert provider.generate.call_args.kwargs["max_tokens"] == 48
-        assert provider.generate.call_args.kwargs["reasoning_effort"] == "none"
+        provider.generate_messages.assert_called_once()
+        messages = provider.generate_messages.call_args.args[0]
+        assert messages[0]["role"] == "system"
+        assert "professional tone" in messages[1]["content"]
+        assert "dictation cleanup model" not in messages[1]["content"]
+        assert provider.generate_messages.call_args.kwargs["timeout"] == 4.0
+        assert provider.generate_messages.call_args.kwargs["max_tokens"] == 48
+        assert provider.generate_messages.call_args.kwargs["reasoning_effort"] == "none"
 
     def test_cloud_polish_timeout_keeps_raw_text(self) -> None:
         settings = Settings()
@@ -979,10 +1000,49 @@ class TestCorrectionRoutes:
         override_settings(settings.model_copy(update={"llm": llm, "corrections": corrections}))
         provider = MagicMock()
         provider.metadata.return_value.is_local = False
-        provider.generate.side_effect = TimeoutError("slow provider")
+        provider.generate_messages.side_effect = TimeoutError("slow provider")
 
         with patch("groundcontrol.llm.get_llm_provider", return_value=provider):
             assert CorrectionRuntime().correct("hello world", mode_id="default") is None
+
+    def test_cloud_polish_scales_deadline_and_budget_for_long_dictation(self) -> None:
+        source = " ".join(f"word{index}" for index in range(150)) + "."
+        settings = Settings()
+        llm = settings.llm.model_copy(update={"enabled": True})
+        corrections = settings.corrections.model_copy(update={"provider": "cloud"})
+        override_settings(settings.model_copy(update={"llm": llm, "corrections": corrections}))
+        provider = MagicMock()
+        provider.metadata.return_value.is_local = False
+        provider.generate_messages.return_value = source
+
+        with patch("groundcontrol.llm.get_llm_provider", return_value=provider):
+            result = CorrectionRuntime().correct(source, mode_id="default")
+
+        assert result == source
+        kwargs = provider.generate_messages.call_args.kwargs
+        assert kwargs["timeout"] == pytest.approx(8.08)
+        assert kwargs["max_tokens"] > 48
+
+    def test_cloud_polish_flattens_messages_for_generate_only_provider(self) -> None:
+        settings = Settings()
+        llm = settings.llm.model_copy(update={"enabled": True})
+        corrections = settings.corrections.model_copy(update={"provider": "cloud"})
+        override_settings(settings.model_copy(update={"llm": llm, "corrections": corrections}))
+
+        class PromptOnlyProvider:
+            def metadata(self) -> Any:
+                return types.SimpleNamespace(is_local=False)
+
+            def generate(self, prompt: str, **kwargs: Any) -> str:
+                assert "verbatim copy editor" in prompt
+                assert kwargs["reasoning_effort"] == "none"
+                return "Please send the report tomorrow."
+
+        with patch("groundcontrol.llm.get_llm_provider", return_value=PromptOnlyProvider()):
+            result = CorrectionRuntime().correct(
+                "please send the report tomorrow", mode_id="default"
+            )
+        assert result == "Please send the report tomorrow."
 
     def test_cloud_warmup_opens_provider_connection(self) -> None:
         settings = Settings()

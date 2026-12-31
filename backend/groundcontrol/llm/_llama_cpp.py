@@ -144,6 +144,7 @@ class LlamaCppProvider:
         temperature: float = 0.3,
         max_tokens: int = 1024,
         cancel: threading.Event | None = None,
+        reasoning_effort: str | None = None,
     ) -> Iterator[str]:
         """Stream a reply token by token from ``create_chat_completion(stream=True)``.
 
@@ -152,6 +153,7 @@ class LlamaCppProvider:
             LLMCancelledError: If *cancel* is set.
             LLMError: If the model is not loaded or generation fails.
         """
+        del reasoning_effort
         if self._model is None:
             raise LLMError("llama.cpp model is not initialized - call initialize() first")
         if has_images(messages):

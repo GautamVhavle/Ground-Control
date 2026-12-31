@@ -66,8 +66,22 @@ def test_older_macos_reports_os_too_old(
     assert status.reason == "os_too_old"
 
 
-def test_persistent_helper_rewrites_text_and_ignores_default_model_work(tmp_path: Path) -> None:
+def test_persistent_helper_rewrites_text_and_ignores_default_model_work(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     helper = _fake_helper(tmp_path)
+    monkeypatch.setattr(
+        _apple,
+        "get_apple_foundation_status",
+        lambda _helper=None: _apple.AppleFoundationStatus(
+            platform_supported=True,
+            os_supported=True,
+            framework_available=True,
+            model_available=True,
+            reason="available",
+        ),
+    )
     service = _apple.AppleFoundationCorrectionService(helper)
     try:
         service.load()

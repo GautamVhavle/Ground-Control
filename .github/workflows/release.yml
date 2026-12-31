@@ -87,6 +87,12 @@ jobs:
           test -s "$signature"
           test -s "$manifest"
           /usr/bin/python3 scripts/macos/build-update-manifest.py --validate "$manifest"
+          dmg_mb=$(du -m "$dmg" | awk '{print $1}')
+          echo "DMG size: ${dmg_mb} MB (limit 450 MB)"
+          if [ "$dmg_mb" -gt 450 ]; then
+            echo "DMG exceeds the 450 MB footprint budget" >&2
+            exit 1
+          fi
           shasum -a 256 "$dmg" "$archive" "$manifest"
           printf 'version=%s\ndir=%s\ndmg=%s\n' "$version" "$dir" "$dmg" >> "$GITHUB_OUTPUT"
         id: artifacts

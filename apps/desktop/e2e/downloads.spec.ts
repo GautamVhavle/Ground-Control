@@ -1,10 +1,8 @@
 /**
  * E2E: Model storage and Whisper model cards.
  *
- * The standalone Downloads page was removed; speech models are now bundled with the
- * installer and managed from the Speech Models page. This spec covers the equivalent
- * user-facing behaviour: disk-usage reporting, bundled / missing model
- * cards, and loading and unloading a model.
+ * Models are managed from the Models page. This spec covers disk-usage reporting,
+ * installed model cards, loading and unloading a speech model.
  */
 
 import { test, expect } from "@playwright/test";
@@ -26,20 +24,20 @@ test.describe("Speech model storage and cards", () => {
       },
     });
     await page.goto("/");
-    await navigateTo(page, "Speech Models");
+    await navigateTo(page, "Models");
 
-    await expect(page.getByRole("heading", { name: "Speech Models", level: 1 })).toBeVisible();
-    await expect(page.getByText("150 MB used")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Models", level: 1 })).toBeVisible();
+    await expect(page.getByText("150 MB", { exact: true })).toBeVisible();
   });
 
-  test("lists a bundled model with its Bundled badge and a Load button", async ({ page }) => {
+  test("lists an installed model with Downloaded badge and Load button", async ({ page }) => {
     await mockBackend(page, { "/api/models": [MOCK_WHISPER_BASE_MODEL] });
     await page.goto("/");
-    await navigateTo(page, "Speech Models");
+    await navigateTo(page, "Models");
 
     await expect(page.getByText(MODEL_NAME)).toBeVisible();
     await expect(page.getByText("Balanced speed and accuracy")).toBeVisible();
-    await expect(page.getByText("Bundled", { exact: true })).toBeVisible();
+    await expect(page.getByText("Downloaded", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: `Load ${MODEL_NAME}` })).toBeEnabled();
   });
 
@@ -57,7 +55,7 @@ test.describe("Speech model storage and cards", () => {
       }),
     );
     await page.goto("/");
-    await navigateTo(page, "Speech Models");
+    await navigateTo(page, "Models");
 
     const loadRequest = page.waitForRequest(
       (req) => req.url().endsWith("/api/speech/load") && req.method() === "POST",
@@ -65,7 +63,7 @@ test.describe("Speech model storage and cards", () => {
     await page.getByRole("button", { name: `Load ${MODEL_NAME}` }).click();
 
     const request = await loadRequest;
-    expect(request.postDataJSON()).toEqual({ model_size: "whisper-base" });
+    expect(request.postDataJSON()).toEqual({ model_id: "whisper-base" });
   });
 
   test("marks the loaded model as Active and offers Unload", async ({ page }) => {
@@ -74,35 +72,38 @@ test.describe("Speech model storage and cards", () => {
       "/api/speech/status": {
         ...MOCK_SPEECH_STATUS,
         is_loaded: true,
-        model_size: "base",
+        model_id: "whisper-base",
+        display_name: MODEL_NAME,
         device: "cpu",
         compute_type: "int8",
       },
     });
     await page.goto("/");
-    await navigateTo(page, "Speech Models");
+    await navigateTo(page, "Models");
 
     await expect(page.getByText("Active", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: `Unload ${MODEL_NAME}` })).toBeEnabled();
     await expect(page.getByRole("button", { name: `Load ${MODEL_NAME}`, exact: true })).toHaveCount(0);
   });
 
-  test("flags a model whose files are missing", async ({ page }) => {
+  test("offers Download for a model that is not installed", async ({ page }) => {
     await mockBackend(page, {
       "/api/models": [{ ...MOCK_WHISPER_BASE_MODEL, is_installed: false }],
     });
     await page.goto("/");
-    await navigateTo(page, "Speech Models");
+    await navigateTo(page, "Models");
 
-    await expect(page.getByText("Model files missing")).toBeVisible();
-    await expect(page.getByRole("button", { name: `Load ${MODEL_NAME}`, exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: `Download ${MODEL_NAME}` })).toBeEnabled();
+    await expect(
+      page.getByRole("button", { name: `Load ${MODEL_NAME}`, exact: true }),
+    ).toHaveCount(0);
   });
 
-  test("shows an empty state when no Whisper models are registered", async ({ page }) => {
+  test("shows an empty state when no models are registered", async ({ page }) => {
     await mockBackend(page);
     await page.goto("/");
-    await navigateTo(page, "Speech Models");
+    await navigateTo(page, "Models");
 
-    await expect(page.getByText("No Whisper models found")).toBeVisible();
+    await expect(page.getByText("No speech models found")).toBeVisible();
   });
 });

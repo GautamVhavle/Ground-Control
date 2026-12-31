@@ -1,8 +1,8 @@
 /**
  * E2E: Settings page.
  *
- * Covers tab navigation, toggling switches (verifying the PATCH sent to the backend),
- * and the hotkey rows.
+ * Covers the unified settings layout, toggling switches (verifying the PATCH sent to the
+ * backend), hotkey rows, local AI controls and diagnostics.
  */
 
 import { test, expect, type Page, type Request } from "@playwright/test";
@@ -51,17 +51,21 @@ test.describe("Settings page", () => {
     await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
   });
 
-  test("shows the five settings tabs with General selected", async ({ page }) => {
-    for (const name of ["General", "Speech", "LLM", "Clipboard", "Advanced"]) {
-      await expect(page.getByRole("tab", { name })).toBeVisible();
+  test("shows the unified settings sections without legacy tabs", async ({ page }) => {
+    for (const heading of [
+      "Application",
+      "Dictation shortcuts",
+      "Dictation",
+      "Local AI",
+      "Paste",
+      "Advanced",
+    ]) {
+      await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
     }
-    await expect(page.getByRole("tab", { name: "General" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    await expect(page.getByRole("tab")).toHaveCount(0);
   });
 
-  test("General tab reflects the stored startup preferences", async ({ page }) => {
+  test("application section reflects the stored startup preferences", async ({ page }) => {
     await expect(page.getByRole("switch", { name: "Start on login" })).not.toBeChecked();
     await expect(page.getByRole("switch", { name: "Start minimized" })).not.toBeChecked();
   });
@@ -87,13 +91,21 @@ test.describe("Settings page", () => {
     expect(request.postDataJSON()).toEqual({ general: { start_minimized: true } });
   });
 
-  test("shows the configured record hotkey and an unset cancel hotkey", async ({ page }) => {
+  test("shows record, Voice Agent and cancel hotkeys", async ({ page }) => {
     await expect(page.getByRole("button", { name: "Record record hotkey" })).toHaveText(
       "Ctrl + Shift + R",
+    );
+    await expect(page.getByRole("button", { name: "Record voice_agent hotkey" })).toHaveText(
+      "Ctrl + Shift + V",
     );
     await expect(page.getByRole("button", { name: "Record cancel hotkey" })).toHaveText(
       "Not set",
     );
+  });
+
+  test("floating overlay and setup controls are available", async ({ page }) => {
+    await expect(page.getByRole("button", { name: "Reopen floating overlay" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Restart setup wizard" })).toBeVisible();
   });
 
   test("removing the record hotkey calls the hotkey API", async ({ page }) => {
@@ -113,38 +125,39 @@ test.describe("Settings page", () => {
     await deleted;
   });
 
-  test("Speech tab shows the voice activity detection switch", async ({ page }) => {
-    await page.getByRole("tab", { name: "Speech" }).click();
-
+  test("dictation section shows voice activity controls", async ({ page }) => {
     await expect(page.getByRole("switch", { name: "Enable VAD" })).toBeChecked();
     await expect(page.getByRole("spinbutton", { name: "VAD sensitivity" })).toHaveValue("0.5");
+    await expect(page.getByRole("heading", { name: "Dictation", exact: true })).toBeVisible();
   });
 
-  test("LLM tab enables LLM correction through the settings API", async ({ page }) => {
+  test("local AI controls expose provider, temperature and token settings", async ({ page }) => {
+    await expect(page.getByRole("heading", { name: "Local AI", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Choose engine" })).toBeVisible();
+    await expect(page.getByRole("spinbutton", { name: "LLM temperature" })).toHaveValue("0.3");
+    await expect(page.getByRole("spinbutton", { name: "Max tokens" })).toHaveValue("1024");
+    await expect(page.getByRole("button", { name: "AI Providers" })).toBeVisible();
+  });
+
+  test("editing the AI temperature saves through the settings API", async ({ page }) => {
     await mockSettingsPatch(page);
     const patched = nextSettingsPatch(page);
 
-    await page.getByRole("tab", { name: "LLM" }).click();
-    const toggle = page.getByRole("switch", { name: "Enable LLM" });
-    await expect(toggle).not.toBeChecked();
-    await toggle.click();
+    const temperature = page.getByRole("spinbutton", { name: "LLM temperature" });
+    await temperature.fill("0.55");
+    await temperature.press("Tab");
 
     const request = await patched;
-    expect(request.postDataJSON()).toEqual({ llm: { enabled: true } });
-    await expect(toggle).toBeChecked();
+    expect(request.postDataJSON()).toEqual({ llm: { temperature: 0.55 } });
   });
 
-  test("Clipboard tab shows auto-copy on and auto-paste off", async ({ page }) => {
-    await page.getByRole("tab", { name: "Clipboard" }).click();
-
-    await expect(page.getByRole("switch", { name: "Auto-copy" })).toBeChecked();
+  test("paste section shows auto-paste off and clipboard restoration on", async ({ page }) => {
     await expect(page.getByRole("switch", { name: "Auto-paste" })).not.toBeChecked();
+    await expect(page.getByRole("switch", { name: "Put my clipboard back" })).toBeChecked();
   });
 
-  test("Advanced tab shows GPU acceleration and the CPU thread count", async ({ page }) => {
-    await page.getByRole("tab", { name: "Advanced" }).click();
-
-    await expect(page.getByRole("switch", { name: "GPU acceleration" })).not.toBeChecked();
+  test("advanced section shows the CPU thread count and log level", async ({ page }) => {
     await expect(page.getByRole("spinbutton", { name: "CPU threads" })).toHaveValue("4");
+    await expect(page.getByRole("combobox", { name: "Log level" })).toContainText("INFO");
   });
 });

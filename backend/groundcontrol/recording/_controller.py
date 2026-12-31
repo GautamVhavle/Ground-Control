@@ -211,6 +211,7 @@ class DefaultRecordingController:
             source=source,
             wall_seconds=round(wall_seconds, 3),
             captured_seconds=round(float(getattr(audio, "duration_seconds", 0.0)), 3),
+            stream_recoveries=int(getattr(self._capture, "recovery_count", 0)),
         )
         self._publish_status("recording_stopped")
         self._submit(audio)

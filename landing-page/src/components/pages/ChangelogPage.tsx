@@ -14,6 +14,20 @@ interface Release {
 
 const RELEASES: readonly Release[] = [
   {
+    version: "1.6.0",
+    date: "December 31, 2026",
+    title: "Steadier capture, longer polish, lower latency",
+    summary:
+      "Capture recovers from stalled audio callbacks, Cloud Polish scales to long dictations, and idle and Voice Agent latency are reduced.",
+    changes: [
+      "Stalled PortAudio callbacks now restart the input stream without losing already captured speech.",
+      "Cloud Polish uses strict system-role editing, scales its deadline and token budget with transcript length, and reports rejection reasons.",
+      "Idle speech keepalive runs every three minutes and Voice Agent spoken replies disable hidden reasoning for faster first audio.",
+      "Restored and expanded the browser E2E suite with CI coverage, dependency audits, and safer local build cleanup.",
+    ],
+    tags: ["Reliability", "Latency", "Cloud Polish", "macOS"],
+  },
+  {
     version: "1.5.0",
     date: "December 31, 2026",
     title: "Steadier, faster, more natural",
@@ -223,7 +237,10 @@ export function ChangelogPage() {
                   <ul className="mt-5 space-y-2">
                     {release.changes.map((change) => (
                       <li key={change} className="flex gap-2.5 text-sm leading-6 text-zinc-600">
-                        <span className="mt-2.5 h-1 w-1 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+                        <span
+                          className="mt-2.5 h-1 w-1 shrink-0 rounded-full bg-accent"
+                          aria-hidden="true"
+                        />
                         {change}
                       </li>
                     ))}

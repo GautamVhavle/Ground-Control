@@ -266,6 +266,13 @@ class TestOpenAICompatibleStream:
         assert payload["max_tokens"] == 7
         assert payload["temperature"] == 0.5
         assert payload["messages"] == [{"role": "user", "content": "hi"}]
+        assert "reasoning_effort" not in payload
+
+    def test_stream_reasoning_effort_is_opt_in(self) -> None:
+        rec = _Recorder(httpx.Response(200, content=_sse(_chunk("ok"), "[DONE]")))
+        out = list(_openai(rec).stream_chat([_user()], reasoning_effort="none"))
+        assert out == ["ok"]
+        assert rec.payload()["reasoning_effort"] == "none"
 
     def test_no_auth_header_without_key(self) -> None:
         rec = _Recorder(httpx.Response(200, content=_sse("[DONE]")))
