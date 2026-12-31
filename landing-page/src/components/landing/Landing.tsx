@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+
 /** Focused product narrative: live demo, core surfaces, privacy, and proof. */
 import { Header } from "./Header";
 import { HeroSection } from "./HeroSection";
@@ -8,19 +10,68 @@ import { LocalSection } from "./LocalSection";
 import { FAQSection } from "./FAQSection";
 import { CtaSection } from "./CtaSection";
 import { Footer } from "./Footer";
+import "./landing.css";
+
+const FRAGMENT_IDS = new Set([
+  "main-content",
+  "dictate",
+  "modes",
+  "voice",
+  "privacy",
+  "faq",
+  "get-started",
+]);
+
+/** Resolve a known fragment once the landing sections exist in the DOM. */
+function useFragmentLanding() {
+  useEffect(() => {
+    let frame = 0;
+
+    const focusTarget = (target: HTMLElement) => {
+      target.setAttribute("tabindex", "-1");
+      target.focus({ preventScroll: true });
+    };
+
+    const hash = window.location.hash.replace(/^#/, "");
+    if (FRAGMENT_IDS.has(hash)) {
+      frame = window.requestAnimationFrame(() => {
+        if (window.location.hash !== `#${hash}` || window.scrollY > 0) return;
+        const target = document.getElementById(hash);
+        if (!target) return;
+        target.scrollIntoView({ block: "start" });
+        focusTarget(target);
+      });
+    }
+
+    const onHashChange = () => {
+      const id = window.location.hash.replace(/^#/, "");
+      if (!FRAGMENT_IDS.has(id)) return;
+      const target = document.getElementById(id);
+      if (target) focusTarget(target);
+    };
+
+    window.addEventListener("hashchange", onHashChange);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", onHashChange);
+    };
+  }, []);
+}
 
 /** Curated landing page in reading order. */
 export function Landing() {
+  useFragmentLanding();
+
   return (
-    <>
+    <div className="gc-home">
       <a
         href="#main-content"
-        className="fixed left-4 top-4 z-[100] -translate-y-24 rounded-full bg-ink px-4 py-2 text-sm font-medium text-white transition-transform focus:translate-y-0"
+        className="gc-skip-link"
       >
         Skip to content
       </a>
       <Header />
-      <main id="main-content">
+      <main id="main-content" tabIndex={-1}>
         <HeroSection />
         <DictateSection />
         <ModesPipelineSection />
@@ -30,6 +81,6 @@ export function Landing() {
         <CtaSection />
       </main>
       <Footer />
-    </>
+    </div>
   );
 }
