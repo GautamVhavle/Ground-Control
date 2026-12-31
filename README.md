@@ -1,189 +1,204 @@
 <div align="center">
-  <img src="assets/readme/hero.png" width="1200" alt="Ground Control: local-first voice for Mac" />
+
+<img src="assets/readme/logo.png" width="88" alt="" />
+
+# Ground Control
+
+**Write with your voice on Mac.**
+
+Hold <kbd>Option</kbd>, speak, then release to paste at your cursor.<br />
+Dictate offline, rewrite in your own style, or ask a question and hear the answer.
+
+[![Latest release](https://img.shields.io/github/v/release/GautamVhavle/Ground-Control?label=release&color=155eef)](https://github.com/GautamVhavle/Ground-Control/releases/latest)
+[![macOS 12+](https://img.shields.io/badge/macOS-12%2B-24292f?logo=apple&logoColor=white)](docs/MACOS.md)
+[![CI](https://img.shields.io/github/actions/workflow/status/GautamVhavle/Ground-Control/ci.yml?branch=main&label=CI)](https://github.com/GautamVhavle/Ground-Control/actions/workflows/ci.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-155eef)](LICENSE)
+
+**[Download for Mac ↓](https://github.com/GautamVhavle/Ground-Control/releases/latest)** · [Browser demo](https://gautamvhavle.github.io/Ground-Control/demo/) · [Website](https://gautamvhavle.github.io/Ground-Control/)
+
+<img src="assets/readme/dashboard.png" width="960" alt="Ground Control Dashboard showing the Option shortcut, a finished transcript and the five built-in writing styles" />
+
+<sub>Ground Control 1.6 · Dashboard with sample data</sub>
+
+[Install](#install) · [Features](#what-is-inside) · [Privacy](#privacy) · [Models](#models-and-official-sources) · [Development](#development)
+
 </div>
-
-<div align="center">
-
-[![macOS 12+ Apple silicon](https://img.shields.io/badge/macOS-12%2B%20Apple%20silicon-111113?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/GautamVhavle/Ground-Control/releases)
-[![Latest release](https://img.shields.io/github/v/release/GautamVhavle/Ground-Control?style=for-the-badge&label=release)](https://github.com/GautamVhavle/Ground-Control/releases/latest)
-[![CI](https://img.shields.io/github/actions/workflow/status/GautamVhavle/Ground-Control/ci.yml?branch=main&style=for-the-badge&label=ci)](https://github.com/GautamVhavle/Ground-Control/actions/workflows/ci.yml)
-[![MIT License](https://img.shields.io/badge/license-MIT-2563eb?style=for-the-badge)](LICENSE)
-
-[![Download for macOS](https://img.shields.io/badge/Download_for_macOS-0A84FF?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/GautamVhavle/Ground-Control/releases/latest)
-[![Website](https://img.shields.io/badge/Website-Ground_Control-111113?style=for-the-badge&logo=github&logoColor=white)](https://gautamvhavle.github.io/Ground-Control/)
-[![Docs](https://img.shields.io/badge/Docs-Architecture_%26_Guides-111113?style=for-the-badge&logo=readthedocs&logoColor=white)](docs/ARCHITECTURE.md)
-
-</div>
-
-**Hold Option. Speak. Keep working.**
-
-Ground Control is a native macOS voice layer that turns speech into clean, corrected text in any app. Audio, transcription, cleanup, and private polish stay on your Mac by default. No account, no telemetry, and no model weights inside the installer.
-
-<div align="center">
-  <img src="assets/readme/ground-control-macos-window.png" width="1080" alt="Ground Control 1.3 AI Providers with Apple Foundation Models selected" />
-  <p><sub>Ground Control 1.3: Apple Foundation Models loaded and ready beside local Qwen and cloud providers.</sub></p>
-</div>
-
-## Why it feels different
-
-| Private by design                                                                                               | Fast where it counts                                                                                                                          | Native to the Mac                                                                                                           |
-| --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Audio is processed locally by default. Cloud providers only see text when you explicitly configure and use one. | Phonon 2.5 English, a real on-device editing model, compiled runtimes, and native clipboard delivery are tuned for the release-to-paste path. | Native glass, SF typography, a borderless voice meter, real menu bar behavior, and macOS permissions that survive rebuilds. |
-
-### New in 1.6
-
-- **Capture stall recovery.** PortAudio callback stalls are detected and recovered without discarding audio already captured.
-- **Cloud Polish for long dictation.** Strict copy-editing prompts preserve wording, while deadlines and token budgets scale up to 60 seconds and 8192 tokens for long transcripts.
-- **Lower idle and Voice Agent latency.** Three-minute loaded-only keepalive and reasoning-free spoken replies reduce first-use pauses.
-- **Production safeguards.** 57 Playwright browser tests, dependency audits and a 450 MB DMG release ceiling run in CI.
-
-## What is inside
-
-| Capability                    | What it does                                                                                                                                                                                                          |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Hold Option dictation**     | A global press-and-hold shortcut. Release to stop, transcribe, correct, paste, and restore your clipboard.                                                                                                            |
-| **Phonon 2.5 English**        | The default English speech model on Apple silicon through MLX. No language menu, no cloud request.                                                                                                                    |
-| **Model-backed Local Polish** | Default and every tone transformation run through the selected on-device LLM. Qwen2.5 1.5B is recommended for corrections; Qwen2.5 0.5B is the lighter option; Apple Foundation Models is supported on eligible Macs. |
-| **Transformations**           | Default, Professional, Friendly, Casual, Technical, translation, custom modes, Ask AI, and Voice Agent.                                                                                                               |
-| **Voice Agent**               | Optional spoken answers with Kokoro-82M. The model downloads only if you choose to use it.                                                                                                                            |
-| **AI Providers**              | OpenCode Go subscription support plus OpenAI, Anthropic, Gemini, xAI, Groq, Mistral, DeepSeek, OpenRouter, Together, Azure OpenAI, Ollama, LM Studio, and llama.cpp.                                                  |
-| **Bring your own engines**    | Import validated Phonon, Whisper, MLX polish, llama.cpp GGUF, and Kokoro models without copying large files.                                                                                                          |
-| **Verified updates**          | Background GitHub Release checks, signed download, pre-update backup, one-click restart, and preserved settings, history, and models.                                                                                 |
-| **24-hour diagnostics**       | Rotating logs are merged into a filterable, searchable view for faster support without sending telemetry anywhere.                                                                                                    |
-
-## From voice to typed text
-
-1. **Press and hold Option.** The borderless five-bar meter becomes active only while you speak. It stays completely still at idle.
-2. **Release.** Ground Control stops capture with a bounded close path and transcribes with Phonon 2.5 English. The raw transcript goes directly to the selected on-device LLM for cleanup.
-3. **Keep working.** Tone transformations run the same model-backed cleanup first and then apply their selected style. If the model is unavailable or its reply fails validation, the raw transcript is kept instead of applying hidden rewrite rules. The finished text is pasted into the active app with one trailing space and the previous clipboard contents are restored.
-
-The dashboard always tells you which engine is actually ready. You will see **Apple ready**, **Qwen fallback ready**, or a warming state instead of a misleading green light.
 
 ## Install
 
-[**Download the latest macOS release**](https://github.com/GautamVhavle/Ground-Control/releases/latest) and drag Ground Control into Applications.
+You'll need **an Apple silicon Mac running macOS 12 or later** and a microphone. Ground Control is free and open source. No Ground Control account or API key is required for dictation.
 
-On first launch, onboarding does exactly what you asked it to do:
+1. **Get the app.** Under [Releases → Assets](https://github.com/GautamVhavle/Ground-Control/releases/latest), download the file ending in `_aarch64.dmg`. Open it, drag **Ground Control** to **Applications**, then launch it.
+2. **Set up speech.** Choose your microphone. Allow **Microphone** for recording and **Accessibility** for shortcuts and pasting. Download the suggested **Phonon 2.5 English** model and finish the voice test.
+3. **Try it in TextEdit.** Click in a document, hold <kbd>Option</kbd> and say “The review is on Friday.” Release the key. The text appears where you were typing, and by default Ground Control restores your previous clipboard contents.
 
-1. Choose your microphone.
-2. Download **Phonon 2.5 English** from its official pinned source. Ground Control verifies the archive and waits until the model is installed before Continue becomes available.
-3. Test your voice and finish.
+The first model download needs a connection. After setup, dictation works offline. You can add other models later in **Models**. See [Mac setup and troubleshooting](docs/MACOS.md) if the shortcut or paste doesn't work.
 
-Only that single speech model downloads during onboarding. You can choose another compatible model from the disclosure if you want one. Kokoro voice, Local Polish models, Whisper variants, and llama.cpp models remain optional downloads from **Models** later.
+**Just curious?** The [browser demo](https://gautamvhavle.github.io/Ground-Control/demo/) tests transcription in one tab. It asks before downloading a separate 163 MB speech model. The Mac app adds global shortcuts, cross-app paste, writing modes and voice conversations.
 
-> [!IMPORTANT]
-> The installer contains no speech, voice, or polish model weights. It contains the compiled runtimes only. Every model is downloaded on demand and checked against pinned SHA-256 digests.
->
-> Version 1.2 predates the in-app updater. Install 1.3 manually once; later releases update in place and keep your data.
+## What is inside
 
-## Models and official sources
+**[New in 1.6](CHANGELOG.md)** · Ground Control can recover from a stalled microphone, give longer dictations more time for Cloud Polish and start spoken answers sooner.
 
-| Category               | Recommended models                                                                                          | Runtime and source                                                                                                                                                                                                           |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| English dictation      | **Phonon 2.5 English**, Phonon-2                                                                            | MLX on Apple silicon. [Phonon 2.5 English](https://huggingface.co/FermionResearch/Phonon-2.5-English), [Phonon-2](https://huggingface.co/FermionResearch/Phonon-2)                                                           |
-| Multilingual dictation | Whisper Tiny, Base, Small                                                                                   | faster-whisper and CTranslate2. [Systran faster-whisper](https://huggingface.co/Systran)                                                                                                                                     |
-| Private polish         | **Apple Foundation Models**, Qwen2.5 1.5B Instruct 4-bit (recommended), Qwen2.5 0.5B Instruct 4-bit (light) | Native FoundationModels helper on eligible macOS 26 Macs, or MLX. [Qwen 1.5B](https://huggingface.co/mlx-community/Qwen2.5-1.5B-Instruct-4bit), [Qwen 0.5B](https://huggingface.co/mlx-community/Qwen2.5-0.5B-Instruct-4bit) |
-| Spoken answers         | Kokoro-82M and its 41-voice pack                                                                            | ONNX in an isolated optional voice worker. [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)                                                                                                                           |
-| General local AI       | Any compatible GGUF model                                                                                   | llama.cpp                                                                                                                                                                                                                    |
+| What you want to do | How it works |
+| --- | --- |
+| **Dictate into a message** | Hold <kbd>Option</kbd> while the cursor is in your email, chat, notes or editor. Change the shortcut in **Settings → Dictation shortcuts**. |
+| **Fix a slip or change tone** | Choose **Default**, **Professional**, **Friendly**, **Casual** or **Technical** in **Transformations**. Save a custom instruction for writing you do often. |
+| **Work across languages** | Use a multilingual Whisper model to recognize speech. To write in a different language, connect an AI model and pick a target in **Translation**. |
+| **Get a written answer** | Activate **Ask AI**, copy text, a screenshot or a supported document, then hold <kbd>Option</kbd> to ask. The reply lands in the active text field. |
+| **Have a conversation** | Hold <kbd>Option</kbd> + <kbd>Space</kbd> for **Voice Agent**. Ask follow-ups, change the answer length or interrupt with the shortcut. Kokoro speaks locally with a choice of 41 voices. |
+| **Find something you said** | Search **History**, star a transcript, copy it into another app or delete it from your Mac. |
 
-Imported models are validated into the right engine: Phonon directories, CTranslate2 Whisper directories, MLX polish directories, GGUF files, or Kokoro ONNX directories. Registrations stay local and removing an import never deletes your original file.
+### From voice to typed text
 
-## Apple Foundation Models and Qwen
+> **You say** &nbsp; “Can we meet Thursday … sorry, Friday at four?”
 
-Apple Foundation Models uses the official macOS 26 **FoundationModels** framework through `SystemLanguageModel`, `LanguageModelSession`, `GenerationOptions`, and `session.prewarm`. It is not Siri. Siri has no public general chat-model API; App Intents are a separate way for Siri to invoke app actions.
+| Choose | Example output |
+| --- | --- |
+| Default polish | Can we meet **Friday at four**? |
+| Friendly | Would Friday at four work for you? |
+| Professional + German | Wäre ein Treffen am Freitag um vier für Sie möglich? |
+| Custom calendar title | Meeting request · Friday at four |
 
-Apple is not automatically better than Qwen. In the controlled five-case benchmark on this 8 GB M1:
+Plain dictation needs only a speech model. These examples use optional AI; wording varies by model. If the app rejects a polish result, it keeps the original transcript.
 
-- **Qwen2.5 0.5B MLX** averaged **115.9 ms median** and was more faithful to the speaker's wording in most cases.
-- **Apple Foundation Models** averaged **516.6 ms median**, corrected the spoken self-correction case better, but changed speaker intent in two cases.
-- Under heavy system load, macOS can throttle the Apple model to several seconds. Ground Control therefore keeps warm Qwen ready, reports **Qwen fallback ready**, and never blocks paste on a throttled Apple request.
+### Custom transformations
 
-Read the [full Apple versus Qwen report](docs/reports/apple-foundation-models-vs-qwen.md) for the fixture set, exact outputs, and limitations.
+In **Transformations → New mode**, name your mode **Calendar title**, enter the instruction below and click **Create mode**. Select the mode and dictate a meeting request. The app substitutes your transcript for `{text}`.
 
-## Performance
+```text
+Write a one-line calendar title. Keep the corrected day and time.
+Use only details the speaker gave. Return just the title.
 
-Measured on the 8 GB Apple M1 development Mac with the installed app. Results vary by Mac, microphone, utterance, and selected engine.
-
-| Path                                    |                                                   Result |
-| --------------------------------------- | -------------------------------------------------------: |
-| Steady cold launch to backend health    |                                           under 1 second |
-| First Tauri WebSocket after launch      |                                        about 2.2 seconds |
-| Phonon 2.5 background load              |                                 about 3.5 to 4.0 seconds |
-| Installed dictation, first measured run |                                                   517 ms |
-| Installed dictation, warm               |                                            440 to 457 ms |
-| Default LLM cleanup, warm               |                                            185 to 350 ms |
-| Two-pass tone transformation, warm      |                                            445 to 805 ms |
-| Audio capture stop worst-case budget    |                             250 ms before detached abort |
-| Auto-paste into TextEdit                | about 850 ms including STT, LLM cleanup and native paste |
-| Qwen2.5 0.5B tone rewrites, warm        |                                            191 to 624 ms |
-| Qwen2.5 0.5B benchmark                  |                            115.9 ms median, 193.1 ms p95 |
-| Apple Foundation Models benchmark       |                            516.6 ms median, 594.5 ms p95 |
-
-## Architecture
-
-```mermaid
-flowchart LR
-    Mic[Microphone and Option hold] --> API[FastAPI sidecar]
-    API --> STT[Phonon 2.5 worker]
-    STT --> Clean[Selected LLM cleanup]
-    Clean --> Polish[Optional tone transformation]
-    Polish --> Paste[Tauri native paste]
-    API --> Voice[Optional Kokoro worker]
-    API --> Providers[Optional cloud providers]
-    API --> DB[(Local SQLite history)]
-    Releases[Signed GitHub Releases] --> Updater[Tauri updater]
+{text}
 ```
 
-| Layer         | Technology                                               |
-| ------------- | -------------------------------------------------------- |
-| Desktop shell | Tauri 2 and Rust                                         |
-| Interface     | React 19, TypeScript, Tailwind CSS 4, Framer Motion      |
-| Backend       | Python 3.12, FastAPI, Pydantic                           |
-| Speech        | Phonon 2.5 with MLX and Fermion, faster-whisper fallback |
-| Polish        | Apple FoundationModels, MLX, llama.cpp                   |
-| Voice         | Kokoro-82M through ONNX Runtime in an isolated worker    |
-| Storage       | SQLite                                                   |
-| Packaging     | PyInstaller workers, Tauri app and DMG                   |
+<details>
+<summary><strong>See the Transformations screen</strong></summary>
 
-The Python sidecar never imports Torch or GPL voice dependencies. Speech and voice inference run in isolated workers, native paste runs in the Rust app that owns the Accessibility grant, and the floating meter updates at 20 Hz with compositor-only transforms.
+<img src="assets/readme/transformations.png" width="960" alt="Transformations screen with New mode, Smart Corrections, and the built-in styles you can pin to the Dashboard" />
+
+*Desktop interface rendered with sample settings.*
+
+</details>
+
+### Ask AI or talk to Voice Agent
+
+Copy a note that says **“Review: Friday at four. Bring the prototype.”** In Ask AI mode, put the cursor in a reply and ask, “Can you draft a one-line confirmation?” Ground Control pastes the answer there. Or ask Voice Agent, “When’s the review?” and follow up with “What should I bring?”
+
+Both features need a configured AI model. For spoken answers, download **Kokoro** as well. For screenshots, choose a model that supports images. Switch back to dictation after using Ask AI to write your own words again.
 
 ## Privacy
 
-Ground Control has no account system, no analytics SDK, and no telemetry.
+**Your Mac transcribes microphone audio locally.** Ground Control has no telemetry or analytics SDK. The app uses the network for requested model downloads, update checks and providers you configure.
 
-- Microphone audio is transcribed and polished on-device by default.
-- Settings, transcripts, custom modes, and imports live under `~/Library/Application Support/Ground Control`.
-- Downloaded models live under `~/Library/Caches/Ground Control/models`.
-- Network access is used only for update checks, model downloads you request, and cloud providers you configure.
-- Cloud API keys are stored locally and masked in the interface.
+| When you use… | Where the work happens |
+| --- | --- |
+| Dictation and history | Speech recognition and transcript storage run on your Mac. The receiving app controls what it does with pasted text. |
+| Local AI | With local models installed, you can polish text, generate answers and synthesize speech offline. |
+| Cloud AI | The chosen provider receives the text it needs and any included context. For questions, this can include clipboard contents, images, document text and previous conversation turns. Speech synthesis still runs locally. |
 
-## Updates and data safety
+> [!IMPORTANT]
+> **Voice Agent includes clipboard context by default.** Check what you've copied before asking a question. In Voice Agent settings, open **Memory & context** and disable **Use copied text, screenshots and documents** to turn this off. Screen Recording permission is optional for screenshot context.
 
-Ground Control checks signed GitHub Releases shortly after launch and every six hours.
+<details>
+<summary><strong>Data locations, updates and backups</strong></summary>
 
-1. A newer version downloads into a private staging directory with progress in a compact banner.
-2. The updater verifies the Tauri minisign signature, strict semantic version, and SHA-256 digest.
-3. **Restart to update** snapshots SQLite plus the imported-model manifest, stops the sidecar tree, replaces only the app bundle, and relaunches.
-4. Three recent backups are retained. History, settings, downloaded models, providers, custom modes, and permissions stay in their existing data directories.
+### Updates and data safety
+
+Settings, history, custom modes and model registrations live under `~/Library/Application Support/Ground Control/`. Downloaded models live under `~/Library/Caches/Ground Control/models/`. If you need to diagnose a problem, the app's log viewer lets you search recent local logs. Review logs for sensitive information before sharing them. See [all Mac data locations](docs/MACOS.md#data-locations).
+
+The updater checks GitHub Releases shortly after launch and every six hours. It verifies the update signature, version and SHA-256 digest. **Restart to update** backs up the database and model registrations, replaces the app bundle and relaunches. The three most recent backups are retained. Settings, history, models and permissions stay in place. If you're still on 1.2, [install a newer release manually](#install) to get the updater.
+
+</details>
+
+## Models and official sources
+
+The installer contains runtimes. Model files download on demand and are checked locally. You can also import compatible model directories or files in **Models**. Removing an import leaves your original files intact.
+
+| Task | Choices |
+| --- | --- |
+| English speech | [Phonon 2.5 English](https://huggingface.co/FermionResearch/Phonon-2.5-English) by default, or [Phonon-2](https://huggingface.co/FermionResearch/Phonon-2) |
+| Multilingual speech | [Whisper Tiny, Base or Small](https://huggingface.co/Systran) through faster-whisper and CTranslate2 |
+| Local polish | [Qwen2.5 1.5B](https://huggingface.co/mlx-community/Qwen2.5-1.5B-Instruct-4bit) for corrections, [Qwen2.5 0.5B](https://huggingface.co/mlx-community/Qwen2.5-0.5B-Instruct-4bit) for a smaller download, or Apple Foundation Models on eligible macOS 26 Macs |
+| AI on your Mac | Ollama, LM Studio or llama.cpp with a compatible GGUF model |
+| Spoken replies | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) with its voice pack |
+
+Configure optional services in **AI Providers**. Options include OpenAI, Anthropic, Gemini, Azure OpenAI, OpenCode Go and OpenAI-compatible endpoints. External services may require their own accounts, subscriptions or API keys.
+
+<details>
+<summary><strong>Apple Foundation Models, Qwen and measured performance</strong></summary>
+
+### Apple Foundation Models and Qwen
+
+Ground Control uses Apple's FoundationModels framework directly. If macOS throttles the Apple model, a ready Qwen fallback can handle the request. The Dashboard shows which engine is ready. See the [five-case comparison, including examples where meaning changed](docs/reports/apple-foundation-models-vs-qwen.md).
+
+### Performance
+
+These measurements came from the installed app on an **8 GB Apple M1**. Hardware, workload, speech length and model choice affect timing. The rows measure different paths; they aren't additive.
+
+| Measurement | Result |
+| --- | ---: |
+| Cold launch to backend health | Under 1 s |
+| First Tauri WebSocket | About 2.2 s |
+| Phonon 2.5 background load | 3.5–4.0 s |
+| Installed dictation, first measured run | 517 ms |
+| Installed dictation, warm | 440–457 ms |
+| Default cleanup, warm | 185–350 ms |
+| Two-pass tone transformation, warm | 445–805 ms |
+| Speech recognition, cleanup and paste into TextEdit | About 850 ms |
+| Qwen2.5 0.5B tone rewrites, warm | 191–624 ms |
+| Qwen2.5 0.5B benchmark | 115.9 ms median · 193.1 ms p95 |
+| Apple Foundation Models benchmark | 516.6 ms median · 594.5 ms p95 |
+
+</details>
 
 ## Development
 
-Requirements: macOS 14 or later for building, Xcode Command Line Tools, Rust, Node.js 22+, pnpm 9+, Python 3.12, and uv.
+The Mac **build** requires macOS 14+, Xcode Command Line Tools, Rust, Node.js 22.22.2+ on the 22.x line, pnpm 9, Python 3.12 and [uv](https://docs.astral.sh/uv/). See the [Mac development guide](docs/MACOS.md#development-setup) for toolchain checks and permissions.
 
 ```bash
 git clone https://github.com/GautamVhavle/Ground-Control.git
 cd Ground-Control
-
 pnpm install
 uv venv .venv --python 3.12
 uv pip install --python .venv/bin/python -e "backend[all,dev,packaging]"
-
-# Optional Phonon worker environment
-bash scripts/macos/setup-phonon-dev.sh
-
-# Run the desktop app
+bash scripts/macos/setup-phonon-dev.sh  # Optional for Whisper-only development
 bash scripts/macos/dev.sh
 ```
+
+<details>
+<summary><strong>Architecture and project map</strong></summary>
+
+### Architecture
+
+The Tauri shell owns the macOS shortcut and paste permissions. A Python/FastAPI sidecar coordinates speech recognition, optional AI processing and local SQLite history. Phonon and Kokoro run in separate workers.
+
+```mermaid
+flowchart LR
+    Mic[Microphone] --> Speech[Local speech recognition]
+    Speech -->|Plain dictation| Paste[Active text field]
+    Speech -->|Optional| AI[Local or configured AI]
+    AI -->|Rewrite, translation or Ask AI| Paste
+    AI -->|Voice Agent| Voice[Local Kokoro speech]
+```
+
+### Project map
+
+| Directory | Contents |
+| --- | --- |
+| [apps/desktop](apps/desktop/) | React and TypeScript UI, Tauri 2, Rust and native Apple helper |
+| [backend](backend/) | FastAPI, speech and voice workers, pipeline, providers, models and history |
+| [scripts/macos](scripts/macos/) | Local checks, benchmarks, packaging and release scripts |
+| [landing-page](landing-page/) | GitHub Pages site and browser speech demo |
+| [assets/brand](assets/brand/) | Brand artwork, icon sources and motion assets |
+
+[Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md) · [Database](docs/DATABASE.md)
+
+</details>
+
+<details>
+<summary><strong>Run tests or build the Mac app</strong></summary>
 
 ### Fast local checks
 
@@ -204,7 +219,15 @@ pnpm --filter @ground-control/desktop typecheck
 pnpm --filter @ground-control/desktop lint
 pnpm --filter @ground-control/desktop test
 cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
-(cd landing-page && npm test && npm run build)
+```
+
+For the website, run these commands from `landing-page/`:
+
+```bash
+npm ci
+npm run lint
+npm test
+VITE_BASE=/Ground-Control/ npm run build
 ```
 
 ### Build the macOS app
@@ -216,86 +239,16 @@ bash scripts/macos/build-apple-polish.sh
 bash scripts/macos/build-app.sh --skip-prepare
 ```
 
-Build products are written under `apps/desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/`. Continuous integration runs landing checks on Linux while one macOS runner executes frontend, Rust, and backend verification in parallel tracks.
+See [bundle paths and signing](docs/MACOS.md#building-the-app) and the [testing guide](docs/TESTING.md).
 
-## Project map
-
-```text
-apps/desktop/             Tauri shell, React interface, native Apple helper
-backend/groundcontrol/    FastAPI service, pipeline, models, providers
-backend/*_worker/         Isolated Phonon and Kokoro workers
-assets/brand/             VectorCraft and Rive identity sources
-assets/readme/            README banner and previews
-docs/                     Architecture, testing, research, and release guides
-landing-page/             Site deployed to GitHub Pages
-scripts/macos/            Build, packaging, benchmarks, and isolated tests
-```
-
-## Roadmap
-
-- [x] Phonon 2.5 English dictation on Apple silicon
-- [x] Hold Option shortcut and native paste with clipboard restore
-- [x] Deterministic cleanup plus adaptive Apple and Qwen Local Polish
-- [x] On-demand models with a no-model installer
-- [x] AI providers, model import, and OpenCode Go support
-- [x] Verified background updates and pre-update data backup
-- [x] Native glass interface and GitHub Pages site
-- [ ] Developer ID signing and notarization
-- [ ] Community plugin API
-- [ ] Windows release after macOS is mature
-
-## FAQ
-
-<details>
-<summary><b>Does Ground Control bundle any model?</b></summary>
-<br />
-No. The DMG contains compiled runtimes only. Onboarding downloads Phonon 2.5 English and waits for verified installation. Kokoro voice, other speech models, and polish models are optional downloads later.
 </details>
 
-<details>
-<summary><b>Which shortcut starts dictation?</b></summary>
-<br />
-Press and hold Option. Release when you finish. The shortcut can be changed in Settings, but bare Option is the macOS default.
-</details>
+**Working on a change?** Start with the [contributor guide](docs/CONTRIBUTING.md), [development notes](docs/DEVELOPMENT.md) and [open issues](https://github.com/GautamVhavle/Ground-Control/issues). Report security concerns through the [security policy](SECURITY.md).
 
-<details>
-<summary><b>Why does Ground Control ask for Accessibility?</b></summary>
-<br />
-macOS requires Accessibility for the global Option listener and for posting Command+V into the app that owns your cursor.
-</details>
-
-<details>
-<summary><b>Does Apple Foundation Models use Siri?</b></summary>
-<br />
-No. Ground Control uses Apple's FoundationModels framework directly on eligible macOS 26 Macs. Siri does not expose a general-purpose chat model API, and App Intents are a separate integration path.
-</details>
-
-<details>
-<summary><b>Why did Qwen handle a dictation while Apple was selected?</b></summary>
-<br />
-Apple's model can be throttled by macOS under system load. Ground Control keeps Qwen warm as a fallback and reports the actual ready engine in the dashboard. Apple retries automatically after its cooldown.
-</details>
-
-<details>
-<summary><b>Is it fully offline?</b></summary>
-<br />
-Yes after the models you use are downloaded. Phonon dictation, Default cleanup, local polish, history, and Kokoro voice run without a network connection. Cloud providers are optional.
-</details>
-
-<details>
-<summary><b>How do updates preserve my data?</b></summary>
-<br />
-Updates replace only the app bundle. Settings, history, provider keys, custom transformations, downloaded models, and permissions remain in their data directories, with a pre-update SQLite and manifest snapshot as an extra safeguard.
-</details>
-
-## Contributing
-
-Issues and focused pull requests are welcome. Read [CONTRIBUTING](docs/CONTRIBUTING.md), [DEVELOPMENT](docs/DEVELOPMENT.md), and [SECURITY](SECURITY.md) before changing runtime or packaging code.
+---
 
 <div align="center">
-  <img src="assets/readme/logo-animation.gif" width="88" alt="Animated Ground Control mark" />
-  <br />
-  <b>If Ground Control makes your Mac feel faster, star the repository and share it with someone who types too much.</b>
-  <br /><br />
-  [Website](https://gautamvhavle.github.io/Ground-Control/) · [Releases](https://github.com/GautamVhavle/Ground-Control/releases) · [Issues](https://github.com/GautamVhavle/Ground-Control/issues)
+
+**[Get Ground Control](https://github.com/GautamVhavle/Ground-Control/releases/latest)** · [What's new](CHANGELOG.md) · [Roadmap](https://gautamvhavle.github.io/Ground-Control/roadmap/) · [Community](https://gautamvhavle.github.io/Ground-Control/community/)
+
 </div>

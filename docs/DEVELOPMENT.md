@@ -1,12 +1,14 @@
 # Development Guide
 
-> End users install Ground Control from a single `.exe` installer and need none of the tools listed here. This guide is for contributors and developers working on the codebase.
+> **Looking for the app?** Download the Apple silicon `.dmg` from the [latest release](https://github.com/GautamVhavle/Ground-Control/releases/latest) and follow the [Mac setup guide](MACOS.md#install-apple-silicon). You can skip the developer tools below.
+
+For development on a Mac, start with [macOS development setup](MACOS.md#development-setup). The commands below use Windows PowerShell unless marked otherwise. The Windows instructions describe development and packaging; the current public release targets Apple silicon Macs.
 
 ## Prerequisites
 
 | Tool                          | Min Version | Install                                          |
 | ----------------------------- | ----------- | ------------------------------------------------ |
-| **Node.js**                   | 20          | [nodejs.org](https://nodejs.org)                 |
+| **Node.js**                   | 22.22.2 (22.x) | [nodejs.org](https://nodejs.org)              |
 | **pnpm**                      | 9           | `npm install -g pnpm`                            |
 | **Python**                    | 3.12        | [python.org](https://www.python.org/downloads/)  |
 | **uv**                        | 0.11+       | `irm https://astral.sh/uv/install.ps1 \| iex`    |
@@ -25,7 +27,7 @@
 
 ```powershell
 git clone https://github.com/GautamVhavle/Ground-Control.git
-cd GroundControl
+cd Ground-Control
 pnpm install
 ```
 
