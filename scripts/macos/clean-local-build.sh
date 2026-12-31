@@ -15,7 +15,11 @@ for arg in "$@"; do
   esac
 done
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+if [[ ! -f "$ROOT/package.json" || ! -d "$ROOT/backend/groundcontrol" ]]; then
+  echo "Refusing cleanup: repository root marker missing at $ROOT" >&2
+  exit 1
+fi
 
 # Keep this list explicit. Cleanup must never walk outside documented build outputs.
 PATHS=(
