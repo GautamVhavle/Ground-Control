@@ -71,9 +71,15 @@ PY
 curl -fsS -X POST http://127.0.0.1:8741/api/system/simulate \
   -H 'Content-Type: application/json' \
   --data-binary @/tmp/ground-control-live-request.json >/tmp/ground-control-live-response.json
-sleep 1
 
-PASTED="$(osascript -e 'tell application "TextEdit" to get text of front document')"
+# The native paste is dispatched asynchronously by the webview after the WebSocket event.
+# Poll briefly so the first run after a cold TextEdit launch does not race the keystroke.
+PASTED=""
+for _ in $(seq 1 50); do
+  PASTED="$(osascript -e 'tell application "TextEdit" to get text of front document')"
+  [[ -n "$PASTED" ]] && break
+  sleep 0.1
+done
 osascript -e 'tell application "TextEdit" to close front document saving no' >/dev/null
 TEXT_DOC_OPEN=0
 PASTED="$PASTED" /usr/bin/python3 - <<'PY'

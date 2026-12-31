@@ -53,12 +53,12 @@
 - Produces: generation-aware `_audio_callback(..., generation: int | None = None)` that ignores stale callbacks.
 - Consumes: existing clock injection for deterministic tests.
 
-- [ ] Write failing tests using a fake `sounddevice.InputStream` whose first stream stops invoking callbacks after one chunk. Advance the fake clock beyond 750 ms, run the liveness check, and assert the first stream is aborted, a second stream opens, new chunks append, stale first-stream callbacks are ignored, and `recovery_count == 1`.
-- [ ] Add a failing test that calls `stop()` during recovery and asserts the captured buffer from before recovery is drained and no replacement stream remains active.
-- [ ] Run the focused tests and verify they fail.
-- [ ] Add a daemon watchdog started with recording and stopped with recording. Track `_last_callback_at`, `_generation`, `_recovering` and `_recovery_count` under the existing locks. After 750 ms without callbacks, detach the stalled stream, mark its generation stale, asynchronously abort and close it, and open a replacement with the same device, rate and gain using up to three delayed attempts. Treat `_active` as the recording-session flag so buffer draining still works if recovery has not completed. Update the controller stop log to include recovery count when present.
-- [ ] Run `pytest backend/tests/unit/test_audio_capture.py backend/tests/unit/test_recording_controller.py -q` and verify all pass.
-- [ ] Commit: `fix(audio): recover stalled PortAudio callbacks during recording`.
+- [x] Write failing tests using a fake `sounddevice.InputStream` whose first stream stops invoking callbacks after one chunk. Advance the fake clock beyond 750 ms, run the liveness check, and assert the first stream is aborted, a second stream opens, new chunks append, stale first-stream callbacks are ignored, and `recovery_count == 1`.
+- [x] Add a failing test that calls `stop()` during recovery and asserts the captured buffer from before recovery is drained and no replacement stream remains active.
+- [x] Run the focused tests and verify they fail.
+- [x] Add a daemon watchdog started with recording and stopped with recording. Track `_last_callback_at`, `_generation`, `_recovering` and `_recovery_count` under the existing locks. After 750 ms without callbacks, detach the stalled stream, mark its generation stale, asynchronously abort and close it, and open a replacement with the same device, rate and gain using up to three delayed attempts. Treat `_active` as the recording-session flag so buffer draining still works if recovery has not completed. Update the controller stop log to include recovery count when present.
+- [x] Run `pytest backend/tests/unit/test_audio_capture.py backend/tests/unit/test_recording_controller.py -q` and verify all pass.
+- [x] Commit: `fix(audio): recover stalled PortAudio callbacks during recording`.
 
 ### Task 2: Strict Cloud Polish prompts, long-input budgets and rejection diagnostics
 
@@ -78,16 +78,16 @@
 - Produces: `sanitize_output_with_reason(raw, source_text, mode_id) -> tuple[str | None, str | None]` while `sanitize_output` remains a compatibility wrapper.
 - Produces: `CorrectionSettings.cloud_max_tokens` default 8192, bounds 512 to 32768, and `CorrectionSettings.cloud_timeout_max_seconds` default 60, bounds 4 to 120.
 
-- [ ] Add failing tests for structured cloud messages using a strict system role, mode task wording, and no local few-shot examples.
-- [ ] Add a failing test proving the stored-pattern over-edit rejection returns reason `meaning_rewrite` while the strict structured response is accepted.
-- [ ] Add failing tests for timeout scaling, long-output budgets, provider message payloads and empty-content handling.
-- [ ] Implement `generate_messages` on OpenAI-compatible and Azure providers, reuse the existing response parser and reasoning-effort fallback, and keep `generate(prompt)` as the single-string path.
-- [ ] Change cloud messages so the system role says the model is a verbatim copy editor, allows only clear dictation errors, filler and explicit self-corrections, forbids paraphrase and omission, and requires unchanged words to be copied exactly. The user message carries only the selected mode task and input/output markers.
-- [ ] In `_correct_cloud`, call `generate_messages` when available and flatten only for providers without it. Compute deadline with `cloud_timeout_budget(text, cfg.cloud_timeout_seconds, cfg.cloud_timeout_max_seconds)` and output cap with `cloud_output_budget(text, cfg.cloud_max_tokens)`. Log elapsed time, timeout, word counts and rejection reason without transcript text.
-- [ ] Add structured rejection reasons for empty, refusal, runaway, too_short, placeholder, correction_unresolved, negation_changed, meaning_rewrite, number_changed, proper_name_missing and tone_drift.
-- [ ] Replay the stored failing input privately through the provider and assert only pass/fail, changed token counts and latency. Never write its text to logs or tests.
-- [ ] Run focused correction, provider and settings tests plus ruff, format and pyright.
-- [ ] Commit: `fix(cloud): send strict editing prompts and scale long dictations`.
+- [x] Add failing tests for structured cloud messages using a strict system role, mode task wording, and no local few-shot examples.
+- [x] Add a failing test proving the stored-pattern over-edit rejection returns reason `meaning_rewrite` while the strict structured response is accepted.
+- [x] Add failing tests for timeout scaling, long-output budgets, provider message payloads and empty-content handling.
+- [x] Implement `generate_messages` on OpenAI-compatible and Azure providers, reuse the existing response parser and reasoning-effort fallback, and keep `generate(prompt)` as the single-string path.
+- [x] Change cloud messages so the system role says the model is a verbatim copy editor, allows only clear dictation errors, filler and explicit self-corrections, forbids paraphrase and omission, and requires unchanged words to be copied exactly. The user message carries only the selected mode task and input/output markers.
+- [x] In `_correct_cloud`, call `generate_messages` when available and flatten only for providers without it. Compute deadline with `cloud_timeout_budget(text, cfg.cloud_timeout_seconds, cfg.cloud_timeout_max_seconds)` and output cap with `cloud_output_budget(text, cfg.cloud_max_tokens)`. Log elapsed time, timeout, word counts and rejection reason without transcript text.
+- [x] Add structured rejection reasons for empty, refusal, runaway, too_short, placeholder, correction_unresolved, negation_changed, meaning_rewrite, number_changed, proper_name_missing and tone_drift.
+- [x] Replay the stored failing input privately through the provider and assert only pass/fail, changed token counts and latency. Never write its text to logs or tests.
+- [x] Run focused correction, provider and settings tests plus ruff, format and pyright.
+- [x] Commit: `fix(cloud): send strict editing prompts and scale long dictations`.
 
 ### Task 3: Idle keepalive and Voice Agent first-audio latency
 
@@ -105,14 +105,14 @@
 - Produces: `stream_chat(..., reasoning_effort: str | None = None)` on the chat provider protocol and all implementations.
 - Changes: `IdleWarmupScheduler` default interval from 600 seconds to 180 seconds and remains loaded-only.
 
-- [ ] Add failing tests asserting the default idle interval is 180 seconds, unloaded models are never cold-loaded, and recording still skips keepalive.
-- [ ] Add a failing provider payload test asserting `reasoning_effort="none"` is present only when requested for streaming chat.
-- [ ] Add a failing Voice Agent service test asserting spoken replies request `reasoning_effort="none"` while Ask AI keeps the existing default.
-- [ ] Thread the optional reasoning hint through OpenAI-compatible, Azure, Ollama, Anthropic and custom stream methods. Providers without the control ignore it.
-- [ ] Pass `reasoning_effort="none"` in Voice Agent streaming calls only.
-- [ ] Keep the voice engine loaded-only warmup during barge-in and do not add startup preloading that would increase idle memory.
-- [ ] Run focused warmup, provider, pipeline and Voice Agent tests plus pyright.
-- [ ] Commit: `perf(voice): shorten idle keepalive and cut voice reasoning latency`.
+- [x] Add failing tests asserting the default idle interval is 180 seconds, unloaded models are never cold-loaded, and recording still skips keepalive.
+- [x] Add a failing provider payload test asserting `reasoning_effort="none"` is present only when requested for streaming chat.
+- [x] Add a failing Voice Agent service test asserting spoken replies request `reasoning_effort="none"` while Ask AI keeps the existing default.
+- [x] Thread the optional reasoning hint through OpenAI-compatible, Azure, Ollama, Anthropic and custom stream methods. Providers without the control ignore it.
+- [x] Pass `reasoning_effort="none"` in Voice Agent streaming calls only.
+- [x] Keep the voice engine loaded-only warmup during barge-in and do not add startup preloading that would increase idle memory.
+- [x] Run focused warmup, provider, pipeline and Voice Agent tests plus pyright.
+- [x] Commit: `perf(voice): shorten idle keepalive and cut voice reasoning latency`.
 
 ### Task 4: Unified progress copy, dashboard resilience and browser E2E gate
 
@@ -128,14 +128,14 @@
 - Consumes: existing `pipeline_stage` WebSocket payload.
 - Produces: CI job `Frontend browser E2E` running Playwright Chromium against mocked backend.
 
-- [ ] Change cloud polishing copy in Dashboard and overlay to say long dictation can take a few extra seconds and the raw transcript stays safe. Update Vitest expectations.
-- [ ] Make settings access in Dashboard defensive with `settings?.corrections?.enabled` so partial or older backend payloads render instead of crashing.
-- [ ] Update the shared Playwright mock settings to include corrections, modes, hotkeys, speech and update fields required by the current UI.
-- [ ] Replace obsolete five-tab settings assertions with current unified settings section assertions for startup, hotkeys, overlay reopen, dictation, VAD, microphone and provider controls.
-- [ ] Run the complete Playwright suite, fix remaining stale selectors or mock payloads, and require every spec to pass.
-- [ ] Add a parallel Ubuntu CI job that installs pnpm dependencies and Chromium, then runs `pnpm --filter @ground-control/desktop test:e2e -- --project=chromium`. Upload Playwright artifacts only on failure.
-- [ ] Run desktop lint, typecheck, Vitest and Playwright locally.
-- [ ] Commit: `test(desktop): restore browser E2E coverage and harden progress UI`.
+- [x] Change cloud polishing copy in Dashboard and overlay to say long dictation can take a few extra seconds and the raw transcript stays safe. Update Vitest expectations.
+- [x] Make settings access in Dashboard defensive with `settings?.corrections?.enabled` so partial or older backend payloads render instead of crashing.
+- [x] Update the shared Playwright mock settings to include corrections, modes, hotkeys, speech and update fields required by the current UI.
+- [x] Replace obsolete five-tab settings assertions with current unified settings section assertions for startup, hotkeys, overlay reopen, dictation, VAD, microphone and provider controls.
+- [x] Run the complete Playwright suite, fix remaining stale selectors or mock payloads, and require every spec to pass.
+- [x] Add a parallel Ubuntu CI job that installs pnpm dependencies and Chromium, then runs `pnpm --filter @ground-control/desktop test:e2e -- --project=chromium`. Upload Playwright artifacts only on failure.
+- [x] Run desktop lint, typecheck, Vitest and Playwright locally.
+- [x] Commit: `test(desktop): restore browser E2E coverage and harden progress UI`.
 
 ### Task 5: Dependency security and local footprint cleanup
 
@@ -150,15 +150,15 @@
 - Produces: `scripts/security/osv-audit.py --ecosystem crates.io --lockfile apps/desktop/src-tauri/Cargo.lock --allow RUSTSEC-2026-0370,RUSTSEC-2026-0371,RUSTSEC-2026-0372` returning non-zero on new advisories.
 - Produces: `scripts/macos/clean-local-build.sh [--dry-run]` removing only gitignored build output, Playwright artifacts and temp logs, never `/Applications/Ground Control.app` or user model caches.
 
-- [ ] Add failing audit command proving the current root lockfile fails full `pnpm audit --audit-level=high`.
-- [ ] Remove the unused root `vite` devDependency or update it to 8.4.6, regenerate `pnpm-lock.yaml`, and confirm full pnpm audit, landing npm audit and landing build pass.
-- [ ] Add the root npm directory and weekly schedules to Dependabot while keeping existing groups and ignores.
-- [ ] Add Python `pip-audit` to the existing backend CI track with only `CVE-2026-137940` explicitly ignored and a dated comment explaining the unused ImageMath path.
-- [ ] Add the standard-library OSV script for Cargo.lock and run it with the three cross-platform unmaintained Rust advisories explicitly allowed.
-- [ ] Add a release artifact gate that fails if the DMG exceeds 450 MB, preserving a measurable ceiling.
-- [ ] Implement the safe cleanup script with dry-run output and tests or shell smoke coverage. Run it after the local build verification.
-- [ ] Run full pnpm audit, landing audit, OSV audit and cleanup dry-run.
-- [ ] Commit: `chore(security): audit dependencies and prune local build output`.
+- [x] Add failing audit command proving the current root lockfile fails full `pnpm audit --audit-level=high`.
+- [x] Remove the unused root `vite` devDependency or update it to 8.4.6, regenerate `pnpm-lock.yaml`, and confirm full pnpm audit, landing npm audit and landing build pass.
+- [x] Add the root npm directory and weekly schedules to Dependabot while keeping existing groups and ignores.
+- [x] Add Python `pip-audit` to the existing backend CI track with only `CVE-2026-137940` explicitly ignored and a dated comment explaining the unused ImageMath path.
+- [x] Add the standard-library OSV script for Cargo.lock and run it with the three cross-platform unmaintained Rust advisories explicitly allowed.
+- [x] Add a release artifact gate that fails if the DMG exceeds 450 MB, preserving a measurable ceiling.
+- [x] Implement the safe cleanup script with dry-run output and tests or shell smoke coverage. Run it after the local build verification.
+- [x] Run full pnpm audit, landing audit, OSV audit and cleanup dry-run.
+- [x] Commit: `chore(security): audit dependencies and prune local build output`.
 
 ### Task 6: Version 1.6.0, documentation, full verification and release
 
@@ -168,9 +168,9 @@
 - Modify: landing version metadata, changelog and generated `landing-page/dist/**`
 - Modify: `README.md` only if 1.6 user-facing capabilities need updating
 
-- [ ] Bump every app and package version to 1.6.0 and add a concise 1.6.0 changelog covering capture recovery, long-dictation scaling, stricter cloud edits, faster idle and voice response, E2E coverage, audits and cleanup.
-- [ ] Update landing `APP_VERSION`, JSON-LD, `llms.txt`, hero release note and changelog entry to 1.6.0. Keep the existing visual design.
-- [ ] Run the full backend suite, ruff, format and strict pyright; full desktop lint, typecheck, Vitest and Playwright; landing lint, tests, build and postbuild; Rust tests.
-- [ ] Build frozen sidecar and app, install to `/Applications/Ground Control.app`, and verify version 1.6.0 health.
-- [ ] Installed validation: synthetic short and long dictations through Phonon, Cloud Polish and TextEdit paste, including a long transcript above 4 seconds of cloud work; Voice Agent null-audio complete sentence benchmark; overlay reopen and full-screen appearance; no new crash reports; no speaker playback.
-- [ ] Refresh Graphify from committed source, commit separately, push feature branch, open PR, wait for CI including E2E and security, merge with a merge commit, delete branch, tag `v1.6.0`, and verify release and GitHub Pages deployment.
+- [x] Bump every app and package version to 1.6.0 and add a concise 1.6.0 changelog covering capture recovery, long-dictation scaling, stricter cloud edits, faster idle and voice response, E2E coverage, audits and cleanup.
+- [x] Update landing `APP_VERSION`, JSON-LD, `llms.txt`, hero release note and changelog entry to 1.6.0. Keep the existing visual design.
+- [x] Run the full backend suite, ruff, format and strict pyright; full desktop lint, typecheck, Vitest and Playwright; landing lint, tests, build and postbuild; Rust tests.
+- [x] Build frozen sidecar and app, install to `/Applications/Ground Control.app`, and verify version 1.6.0 health.
+- [x] Installed validation: synthetic short and long dictations through Phonon, Cloud Polish and TextEdit paste, including a long transcript above 4 seconds of cloud work; Voice Agent null-audio complete sentence benchmark; overlay reopen and full-screen appearance; no new crash reports; no speaker playback.
+- [x] Refresh Graphify from committed source, commit separately, push feature branch, open PR, wait for CI including E2E and security, merge with a merge commit, delete branch, tag `v1.6.0`, and verify release and GitHub Pages deployment.
