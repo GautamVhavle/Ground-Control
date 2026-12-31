@@ -66,8 +66,8 @@ export function HeroSection() {
           </h1>
 
           <p className="gc-hero-body">
-            Hold <kbd>Option</kbd> and speak. Your Mac transcribes at the cursor. Add AI to rewrite,
-            translate or answer questions out loud.
+            Hold <kbd>Option</kbd> and speak. Release to paste at your cursor. Add AI to rewrite,
+            translate or get spoken answers.
           </p>
 
           <div className="gc-hero-actions">

@@ -768,6 +768,7 @@
   flex: 1 1 80px;
 }
 .gc-home .gc-choice-indicator,
+.gc-home .gc-voice-copy input:checked + span,
 .gc-home .gc-privacy-toggle input:checked + span {
   border-radius: 12px;
   background: white;
