@@ -102,6 +102,29 @@ def test_openai_reasoning_effort_is_sent_and_retried_when_unsupported() -> None:
 
 
 @pytest.mark.unit
+def test_openai_generate_messages_preserves_system_and_user_roles() -> None:
+    captured: list[dict[str, object]] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        captured.append(json.loads(request.content))
+        return httpx.Response(200, json={"choices": [{"message": {"content": "cleaned"}}]})
+
+    provider = OpenAICompatibleProvider(
+        base_url="https://api.test/v1",
+        model="editor",
+        transport=httpx.MockTransport(respond),
+    )
+    messages = [
+        {"role": "system", "content": "Copy words exactly."},
+        {"role": "user", "content": "Input: raw text\nOutput:"},
+    ]
+
+    assert provider.generate_messages(messages, reasoning_effort="none") == "cleaned"
+    assert captured[0]["messages"] == messages
+    assert captured[0]["reasoning_effort"] == "none"
+
+
+@pytest.mark.unit
 def test_anthropic_generate_and_stream_use_messages_api() -> None:
     requests: list[httpx.Request] = []
 

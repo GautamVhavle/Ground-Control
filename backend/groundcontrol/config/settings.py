@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import re
 import sys
-from typing import Final, Literal
+from typing import Final, Literal, Self
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from groundcontrol import __version__
@@ -380,15 +380,33 @@ class CorrectionSettings(BaseModel):
         le=4096,
         description="Upper bound on generated tokens; the runtime also caps by input length",
     )
+    cloud_max_tokens: int = Field(
+        default=8192,
+        ge=512,
+        le=32768,
+        description="Maximum output budget for long cloud-polished transcripts",
+    )
     cloud_timeout_seconds: float = Field(
         default=4.0,
         ge=1.0,
         le=30.0,
         description=(
-            "Cloud polish wait budget; a slower response keeps the raw transcript instead "
-            "of blocking dictation"
+            "Cloud polish base deadline for short text; long transcripts scale above it "
+            "and a slower response keeps the raw transcript"
         ),
     )
+    cloud_timeout_max_seconds: float = Field(
+        default=60.0,
+        ge=4.0,
+        le=120.0,
+        description="Upper bound for a length-scaled cloud-polish deadline",
+    )
+
+    @model_validator(mode="after")
+    def _validate_timeout_range(self) -> Self:
+        if self.cloud_timeout_max_seconds < self.cloud_timeout_seconds:
+            raise ValueError("cloud_timeout_max_seconds must be at least cloud_timeout_seconds")
+        return self
 
 
 class AudioSettings(BaseModel):

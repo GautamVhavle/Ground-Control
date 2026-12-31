@@ -19,7 +19,9 @@ from groundcontrol.corrections._prompts import (
     build_cloud_messages,
     build_messages,
     cloud_output_budget,
+    cloud_timeout_budget,
     sanitize_output,
+    sanitize_output_with_reason,
 )
 from groundcontrol.models._catalog import (
     DEFAULT_CORRECTION_MODEL_ID,
@@ -558,7 +560,6 @@ class CorrectionRuntime:
                 mode_id=mode_id,
                 mode_prompt=mode_prompt,
                 temperature=cfg.temperature,
-                max_tokens=cfg.max_tokens,
             )
         if cfg.provider == "apple" and self.apple_status().available:
             try:
@@ -617,7 +618,6 @@ class CorrectionRuntime:
         mode_id: str,
         mode_prompt: str | None,
         temperature: float,
-        max_tokens: int,
     ) -> str | None:
         """Polish with the configured AI Provider when cloud polishing is selected."""
         from groundcontrol.llm import get_llm_provider
@@ -633,18 +633,54 @@ class CorrectionRuntime:
                 logger.warning("Cloud polish requires a non-local AI Provider")
                 return None
             settings = get_settings()
+            cfg = settings.corrections
             messages = build_cloud_messages(text, mode_id=mode_id, mode_prompt=mode_prompt)
-            prompt = "\n\n".join(message["content"] for message in messages)
-            raw = provider.generate(
-                prompt,
-                temperature=temperature,
-                max_tokens=cloud_output_budget(text, max_tokens),
-                timeout=settings.corrections.cloud_timeout_seconds,
-                reasoning_effort="none",
+            budget = cloud_output_budget(text, cfg.cloud_max_tokens)
+            deadline = cloud_timeout_budget(
+                text, cfg.cloud_timeout_seconds, cfg.cloud_timeout_max_seconds
             )
-            cleaned = sanitize_output(raw, text, mode_id)
+            started = time.perf_counter()
+            generate_messages = getattr(provider, "generate_messages", None)
+            raw: str | None
+            if callable(generate_messages):
+                raw_candidate: object = generate_messages(
+                    messages,
+                    temperature=temperature,
+                    max_tokens=budget,
+                    timeout=deadline,
+                    reasoning_effort="none",
+                )
+                raw = raw_candidate if isinstance(raw_candidate, str) else None
+            else:
+                prompt = "\n\n".join(message["content"] for message in messages)
+                raw = provider.generate(
+                    prompt,
+                    temperature=temperature,
+                    max_tokens=budget,
+                    timeout=deadline,
+                    reasoning_effort="none",
+                )
+            elapsed_ms = round((time.perf_counter() - started) * 1000)
+            cleaned, reason = sanitize_output_with_reason(raw, text, mode_id)
             if cleaned is None:
-                logger.info("Cloud correction output was rejected", mode=mode_id)
+                logger.info(
+                    "Cloud correction output was rejected",
+                    mode=mode_id,
+                    reason=reason,
+                    source_words=len(text.split()),
+                    output_words=len(raw.split()) if isinstance(raw, str) else 0,
+                    elapsed_ms=elapsed_ms,
+                    timeout_s=round(deadline, 2),
+                )
+            else:
+                logger.debug(
+                    "Cloud correction complete",
+                    mode=mode_id,
+                    source_words=len(text.split()),
+                    output_words=len(cleaned.split()),
+                    elapsed_ms=elapsed_ms,
+                    timeout_s=round(deadline, 2),
+                )
             return cleaned
         except Exception as exc:
             logger.warning("Cloud polish unavailable - keeping raw transcript", error=str(exc))

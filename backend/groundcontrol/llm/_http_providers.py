@@ -400,6 +400,24 @@ class OpenAICompatibleProvider(_HTTPClientProvider):
         timeout: float | None = None,
         reasoning_effort: str | None = None,
     ) -> str:
+        """Generate text from a single user prompt."""
+        return self.generate_messages(
+            [{"role": "user", "content": prompt}],
+            temperature=temperature,
+            max_tokens=max_tokens,
+            timeout=timeout,
+            reasoning_effort=reasoning_effort,
+        )
+
+    def generate_messages(
+        self,
+        messages: Sequence[dict[str, str]],
+        *,
+        temperature: float = 0.3,
+        max_tokens: int = 1024,
+        timeout: float | None = None,
+        reasoning_effort: str | None = None,
+    ) -> str:
         """Generate text via ``POST /v1/chat/completions``.
 
         Raises:
@@ -407,7 +425,7 @@ class OpenAICompatibleProvider(_HTTPClientProvider):
         """
         payload: dict[str, Any] = {
             "model": self._model,
-            "messages": [{"role": "user", "content": prompt}],
+            "messages": [dict(message) for message in messages],
             "temperature": temperature,
             "max_tokens": max_tokens,
         }
@@ -1077,13 +1095,31 @@ class AzureOpenAIProvider(_HTTPClientProvider):
         timeout: float | None = None,
         reasoning_effort: str | None = None,
     ) -> str:
+        """Generate text from a single user prompt."""
+        return self.generate_messages(
+            [{"role": "user", "content": prompt}],
+            temperature=temperature,
+            max_tokens=max_tokens,
+            timeout=timeout,
+            reasoning_effort=reasoning_effort,
+        )
+
+    def generate_messages(
+        self,
+        messages: Sequence[dict[str, str]],
+        *,
+        temperature: float = 0.3,
+        max_tokens: int = 1024,
+        timeout: float | None = None,
+        reasoning_effort: str | None = None,
+    ) -> str:
         """Generate text via the Azure OpenAI chat completions API.
 
         Raises:
             LLMError: If the request fails or the response cannot be parsed.
         """
         payload: dict[str, Any] = {
-            "messages": [{"role": "user", "content": prompt}],
+            "messages": [dict(message) for message in messages],
             "temperature": temperature,
             "max_tokens": max_tokens,
         }

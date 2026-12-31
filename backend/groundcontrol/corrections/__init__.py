@@ -14,7 +14,9 @@ from groundcontrol.corrections._prompts import (
     build_messages,
     build_translation_prompt,
     cloud_output_budget,
+    cloud_timeout_budget,
     sanitize_output,
+    sanitize_output_with_reason,
 )
 from groundcontrol.corrections._service import (
     CorrectionRuntime,
@@ -39,9 +41,11 @@ __all__ = [
     "build_messages",
     "build_translation_prompt",
     "cloud_output_budget",
+    "cloud_timeout_budget",
     "get_apple_foundation_status",
     "get_correction_runtime",
     "reset_correction_runtime",
     "sanitize_output",
+    "sanitize_output_with_reason",
     "set_correction_runtime",
 ]
