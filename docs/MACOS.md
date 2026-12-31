@@ -7,12 +7,15 @@ installing the app, macOS permissions, data locations, development, packaging an
 
 ## Install (Apple Silicon)
 
-1. Download `GROUNDCONTROL_<version>_aarch64.dmg` from the
-   [GitHub Releases page](https://github.com/GautamVhavle/Ground-Control/releases).
+1. In **Assets** on the [latest release](https://github.com/GautamVhavle/Ground-Control/releases/latest),
+   download `GROUNDCONTROL_<version>_aarch64.dmg`. The `.tar.gz` and `.sig` files are for the updater.
 2. Open the DMG and drag **Ground Control** into **Applications**.
 3. Launch Ground Control from Applications.
-4. Grant permissions when prompted (see below). **Settings → General → macOS Permissions** and the
-   setup wizard show the same checklist with buttons that open the right System Settings pane.
+4. Choose your microphone. Allow **Microphone** for recording and **Accessibility** for the shortcut
+   and paste. You can leave **Screen Recording** off for dictation. Review access under
+   **Settings → macOS Permissions**.
+5. Download the suggested **Phonon 2.5 English** speech model, or choose a compatible alternative.
+   Wait for verification, test your microphone and finish setup. You can add other models later.
 
 Local development builds are ad-hoc signed, so the first launch may need **System Settings →
 Privacy & Security → Open Anyway**. Release builds signed with a Developer ID and notarized open
@@ -21,6 +24,30 @@ without warnings.
 Intel Macs are not supported in this release: the Python stack (Phonon-2 / `fermion-research`)
 pins `numpy<2` on x86_64 macOS, which conflicts with the rest of the dependency set.
 
+### Try your first sentence
+
+Open TextEdit and click in a blank document. Hold <kbd>Option</kbd>, say “The next review is on
+Friday” and let go. With auto-paste on, the transcript appears at the cursor. If you see it only on
+the Dashboard, use **Copy**, then check Accessibility and the auto-paste setting. If the meter never
+moves, check your microphone selection and [permissions](#permissions).
+
+### Choose what happens next
+
+| Goal | In Ground Control |
+| --- | --- |
+| Change the shortcut | Open **Settings → Dictation shortcuts** and change **Record hotkey**. |
+| Write in a different tone | Set up a local polish model in **AI Providers**, then select a tone under **Transformations**. Try [a custom mode](../README.md#custom-transformations) for a repeated format. |
+| Dictate in another language | Choose a multilingual Whisper model in **Models**. To change the output language too, configure an AI provider and choose a target under **Translation**. |
+| Ask about a document | Configure an AI provider, activate **Ask AI**, copy a short passage and hold your dictation shortcut to ask a question. The answer goes into the active text field. Switch back to dictation when finished. |
+| Hear a reply | Configure an AI provider and download the Kokoro voice pack in **Models**. Hold <kbd>Option</kbd> + <kbd>Space</kbd> to ask. Change the voice, speed or answer length in **Voice Agent** settings. |
+| Recover a previous dictation | Open **History**, search for a word in a past dictation, then copy or favorite the result. |
+
+> [!IMPORTANT]
+> **Check the clipboard before asking a question.** Voice Agent includes clipboard context by default.
+> In its settings, open **Memory & context** and turn off **Use copied text, screenshots and documents**
+> to opt out. If you choose a cloud provider, it can receive your question, included conversation turns
+> and attached context. A screenshot requires a model with image support. See [Privacy](../README.md#privacy).
+
 ---
 
 ## Permissions
@@ -28,12 +55,12 @@ pins `numpy<2` on x86_64 macOS, which conflicts with the rest of the dependency 
 | Permission | Why | Where |
 | --- | --- | --- |
 | **Accessibility** | Hold-to-talk Option listener, hotkey capture and pasting text with Cmd+V | System Settings → Privacy & Security → Accessibility |
-| **Microphone** | Recording for dictation and the Voice Agent | **Grant…** in Settings → General → macOS Permissions (system Allow / Don't Allow alert), or automatically on the first recording; System Settings → Privacy & Security → Microphone |
-| **Screen Recording** | Reading screenshots for image context | System Settings → Privacy & Security → Screen Recording |
+| **Microphone** | Recording for dictation and the Voice Agent | **Grant…** in Settings → macOS Permissions (system Allow / Don't Allow alert), or automatically on the first recording; System Settings → Privacy & Security → Microphone |
+| **Screen Recording** | Optional, for screenshot context | System Settings → Privacy & Security → Screen Recording |
 
 - When running in development (`bash scripts/macos/dev.sh`), grant these permissions to the
   **terminal app** that launched Tauri (Terminal, iTerm, VS Code) rather than to Ground Control.
-- **Settings → General → macOS Permissions** reports the app’s Microphone, Accessibility and
+- **Settings → macOS Permissions** reports the app’s Microphone, Accessibility and
   optional Screen Recording grants. Input Monitoring is not required: the Option listener is an
   Accessibility-authorized pass-through event filter that returns `Keep` for every event.
   Ground Control deliberately does **not** probe Automation/AppleEvents from the sidecar: calling
@@ -63,7 +90,7 @@ The macOS default is **hold bare Option**. Pressing and holding either Option ke
 28 ms disambiguation window, then captures from the microphone; releasing stops and transcribes.
 A quick tap or Option+letter symbol does not record. The listener is global, passive with respect
 to normal typing and copy/paste, and works while another app is focused. The Windows default
-remains Ctrl+Space. Change either in **Settings → General → Record hotkey**.
+remains Ctrl+Space. Change either in **Settings → Dictation shortcuts → Record hotkey**.
 
 The floating five-bar control is a non-activating overlay. It accepts the first mouse press
 without stealing keyboard focus, ignores transparent margins, opens the app on a click, opens
@@ -91,7 +118,7 @@ macOS exactly as on Windows. Development keeps the `<repo>/cache`, `<repo>/confi
 
 ## Development setup
 
-Prerequisites: Xcode Command Line Tools (`xcode-select --install`), Homebrew, Node 20+, pnpm 9+,
+Prerequisites: Xcode Command Line Tools (`xcode-select --install`), Homebrew, Node 22.22.2+ on the 22.x line, pnpm 9,
 [uv](https://docs.astral.sh/uv/), Rust stable (rustup), Git LFS.
 
 ```bash
@@ -101,7 +128,7 @@ git lfs install
 pnpm install
 
 uv venv .venv --python 3.12
-uv pip install -e "backend/[all,dev]"
+uv pip install --python .venv/bin/python -e "backend[all,dev,packaging]"
 
 # Phonon worker venv (optional; otherwise Phonon 2.5 is marked unavailable and Whisper works)
 bash scripts/macos/setup-phonon-dev.sh      # creates .venv-phonon (torch + Fermion + MLX runtime)
@@ -281,8 +308,8 @@ See [CODE_SIGNING.md](CODE_SIGNING.md) for the existing Windows flow and key han
 | "Failed to connect to http://127.0.0.1:8741/..." or "No speech models found" in the app | Either the backend is still starting (wait 2–3 s) or CORS is rejecting the WebView origin. macOS Tauri 2 serves the UI from `tauri://localhost`; it must be in `Settings.allowed_origins` (see `docs/DISTRIBUTION.md` §4). If you see this after pulling backend changes, rebuild the sidecar/app |
 | Recording produces silence | Grant **Microphone** permission; check the device in **Settings → Audio** |
 | "Ground Control is damaged" or Gatekeeper blocks a local build | Ad-hoc builds: right-click → Open, or `xattr -dr com.apple.quarantine Ground Control.app` |
-| `Phonon 2.5 English` falls back to Whisper Small | `.venv-phonon` missing (run `setup-phonon-dev.sh`) or the default model is not downloaded in **Speech Models** |
-| Voice Agent is silent | `kokoro-82m` not downloaded (download it in **Speech Models → Voice**); check the Voice worker log in `~/Library/Logs/Ground Control/` |
+| `Phonon 2.5 English` falls back to Whisper Small | Check that the default speech model is downloaded in **Models**. For development builds, check `.venv-phonon` and run `bash scripts/macos/setup-phonon-dev.sh` if missing. |
+| Voice Agent is silent | Check that an AI provider is ready and Kokoro is downloaded in **Models**. Check the output device and the Voice worker log in `~/Library/Logs/Ground Control/`. |
 | `scripts/macos/check-toolchain.sh` fails | Install the missing tool it prints (Xcode CLT, rustup, `brew install uv`, `npm install -g pnpm`) |
 | Backend does not start in dev | Run `.venv/bin/python -m groundcontrol` manually and read the traceback; ensure `.venv` was created with `uv venv .venv --python 3.12` |
 | LaunchAgent not created by "Start on login" | Check `~/Library/LaunchAgents/com.groundcontrol.app.plist`; in development the LaunchAgent is skipped (start-on-login only applies to installed `.app` bundles) |
