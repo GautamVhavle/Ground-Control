@@ -66,8 +66,8 @@ test.describe("History page", () => {
     await selectTranscript(page);
 
     await expect(page.getByText("Raw transcription")).toBeVisible();
-    await expect(page.getByText("whisper-base")).toBeVisible();
-    await expect(page.getByText("320ms latency")).toBeVisible();
+    await expect(page.getByLabel("Model: whisper-base").last()).toBeVisible();
+    await expect(page.getByText("320 ms total")).toBeVisible();
     await expect(page.getByText("4s", { exact: true })).toBeVisible();
   });
 

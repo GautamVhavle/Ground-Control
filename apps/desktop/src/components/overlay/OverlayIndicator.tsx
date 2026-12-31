@@ -430,7 +430,7 @@ function stateTooltip(state: OverlayState, connected: boolean): string {
     case "recording":
       return "Ground Control - Listening…";
     case "processing":
-      return "Ground Control - Processing…";
+      return "Ground Control - Processing. Your transcript stays safe.";
     case "thinking":
       return "Voice Agent - Thinking… (click to stop)";
     case "speaking":

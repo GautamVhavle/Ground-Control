@@ -430,7 +430,7 @@ describe("OverlayIndicator - Voice Agent states", () => {
       socket.emit("pipeline_stage", { stage: "polishing" });
       vi.advanceTimersByTime(10_000);
     });
-    expect(tooltip()).toBe("Ground Control - Processing…");
+    expect(tooltip()).toBe("Ground Control - Processing. Your transcript stays safe.");
     act(() => {
       vi.advanceTimersByTime(5_000);
     });

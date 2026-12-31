@@ -1,8 +1,5 @@
 /**
- * E2E: transcription pipeline pages.
- *
- * Covers the Speech Models list (engine selection) and the optional LLM
- * post-processing page (enable toggle, status, test panel).
+ * E2E: speech model selection and AI provider configuration.
  */
 
 import { test, expect } from "@playwright/test";
@@ -20,51 +17,44 @@ const MOCK_LLM_STATUS_READY = {
 };
 
 test.describe("Speech models", () => {
-  test("shows an empty message when no Whisper models are registered", async ({ page }) => {
+  test("shows an empty message when no models are registered", async ({ page }) => {
     await mockBackend(page);
     await page.goto("/");
+    await navigateTo(page, "Models");
 
-    await navigateTo(page, "Speech Models");
-
-    await expect(page.getByText("No Whisper models found")).toBeVisible();
+    await expect(page.getByText("No speech models found")).toBeVisible();
   });
 
   test("lists an installed model with a Load action", async ({ page }) => {
     await mockBackend(page, { "/api/models": [MOCK_WHISPER_BASE_MODEL] });
     await page.goto("/");
-
-    await navigateTo(page, "Speech Models");
+    await navigateTo(page, "Models");
 
     await expect(page.getByRole("button", { name: "Load Whisper Base" })).toBeVisible();
   });
 });
 
-test.describe("LLM post-processing", () => {
-  test("shows the LLM page with correction disabled by default", async ({ page }) => {
+test.describe("AI provider", () => {
+  test("shows the provider disabled by default", async ({ page }) => {
     await mockBackend(page);
     await page.goto("/");
+    await navigateTo(page, "AI Providers");
 
-    await navigateTo(page, "LLMs");
-
-    await expect(
-      page.getByRole("heading", { name: "LLM Post-Processing", level: 1 }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "AI Provider", level: 1 })).toBeVisible();
     await expect(page.getByRole("switch", { name: "Enable LLM correction" })).not.toBeChecked();
-    await expect(page.getByText("Not connected")).toBeVisible();
-    await expect(page.getByText("Active mode:")).toContainText("Default");
+    await expect(page.getByText("Not connected", { exact: true })).toBeVisible();
   });
 
   test("shows Connected when the provider is available", async ({ page }) => {
     await mockBackend(page, { "/api/llm/status": MOCK_LLM_STATUS_READY });
     await page.goto("/");
-
-    await navigateTo(page, "LLMs");
+    await navigateTo(page, "AI Providers");
 
     await expect(page.getByText("Connected", { exact: true })).toBeVisible();
     await expect(page.getByRole("switch", { name: "Enable LLM correction" })).toBeChecked();
   });
 
-  test("toggling correction posts the new state to the backend", async ({ page }) => {
+  test("toggling the provider posts to the backend", async ({ page }) => {
     await mockBackend(page);
     await page.route("**/api/llm/toggle", (route) =>
       route.fulfill({
@@ -74,7 +64,7 @@ test.describe("LLM post-processing", () => {
       }),
     );
     await page.goto("/");
-    await navigateTo(page, "LLMs");
+    await navigateTo(page, "AI Providers");
     const toggled = page.waitForRequest(
       (req) => req.url().endsWith("/api/llm/toggle") && req.method() === "POST",
     );
@@ -85,18 +75,18 @@ test.describe("LLM post-processing", () => {
     expect(request.postDataJSON()).toEqual({ enabled: true });
   });
 
-  test("the test panel is locked while correction is disabled", async ({ page }) => {
+  test("the test panel is locked while the provider is disabled", async ({ page }) => {
     await mockBackend(page);
     await page.goto("/");
+    await navigateTo(page, "AI Providers");
+    await page.getByText("Test active mode").click();
 
-    await navigateTo(page, "LLMs");
-
-    await expect(page.getByText("Enable LLM correction above to run tests.")).toBeVisible();
+    await expect(page.getByText("Enable the provider above to run a test.")).toBeVisible();
     await page.getByRole("textbox", { name: "Raw transcription input" }).fill("hello world");
     await expect(page.getByRole("button", { name: "Run correction" })).toBeDisabled();
   });
 
-  test("running a correction shows the LLM output", async ({ page }) => {
+  test("running a correction shows the provider output", async ({ page }) => {
     await mockBackend(page, { "/api/llm/status": MOCK_LLM_STATUS_READY });
     await page.route("**/api/llm/generate", (route) =>
       route.fulfill({
@@ -106,7 +96,8 @@ test.describe("LLM post-processing", () => {
       }),
     );
     await page.goto("/");
-    await navigateTo(page, "LLMs");
+    await navigateTo(page, "AI Providers");
+    await page.getByText("Test active mode").click();
     const generated = page.waitForRequest(
       (req) => req.url().endsWith("/api/llm/generate") && req.method() === "POST",
     );
@@ -131,7 +122,7 @@ test.describe("LLM post-processing", () => {
       }),
     );
     await page.goto("/");
-    await navigateTo(page, "LLMs");
+    await navigateTo(page, "AI Providers");
     const initialised = page.waitForRequest(
       (req) => req.url().endsWith("/api/llm/initialize") && req.method() === "POST",
     );
