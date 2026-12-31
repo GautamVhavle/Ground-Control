@@ -126,6 +126,31 @@ pnpm test:ui
 pnpm --filter @ground-control/desktop test:coverage
 ```
 
+### Browser E2E
+
+The Playwright suite uses the Vite dev server with a mocked backend, WebSocket and Tauri IPC. It runs on every pull request as the `Frontend browser E2E` job.
+
+```bash
+pnpm --filter @ground-control/desktop exec playwright install chromium
+pnpm --filter @ground-control/desktop test:e2e -- --project=chromium
+```
+
+On a fresh Linux host, install browser libraries with `playwright install --with-deps chromium`.
+
+### Dependency security
+
+The CI security job runs full pnpm audit, landing production npm audit, Python `pip-audit` and the Cargo OSV audit. Run the same checks locally with:
+
+```bash
+pnpm audit --audit-level=high
+(cd landing-page && npm audit --omit=dev --audit-level=high)
+.venv/bin/python scripts/security/osv-audit.py --ecosystem crates.io \
+  --lockfile apps/desktop/src-tauri/Cargo.lock \
+  --allow RUSTSEC-2026-0370,RUSTSEC-2026-0371,RUSTSEC-2026-0372
+```
+
+`CVE-2026-137940` is explicitly ignored in the Python audit because it affects Pillow `ImageMath`, which Ground Control does not use, and no fixed Pillow release is available. Remove that ignore when a patched release ships.
+
 ## Test Conventions
 
 - Every bug fix must include a regression test

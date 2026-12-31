@@ -56,6 +56,33 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  security:
+    name: Dependency security
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 9.15.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --audit-level=high
+      - name: Audit landing-page production dependencies
+        working-directory: landing-page
+        run: |
+          npm ci
+          npm audit --omit=dev --audit-level=high
+      - uses: astral-sh/setup-uv@v7
+      - name: Audit Cargo.lock against OSV
+        run: >-
+          uv run --no-project --python 3.12 python scripts/security/osv-audit.py
+          --ecosystem crates.io --lockfile apps/desktop/src-tauri/Cargo.lock
+          --allow RUSTSEC-2026-0370,RUSTSEC-2026-0371,RUSTSEC-2026-0372
+
   macos:
     name: macOS app and backend
     runs-on: macos-26
@@ -113,7 +140,9 @@ jobs:
           start_track frontend-lint pnpm --filter @ground-control/desktop lint
           start_track frontend-tests pnpm --filter @ground-control/desktop test
           start_track rust-tests cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
-          start_track backend bash -c 'cd backend && ../.venv/bin/python -m ruff check . && ../.venv/bin/python -m ruff format --check . && ../.venv/bin/python -m pyright && ../.venv/bin/python -m pytest tests/unit -q'
+          # CVE-2026-137940 affects Pillow ImageMath only; Ground Control opens images
+          # without ImageMath and no fixed Pillow release exists yet.
+          start_track backend bash -c 'cd backend && ../.venv/bin/python -m ruff check . && ../.venv/bin/python -m ruff format --check . && ../.venv/bin/python -m pyright && ../.venv/bin/python -m pytest tests/unit -q && uvx pip-audit --path ../.venv/lib/python3.12/site-packages --ignore-vuln CVE-2026-137940 --progress-spinner off'
 
           failed=0
           for i in "${!pids[@]}"; do

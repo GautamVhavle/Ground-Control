@@ -16,6 +16,7 @@
     "test": "pnpm -r test",
     "test:ui": "pnpm --filter @ground-control/desktop test",
     "test:backend": "cd backend && python -m pytest",
+    "clean:local": "bash scripts/macos/clean-local-build.sh",
     "tauri": "pnpm --filter @ground-control/desktop tauri",
     "prepare": "husky"
   },
@@ -26,8 +27,7 @@
   "packageManager": "pnpm@9.15.0",
   "devDependencies": {
     "husky": "^9.1.7",
-    "prettier": "3",
-    "vite": "6"
+    "prettier": "3"
   },
   "repository": {
     "type": "git",

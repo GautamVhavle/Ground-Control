@@ -19,8 +19,6 @@
 >
 > **macOS:** Commands below show Windows PowerShell paths (`.venv\Scripts\...`). On macOS use `.venv/bin/python`, `bash scripts/macos/dev.sh` and the other bash scripts; see [MACOS.md](MACOS.md).
 
-
-
 ## Initial Setup
 
 ### 1. Clone and install frontend dependencies
@@ -104,14 +102,14 @@ The first Rust compilation takes 1–2 minutes. Subsequent starts are near-insta
 
 ## Dev Mode vs Production
 
-| Aspect         | Dev Mode                                  | Production                                                         |
-| -------------- | ----------------------------------------- | ------------------------------------------------------------------ |
-| Python runtime | Local `.venv` at repo root                | Embedded via PyInstaller sidecar binary                            |
-| Backend launch | `python -m groundcontrol` (manual)           | Tauri spawns `ground-control-backend.exe` at startup                   |
-| Frontend       | Vite dev server (port 1420)               | Bundled in Tauri webview                                           |
+| Aspect         | Dev Mode                                  | Production                                                                 |
+| -------------- | ----------------------------------------- | -------------------------------------------------------------------------- |
+| Python runtime | Local `.venv` at repo root                | Embedded via PyInstaller sidecar binary                                    |
+| Backend launch | `python -m groundcontrol` (manual)        | Tauri spawns `ground-control-backend.exe` at startup                       |
+| Frontend       | Vite dev server (port 1420)               | Bundled in Tauri webview                                                   |
 | Data directory | `cache/`, `logs/`, `models/` at repo root | `%APPDATA%\Ground Control\` (roaming) and `%LOCALAPPDATA%\Ground Control\` |
-| Database       | `cache/groundcontrol.db`                     | `%APPDATA%\Ground Control\groundcontrol.db`                               |
-| Config file    | SQLite settings table (dev defaults)      | `%APPDATA%\Ground Control\config\`                                     |
+| Database       | `cache/groundcontrol.db`                  | `%APPDATA%\Ground Control\groundcontrol.db`                                |
+| Config file    | SQLite settings table (dev defaults)      | `%APPDATA%\Ground Control\config\`                                         |
 
 The path resolver detects frozen vs dev mode via `getattr(sys, 'frozen', False)` and adjusts all paths accordingly. Never hardcode paths.
 
@@ -178,6 +176,17 @@ Runs the complete pipeline: sidecar → Tauri build → per-user NSIS installer 
 ```powershell
 scripts/build-portable.ps1
 ```
+
+### Local macOS build cleanup
+
+Release and local verification builds stage several gigabytes of regenerable output under the Tauri target directory, PyInstaller build folders and worker staging folders. Preview or remove only those generated paths with:
+
+```bash
+pnpm clean:local -- --dry-run
+pnpm clean:local
+```
+
+The cleanup script never removes `/Applications/Ground Control.app`, downloaded model caches, `.venv`, `node_modules` or tracked landing-page assets.
 
 Creates a `.zip` that can be extracted and run from any directory - no installation required.
 
