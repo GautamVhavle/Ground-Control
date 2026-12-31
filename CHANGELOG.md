@@ -6,6 +6,30 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [1.5.0] - 2026-12-31
+
+### Added
+
+- **Meaning-safe default polishing.** Default now makes the smallest edit set needed for clear dictation mistakes. Cloud models receive a compact task prompt instead of the local model's long examples. Validation protects negation, word order, facts, names, and ordered content while still allowing spelling, inflection, filler, and explicit self-correction edits.
+- **Predictable Cloud Polish.** Cloud correction uses a 4 second per-request deadline, output budget sized to the transcript, and a warmed HTTP connection. Timeout or validation failure keeps the raw transcript and never starts a second LLM request.
+- **Honest pipeline progress.** Dictation reports transcribing, polishing, and delivering stages through WebSocket events. Dashboard and the floating meter show each stage with reassuring timeout-safe copy.
+- **Complete-sentence Voice Agent speech.** TTS now waits for complete sentence boundaries, including commas and clauses inside the sentence, and only falls back to clause or word splitting for text beyond the 420-character safety cap.
+- **Dedicated About navigation.** About is a visible bottom-sidebar destination. The version is a static status label, and About ends with a crafted identity footer describing Apple silicon, privacy, and open source.
+
+### Fixed
+
+- **Full-screen overlay reliability.** All AppKit window mutations now run on the main thread. The floating overlay uses status window level, cannot hide on deactivation, and refreshes its collection behavior during the shell monitor loop. This addresses the recorded `setCollectionBehavior` off-main-thread crash and intermittent missing-Space behavior.
+- **Long transcript and empty-result failure.** A rejected Cloud Polish response no longer falls through to the legacy LLM prompt. Empty model output can no longer replace raw text. The 115 second transcript case now has a bounded cloud wait and always preserves its STT result.
+- **First-use idle paging.** A loaded-only ten-minute keepalive keeps model pages active during long idle periods without cold-loading unconfigured models, while the existing wake hook handles system sleep.
+- **Full-screen and short-sentence TTS pauses.** Voice Agent chunks align with complete sentences so Kokoro no longer resets playback at commas or mid-sentence spaces.
+
+### Changed
+
+- **Refreshed landing page.** Includes a guided product tour, live pipeline workbench, voice workspace, privacy model map, resource pages, in-browser Phonon demo, static route shells, updated sitemap and structured data, and 1.5.0 release metadata.
+- **About design refinement.** Stronger hero materials, clearer information rhythm, and a richer footer while retaining system diagnostics, principles, and license attribution.
+
+---
+
 ## [1.4.0] - 2026-12-31
 
 ### Added
@@ -351,7 +375,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [0.1.0] - 2026-07-04
 
-[Unreleased]: https://github.com/GautamVhavle/Ground-Control/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/GautamVhavle/Ground-Control/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.5.0
 [1.4.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.4.0
 [1.3.3]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.3.3
 [1.3.2]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.3.2
