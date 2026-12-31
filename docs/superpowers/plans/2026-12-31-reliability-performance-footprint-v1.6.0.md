@@ -41,11 +41,13 @@
 ### Task 1: Audio capture stall detection and recovery
 
 **Files:**
+
 - Modify: `backend/groundcontrol/audio/_capture.py`
 - Modify: `backend/groundcontrol/recording/_controller.py`
 - Test: `backend/tests/unit/test_audio_capture.py`
 
 **Interfaces:**
+
 - Produces: `SounddeviceCaptureEngine.recovery_count: int` property returning completed stream recoveries for the current recording.
 - Produces: `SounddeviceCaptureEngine._check_callback_liveness(now: float | None = None) -> bool`, returning `True` when recovery was started.
 - Produces: generation-aware `_audio_callback(..., generation: int | None = None)` that ignores stale callbacks.
@@ -61,6 +63,7 @@
 ### Task 2: Strict Cloud Polish prompts, long-input budgets and rejection diagnostics
 
 **Files:**
+
 - Modify: `backend/groundcontrol/corrections/_prompts.py`
 - Modify: `backend/groundcontrol/corrections/_service.py`
 - Modify: `backend/groundcontrol/config/settings.py`
@@ -69,6 +72,7 @@
 - Test: `backend/tests/unit/test_local_corrections.py`, `backend/tests/unit/test_new_providers.py`
 
 **Interfaces:**
+
 - Produces: `OpenAICompatibleProvider.generate_messages(messages, *, temperature=0.3, max_tokens=1024, timeout=None, reasoning_effort=None) -> str`. `OpenCodeGoProvider` inherits it. Azure uses the same payload shape.
 - Produces: `cloud_timeout_budget(text: str, base_seconds: float, max_seconds: float) -> float`. Short text up to 48 words returns `base_seconds`. Each word above 48 adds 0.04 seconds, capped at `max_seconds`.
 - Produces: `sanitize_output_with_reason(raw, source_text, mode_id) -> tuple[str | None, str | None]` while `sanitize_output` remains a compatibility wrapper.
@@ -88,6 +92,7 @@
 ### Task 3: Idle keepalive and Voice Agent first-audio latency
 
 **Files:**
+
 - Modify: `backend/groundcontrol/runtime_warmup.py`
 - Modify: `backend/groundcontrol/llm/_types.py`
 - Modify: `backend/groundcontrol/llm/_http_providers.py`
@@ -96,6 +101,7 @@
 - Test: `backend/tests/unit/test_runtime_warmup.py`, `backend/tests/unit/test_new_providers.py`, voice agent tests
 
 **Interfaces:**
+
 - Produces: `stream_chat(..., reasoning_effort: str | None = None)` on the chat provider protocol and all implementations.
 - Changes: `IdleWarmupScheduler` default interval from 600 seconds to 180 seconds and remains loaded-only.
 
@@ -111,12 +117,14 @@
 ### Task 4: Unified progress copy, dashboard resilience and browser E2E gate
 
 **Files:**
+
 - Modify: `apps/desktop/src/pages/Dashboard.tsx`, `apps/desktop/src/components/overlay/OverlayIndicator.tsx`
 - Modify: `apps/desktop/e2e/helpers.ts`, `apps/desktop/e2e/settings.spec.ts` and any stale E2E specs
 - Modify: `.github/workflows/ci.yml`
 - Test: desktop Vitest tests and Playwright E2E suite
 
 **Interfaces:**
+
 - Consumes: existing `pipeline_stage` WebSocket payload.
 - Produces: CI job `Frontend browser E2E` running Playwright Chromium against mocked backend.
 
@@ -132,11 +140,13 @@
 ### Task 5: Dependency security and local footprint cleanup
 
 **Files:**
+
 - Modify: `package.json`, `pnpm-lock.yaml`, `.github/dependabot.yml`, `.github/workflows/ci.yml`, `.github/workflows/release.yml`
 - Create: `scripts/security/osv-audit.py`, `scripts/macos/clean-local-build.sh`
 - Modify: `docs/DEVELOPMENT.md`, `docs/TESTING.md`
 
 **Interfaces:**
+
 - Produces: `scripts/security/osv-audit.py --ecosystem crates.io --lockfile apps/desktop/src-tauri/Cargo.lock --allow RUSTSEC-2026-0370,RUSTSEC-2026-0371,RUSTSEC-2026-0372` returning non-zero on new advisories.
 - Produces: `scripts/macos/clean-local-build.sh [--dry-run]` removing only gitignored build output, Playwright artifacts and temp logs, never `/Applications/Ground Control.app` or user model caches.
 
@@ -153,6 +163,7 @@
 ### Task 6: Version 1.6.0, documentation, full verification and release
 
 **Files:**
+
 - Modify: `CHANGELOG.md`, `package.json`, `backend/pyproject.toml`, `backend/uv.lock`, `backend/groundcontrol/__init__.py`, `apps/desktop/package.json`, `apps/desktop/src-tauri/Cargo.toml`, `apps/desktop/src-tauri/Cargo.lock`, `apps/desktop/src-tauri/tauri.conf.json`
 - Modify: landing version metadata, changelog and generated `landing-page/dist/**`
 - Modify: `README.md` only if 1.6 user-facing capabilities need updating

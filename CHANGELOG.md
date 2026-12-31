@@ -6,6 +6,32 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [1.6.0] - 2026-12-31
+
+### Fixed
+
+- **Audio capture stalls.** A callback-liveness watchdog restarts a stalled PortAudio stream within 750 ms, ignores late chunks from the detached stream generation, and retains every captured sample if recovery fails or recording stops during recovery.
+- **Cloud Polish over-editing.** Cloud corrections now use strict system-role copy-editing instructions. The real 44 word dictation that was rejected in 1.5.0 is now accepted without word loss.
+- **Long dictation deadlines.** Short cloud requests keep the 4 second base deadline. Longer transcripts gain 0.04 seconds per word above 48 words up to 60 seconds, and output budgets scale up to 8192 tokens.
+- **Actionable rejection diagnostics.** Cloud rejection logs include reason, elapsed time, deadline and word counts without logging transcript text.
+- **Voice Agent first audio.** Spoken replies request no hidden reasoning from OpenAI-compatible providers, reducing reasoning overhead before the first spoken token.
+- **Idle first-use latency.** The loaded-only keepalive now runs every three minutes instead of every ten minutes, without cold-loading unconfigured models.
+- **Dashboard resilience.** Partial settings payloads no longer crash the Dashboard, and long-dictation polishing copy no longer promises a short deadline.
+
+### Testing
+
+- Restored the complete Playwright suite against the current unified settings, Models, AI Provider and navigation UI. All 57 browser tests now run in a dedicated CI job.
+- Added deterministic tests for stalled callbacks, stale stream generations, stop-during-recovery, dynamic timeout budgets, strict cloud messages, rejection reasons, voice reasoning hints and idle scheduling.
+
+### Security and footprint
+
+- Removed the unused root Vite 6 dependency that carried a critical development-server advisory. Full pnpm and landing production audits are clean.
+- Added weekly Dependabot groups for the repository root and every package ecosystem.
+- Added Python pip-audit, Cargo OSV auditing and explicit allowlists for the Pillow ImageMath advisory and three non-macOS unmaintained Rust crates.
+- Added a 450 MB DMG release gate and `pnpm clean:local`, which safely removes regenerated build output without touching the installed app, model caches or source dependencies.
+
+---
+
 ## [1.5.0] - 2026-12-31
 
 ### Added
@@ -269,7 +295,7 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - speed, volume, answer length;
   - memory length and idle reset;
   - context toggles, output device and captions
-- Dashboard playback widget (top right) with a level-reactive orb, live captions, Stop, Replay, Copy answer and New conversation. The overlay gains *thinking* and *speaking* states (click to stop)
+- Dashboard playback widget (top right) with a level-reactive orb, live captions, Stop, Replay, Copy answer and New conversation. The overlay gains _thinking_ and _speaking_ states (click to stop)
 - **Screenshots, images and documents as context for Ask AI and the Voice Agent:** copy text, take a screenshot (Win+Shift+S) or copy files in Explorer (images, text/code, PDF, DOCX) before asking. Images go to vision-capable models (Azure OpenAI, OpenAI-compatible, LM Studio, Ollama). If a model refuses images, the question is retried without them
 - Streaming chat API for every LLM provider (`stream_chat`, SSE/NDJSON), with automatic `max_completion_tokens`/temperature adaptation for newer OpenAI/Azure models
 - The Voice Agent opens the LLM connection while you are still speaking and keeps it alive for two minutes. Against Azure OpenAI this cut the time to the first token from about 2.8 s to about 1.0 s. A short length reminder next to the question keeps spoken answers short even when a screenshot is attached
@@ -375,7 +401,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [0.1.0] - 2026-07-04
 
-[Unreleased]: https://github.com/GautamVhavle/Ground-Control/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/GautamVhavle/Ground-Control/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.6.0
 [1.5.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.5.0
 [1.4.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.4.0
 [1.3.3]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.3.3

@@ -4,7 +4,7 @@
  */
 
 /** Release a visitor downloads today. Bump together with the desktop app. */
-export const APP_VERSION = "1.5.0";
+export const APP_VERSION = "1.6.0";
 
 /** Canonical external links used across the site. */
 export const LINKS = {
@@ -14,14 +14,10 @@ export const LINKS = {
   readme: "https://github.com/GautamVhavle/Ground-Control#readme",
   changelog: "https://github.com/GautamVhavle/Ground-Control/blob/main/CHANGELOG.md",
   license: "https://github.com/GautamVhavle/Ground-Control/blob/main/LICENSE",
-  contributing:
-    "https://github.com/GautamVhavle/Ground-Control/blob/main/docs/CONTRIBUTING.md",
-  conduct:
-    "https://github.com/GautamVhavle/Ground-Control/blob/main/CODE_OF_CONDUCT.md",
-  security:
-    "https://github.com/GautamVhavle/Ground-Control/blob/main/SECURITY.md",
-  architecture:
-    "https://github.com/GautamVhavle/Ground-Control/blob/main/docs/ARCHITECTURE.md",
+  contributing: "https://github.com/GautamVhavle/Ground-Control/blob/main/docs/CONTRIBUTING.md",
+  conduct: "https://github.com/GautamVhavle/Ground-Control/blob/main/CODE_OF_CONDUCT.md",
+  security: "https://github.com/GautamVhavle/Ground-Control/blob/main/SECURITY.md",
+  architecture: "https://github.com/GautamVhavle/Ground-Control/blob/main/docs/ARCHITECTURE.md",
 } as const;
 
 /** Site-relative URL that keeps links correct under both localhost and GitHub Pages. */
@@ -60,7 +56,13 @@ export const WHISPER_MODELS: WhisperModel[] = [
   { name: "Phonon 2.5", size: "177 MB", speed: "Fastest", quality: "Best English", speedStars: 5 },
   { name: "Whisper Tiny", size: "78 MB", speed: "Blazing", quality: "Good", speedStars: 5 },
   { name: "Whisper Base", size: "148 MB", speed: "Very fast", quality: "Better", speedStars: 4 },
-  { name: "Whisper Small", size: "486 MB", speed: "Fast", quality: "Great multilingual", speedStars: 3 },
+  {
+    name: "Whisper Small",
+    size: "486 MB",
+    speed: "Fast",
+    quality: "Great multilingual",
+    speedStars: 3,
+  },
 ];
 
 export interface LLMProvider {
@@ -70,7 +72,11 @@ export interface LLMProvider {
 }
 
 export const LLM_PROVIDERS: LLMProvider[] = [
-  { name: "OpenCode Go", type: "Subscription", desc: "Pick from the live OpenCode Go model catalog" },
+  {
+    name: "OpenCode Go",
+    type: "Subscription",
+    desc: "Pick from the live OpenCode Go model catalog",
+  },
   { name: "OpenAI", type: "Remote API", desc: "Connect GPT models with an official API key" },
   { name: "Anthropic", type: "Remote API", desc: "Connect Claude through the Messages API" },
   { name: "Ollama", type: "Local Server", desc: "Run Ollama on your Mac and pick any model" },

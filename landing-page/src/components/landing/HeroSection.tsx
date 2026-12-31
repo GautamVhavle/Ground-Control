@@ -130,11 +130,7 @@ function AppSidebar({ act }: { act: Act }) {
         <AppTrafficLights />
       </div>
       <div className="flex items-center gap-2.5 px-4 pb-5">
-        <img
-          src={assetUrl("logo.png")}
-          alt=""
-          className="h-6 w-6 rounded-[7px] object-contain"
-        />
+        <img src={assetUrl("logo.png")} alt="" className="h-6 w-6 rounded-[7px] object-contain" />
         <span className="text-[12px] font-semibold tracking-[-0.015em] text-[#f5f5f7]">
           Ground Control
         </span>
@@ -180,7 +176,8 @@ interface SceneProps {
 
 function SpeakScene({ beat }: SceneProps) {
   const voice = voiceStateFor(beat);
-  const title = beat === "listen" ? "Listening" : beat === "type" ? "Transcript ready" : "Ready to dictate";
+  const title =
+    beat === "listen" ? "Listening" : beat === "type" ? "Transcript ready" : "Ready to dictate";
 
   return (
     <div className="grid gap-3 p-3 sm:p-5">
@@ -268,7 +265,9 @@ function SpeakScene({ beat }: SceneProps) {
                 className={`h-1.5 w-1.5 rounded-full ${index === 1 && beat === "type" ? "bg-[#30d158]" : "bg-[#409cff]"}`}
               />
             </div>
-            <p className="mt-2 truncate text-[11px] font-medium text-zinc-200 sm:text-xs">{value}</p>
+            <p className="mt-2 truncate text-[11px] font-medium text-zinc-200 sm:text-xs">
+              {value}
+            </p>
             <p className="mt-0.5 hidden text-[9px] text-zinc-500 sm:block">{status}</p>
           </div>
         ))}
@@ -290,10 +289,16 @@ function RewriteScene({ beat }: SceneProps) {
           </div>
           <div className="min-w-0 flex-1">
             <h3 className="text-[16px] font-semibold tracking-[-0.02em] text-white">
-              {polished ? "Professional reply ready" : beat === "polish" ? "Polishing your meaning" : "Choose a transformation"}
+              {polished
+                ? "Professional reply ready"
+                : beat === "polish"
+                  ? "Polishing your meaning"
+                  : "Choose a transformation"}
             </h3>
             <p className="mt-0.5 text-[11px] text-zinc-500">
-              {beat === "polish" ? "Model-backed cleanup · local inference" : "Your selected tone runs locally on this Mac"}
+              {beat === "polish"
+                ? "Model-backed cleanup · local inference"
+                : "Your selected tone runs locally on this Mac"}
             </p>
           </div>
           <span className="rounded-full border border-[#0a84ff]/25 bg-[#0a84ff]/[0.09] px-3 py-1.5 text-[10px] font-medium text-[#64b5ff]">
@@ -368,7 +373,9 @@ function AskScene({ beat }: SceneProps) {
                 {answerActive ? (
                   <TypingBox text={ANSWER} active speed={31} caret={false} />
                 ) : beat === "think" ? (
-                  <span className="text-zinc-500">Reading the screenshot · finding the failure…</span>
+                  <span className="text-zinc-500">
+                    Reading the screenshot · finding the failure…
+                  </span>
                 ) : (
                   <span className="text-zinc-500">Listening for your question…</span>
                 )}
@@ -387,7 +394,9 @@ function AskScene({ beat }: SceneProps) {
 
       <aside className="hidden space-y-2.5 lg:block">
         <div className="rounded-[17px] border border-white/[0.07] bg-white/[0.032] p-3.5">
-          <span className="font-mono text-[8px] uppercase tracking-[0.15em] text-zinc-500">Voice</span>
+          <span className="font-mono text-[8px] uppercase tracking-[0.15em] text-zinc-500">
+            Voice
+          </span>
           <div className="mt-3 flex items-center gap-2.5">
             <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-[#ffbf69] to-[#ff6b6b] text-[11px] font-semibold text-white">
               H
@@ -400,15 +409,21 @@ function AskScene({ beat }: SceneProps) {
         </div>
         <div className="rounded-[17px] border border-white/[0.07] bg-white/[0.032] p-3.5">
           <div className="flex items-center justify-between">
-            <span className="font-mono text-[8px] uppercase tracking-[0.15em] text-zinc-500">Memory</span>
+            <span className="font-mono text-[8px] uppercase tracking-[0.15em] text-zinc-500">
+              Memory
+            </span>
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
           </div>
           <p className="mt-2.5 text-[11px] font-medium text-zinc-200">Thread remembered</p>
-          <p className="mt-1 text-[9px] leading-4 text-zinc-500">Last 5 turns · clears after 30 minutes</p>
+          <p className="mt-1 text-[9px] leading-4 text-zinc-500">
+            Last 5 turns · clears after 30 minutes
+          </p>
         </div>
         <div className="rounded-[17px] border border-[#0a84ff]/20 bg-[#0a84ff]/[0.07] p-3.5">
           <p className="text-[11px] font-medium text-[#8ac6ff]">Speech stays local</p>
-          <p className="mt-1 text-[9px] leading-4 text-zinc-500">Kokoro voices are generated on this Mac.</p>
+          <p className="mt-1 text-[9px] leading-4 text-zinc-500">
+            Kokoro voices are generated on this Mac.
+          </p>
         </div>
       </aside>
     </div>
@@ -418,7 +433,11 @@ function AskScene({ beat }: SceneProps) {
 function DesktopWindow({ current }: { current: HeroBeat }) {
   const voice = voiceStateFor(current.beat);
   const title =
-    current.act === "speak" ? "Dashboard" : current.act === "rewrite" ? "Transformations" : "Voice Agent";
+    current.act === "speak"
+      ? "Dashboard"
+      : current.act === "rewrite"
+        ? "Transformations"
+        : "Voice Agent";
   const description =
     current.act === "speak"
       ? "Ground Control dashboard with the five-bar voice meter and a live dictation transcript."
@@ -466,7 +485,7 @@ function DesktopWindow({ current }: { current: HeroBeat }) {
                     Local engine ready
                   </span>
                   <span className="rounded-full border border-white/[0.07] bg-white/[0.03] px-2.5 py-1.5 font-mono text-[8px] text-zinc-500">
-                    v1.5
+                    v1.6
                   </span>
                 </div>
               </div>
@@ -590,9 +609,9 @@ export function HeroSection() {
                 className="hero-ring pointer-events-none absolute inset-0 rounded-full"
               />
               <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.1em] text-white">
-                New in 1.5
+                New in 1.6
               </span>
-              Overlay fixes, sentence speech, faster Cloud Polish
+              Capture recovery, longer Cloud Polish, lower latency
               <ArrowRight
                 className="h-3.5 w-3.5 text-accent transition-transform group-hover:translate-x-0.5"
                 aria-hidden="true"
@@ -631,8 +650,8 @@ export function HeroSection() {
             transition={heroTransition}
             className="mt-8 max-w-2xl text-balance text-[17px] leading-7 text-zinc-600 sm:text-xl sm:leading-8"
           >
-            Clean, corrected words land in any Mac app. Ask a question and Ground Control answers out
-            loud. Your microphone, your models, your words.
+            Clean, corrected words land in any Mac app. Ask a question and Ground Control answers
+            out loud. Your microphone, your models, your words.
           </motion.p>
 
           <motion.div
@@ -669,7 +688,8 @@ export function HeroSection() {
             transition={heroTransition}
             className="mt-5 text-xs text-zinc-500"
           >
-            macOS 12+ on Apple silicon &nbsp;·&nbsp; Free &amp; MIT licensed &nbsp;·&nbsp; No account
+            macOS 12+ on Apple silicon &nbsp;·&nbsp; Free &amp; MIT licensed &nbsp;·&nbsp; No
+            account
           </motion.p>
         </motion.div>
 
