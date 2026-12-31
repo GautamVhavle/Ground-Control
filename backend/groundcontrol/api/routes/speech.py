@@ -240,10 +240,15 @@ async def load_model(request: LoadModelRequest, http_request: Request) -> Speech
     if _is_busy(http_request):
         raise HTTPException(status_code=409, detail=_BUSY_DETAIL)
 
-    model_id = normalize_speech_model_id(request.model_id)
-
     # Validate before loading: the coordinator unloads the current model first.
-    info = get_model_registry().get_model(model_id)
+    # Imported models may use any safe registry id, so check the exact id before
+    # applying the legacy bare-Whisper-size normalisation.
+    registry = get_model_registry()
+    model_id = request.model_id
+    info = registry.get_model(model_id)
+    if info is None:
+        model_id = normalize_speech_model_id(request.model_id)
+        info = registry.get_model(model_id)
     if info is None:
         raise HTTPException(status_code=404, detail=f"Model {model_id!r} not found")
     if not info.is_installed:

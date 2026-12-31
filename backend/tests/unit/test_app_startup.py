@@ -265,6 +265,25 @@ def test_resolve_startup_model_id(active_model_id: str | None, expected: str) ->
     assert resolve_startup_model_id(active_model_id) == expected
 
 
+def test_resolve_startup_model_id_preserves_registered_custom_id() -> None:
+    registry = MagicMock()
+    registry.get_model.side_effect = lambda model_id: (
+        ModelInfo(
+            id="my-phonon-one",
+            name="My Phonon One",
+            model_type=ModelType.PHONON,
+            path="/tmp/my-phonon-one",
+            is_installed=True,
+            engine="phonon",
+            tags=["imported", "phonon"],
+        )
+        if model_id == "my-phonon-one"
+        else None
+    )
+    with patch("groundcontrol.api.app.get_model_registry", return_value=registry):
+        assert resolve_startup_model_id("my-phonon-one") == "my-phonon-one"
+
+
 @pytest.mark.unit
 @pytest.mark.parametrize(
     ("running_app", "expected"),

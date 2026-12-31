@@ -509,6 +509,58 @@ def test_fermion_loader_sets_threads_and_loads(monkeypatch: pytest.MonkeyPatch) 
     assert seen == [str(Path("some/dir"))]
 
 
+def test_fermion_loader_installs_tdt_shape_compatibility(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    module = ModuleType("fermion")
+    model = FakeModel()
+    setattr(module, "load_speech", lambda path: model)  # noqa: B010
+    seen: list[object] = []
+    from groundcontrol_phonon_worker import mlx_runtime
+
+    monkeypatch.setattr(
+        mlx_runtime,
+        "install_fast_tdt_compat",
+        lambda speech: seen.append(speech) or True,
+    )
+
+    assert worker_main.make_fermion_loader(module)(Path("some/dir"), 0) is model
+    assert seen == [model]
+
+
+def test_fermion_loader_aliases_custom_named_phonon_one_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from groundcontrol.models import _phonon_profiles
+
+    source = tmp_path / "renamed-by-user"
+    source.mkdir()
+    for name, size in (
+        ("config.json", 5_753),
+        ("model.safetensors.index.json", 100),
+        ("packed_manifest.json", 48_883),
+        ("model-00001.safetensors", 326_620_439),
+    ):
+        with (source / name).open("wb") as handle:
+            handle.truncate(size)
+    monkeypatch.setattr(_phonon_profiles.tempfile, "gettempdir", lambda: str(tmp_path / "tmp"))
+
+    seen: list[str] = []
+    module = ModuleType("fermion")
+    model = FakeModel()
+
+    def load_speech(path: str) -> FakeModel:
+        seen.append(path)
+        return model
+
+    setattr(module, "load_speech", load_speech)  # noqa: B010
+    loader = worker_main.make_fermion_loader(module)
+
+    assert loader(source, 0) is model
+    assert Path(seen[0]).name == "model_v18_mlx_hybrid4_quint5"
+    assert Path(seen[0]).resolve() == source.resolve()
+
+
 def test_fermion_loader_keeps_env_threads_when_zero(monkeypatch: pytest.MonkeyPatch) -> None:
     module = ModuleType("fermion")
     setattr(module, "load_speech", lambda path: FakeModel())  # noqa: B010

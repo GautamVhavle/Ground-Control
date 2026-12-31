@@ -485,7 +485,7 @@ function DesktopWindow({ current }: { current: HeroBeat }) {
                     Local engine ready
                   </span>
                   <span className="rounded-full border border-white/[0.07] bg-white/[0.03] px-2.5 py-1.5 font-mono text-[8px] text-zinc-500">
-                    v1.6
+                    v1.7
                   </span>
                 </div>
               </div>
@@ -609,9 +609,9 @@ export function HeroSection() {
                 className="hero-ring pointer-events-none absolute inset-0 rounded-full"
               />
               <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.1em] text-white">
-                New in 1.6
+                New in 1.7
               </span>
-              Capture recovery, longer Cloud Polish, lower latency
+              More local models, original logos, compatible imports
               <ArrowRight
                 className="h-3.5 w-3.5 text-accent transition-transform group-hover:translate-x-0.5"
                 aria-hidden="true"

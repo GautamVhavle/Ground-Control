@@ -6,6 +6,31 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [1.7.0] - 2026-12-31
+
+### Added
+
+- **Fourteen verified local transcription models.** Models now offers seven Phonon choices (2.5 English, 2.5 Multilingual, Phonon-2, Nano, Phonon-1 Micro, Phonon-1, and Phonon-1 Big) and seven Whisper choices (Tiny, Base, Small, Medium, Distil Large v3, Large v3 Turbo, and Large v3). Every entry is pinned to an official repository revision, file size, and SHA-256 digest, and downloads only when selected.
+- **Original provider marks.** Phonon entries show the original Fermion Research mark and Whisper entries show the OpenAI Whisper mark, with a recorded source notice. Runtime-only providers keep the existing icon fallback.
+- **Complete custom imports.** Import validation recognizes Phonon 2, 2.5 English, 2.5 Multilingual, Nano, and all three Phonon-1 layouts plus CTranslate2 Whisper directories. Files remain linked in place, explicit ID collisions fail clearly, and automatic collisions receive a safe `-custom` suffix.
+- **Custom IDs load and restore reliably.** Speech loading and startup restoration now keep imported registry IDs intact instead of rewriting them into Whisper IDs.
+
+### Fixed
+
+- **Phonon 2.5 custom import profile selection.** Arbitrarily named five-value directories now map to the exact Fermion profile, preserving Phonon 2.5 Multilingual lead padding and final-sigma handling.
+- **Fast TDT decoding on current MLX.** The compiled TDT loop normalizes one-element integer outputs before its single host sync, fixing the first-call shape mismatch while keeping the optimized decoder path.
+- **Model guidance and honesty.** Large models show RAM, disk, language, and runtime compatibility before download, and raw-file models such as Phonon Nano install directly from their two pinned files.
+- **Accurate worker versioning.** The isolated Phonon worker now reports the source package version after editable metadata is refreshed during setup and build.
+
+### Verified
+
+- Real official Phonon 2.5 Multilingual archive loaded from an arbitrary folder name and transcribed the 5-second fixture in about 0.15 seconds warm through the unfrozen worker and 99 ms warm through the frozen 1.7.0 worker, with the correct multilingual profile and 0.25-second leading pad.
+- Real official Phonon Nano files loaded and transcribed the same fixture locally.
+- Installed macOS 1.7.0 app verified with 14 speech models, original Phonon and Whisper marks, and a full custom import, load, default restore, and removal cycle while preserving the original files.
+- Backend suite: 2,334 passed, 1 Windows-only test skipped. Desktop suite: 815 passed. Playwright browser suite: 60 passed. Landing suite: 15 passed. Rust suite: 55 passed.
+
+---
+
 ## [1.6.0] - 2026-12-31
 
 ### Fixed
@@ -401,7 +426,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [0.1.0] - 2026-07-04
 
-[Unreleased]: https://github.com/GautamVhavle/Ground-Control/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/GautamVhavle/Ground-Control/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.7.0
 [1.6.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.6.0
 [1.5.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.5.0
 [1.4.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.4.0

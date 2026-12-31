@@ -345,6 +345,36 @@ class TestLoadModel:
 
         engine.load.assert_called_once_with(model_id="whisper-tiny", device="auto")
 
+    def test_load_imported_custom_model_id_without_rewriting(self) -> None:
+        registry = _registry_with(_installed("my-phonon-one"))
+        engine = _make_engine(is_loaded=False)
+
+        def _after_load(**_kwargs: object) -> None:
+            engine.is_loaded.return_value = True
+            engine.metadata.return_value = ModelMetadata(
+                model_size="my-phonon-one",
+                device="cpu",
+                compute_type="int6-packed",
+                supported_languages=["en"],
+                model_id="my-phonon-one",
+                engine="phonon",
+                display_name="My Phonon One",
+            )
+
+        engine.load.side_effect = _after_load
+        client = _make_client()
+
+        with (
+            patch("groundcontrol.api.routes.speech.get_model_registry", return_value=registry),
+            patch("groundcontrol.api.routes.speech.get_speech_engine", return_value=engine),
+            patch("groundcontrol.api.routes.speech._persist_active_model") as mock_persist,
+        ):
+            response = client.post("/api/speech/load", json={"model_id": "my-phonon-one"})
+
+        assert response.status_code == 200
+        engine.load.assert_called_once_with(model_id="my-phonon-one", device="auto")
+        mock_persist.assert_called_once_with("my-phonon-one")
+
     def test_legacy_model_size_maps_to_whisper_id_and_persists_full_id(self) -> None:
         engine = _make_engine(is_loaded=False)
 

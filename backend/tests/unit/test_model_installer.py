@@ -207,6 +207,21 @@ class TestInstallFiles:
         assert job.state == DownloadState.FAILED
         registry.refresh.assert_not_called()
 
+    def test_phonon_nano_enqueues_each_pinned_raw_file(self, tmp_path: Path) -> None:
+        model_dir = tmp_path / "models"
+        downloads = FakeDownloadManager()
+        installer = DefaultModelInstaller(_make_registry(model_dir), downloads)
+
+        jobs = installer.install("phonon-nano")
+
+        entry = get_catalog_entry("phonon-nano")
+        assert entry is not None
+        assert len(jobs) == 2
+        for job, file in zip(jobs, entry.files, strict=True):
+            assert job.url == file.url
+            assert job.checksum_sha256 == file.sha256
+            assert Path(job.destination) == model_dir / "phonon-nano" / file.name
+
 
 class TestInstallArchive:
     def test_default_archive_dir_sits_beside_models_root(self, tmp_path: Path) -> None:
@@ -271,6 +286,23 @@ class TestInstallArchive:
         )
         jobs = installer.install(PHONON_MODEL_ID)
         assert Path(jobs[0].destination).parent == archive_dir
+
+    def test_phonon_one_micro_uses_pinned_archive_and_profile_directory(
+        self, tmp_path: Path
+    ) -> None:
+        downloads = FakeDownloadManager()
+        model_dir = tmp_path / "models"
+        installer = DefaultModelInstaller(_make_registry(model_dir), downloads)
+
+        jobs = installer.install("phonon-1-micro")
+
+        entry = get_catalog_entry("phonon-1-micro")
+        assert entry is not None and entry.archive is not None
+        assert len(jobs) == 1
+        assert jobs[0].url == entry.archive.url
+        assert jobs[0].checksum_sha256 == entry.archive.sha256
+        assert entry.dir_name == "model_v18_mlx_hybrid4_quint5"
+        assert (model_dir / entry.dir_name).parent.is_dir()
 
     def test_unpack_failure_marks_job_failed(self, tmp_path: Path) -> None:
         downloads = FakeDownloadManager()

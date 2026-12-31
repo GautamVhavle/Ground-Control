@@ -14,6 +14,20 @@ interface Release {
 
 const RELEASES: readonly Release[] = [
   {
+    version: "1.7.0",
+    date: "December 31, 2026",
+    title: "The full local model shelf",
+    summary:
+      "Fourteen verified Phonon and Whisper transcription models, original provider marks, and custom imports that work across every supported layout.",
+    changes: [
+      "Models now spans seven Phonon and seven Whisper choices, including Phonon 2.5 Multilingual, Phonon Nano, Phonon-1 builds, Whisper Medium, Distil Large v3, Large v3 Turbo, and Large v3.",
+      "Every download is pinned to an official repository revision with verified SHA-256 digests and clear RAM and disk guidance before download.",
+      "Original Fermion Research and OpenAI Whisper marks now identify the providers across the Models catalog.",
+      "Custom Phonon and Whisper imports link in place, resolve safe ID collisions, and load arbitrary directory names with the exact runtime profile.",
+    ],
+    tags: ["Models", "Phonon", "Whisper", "macOS"],
+  },
+  {
     version: "1.6.0",
     date: "December 31, 2026",
     title: "Steadier capture, longer polish, lower latency",

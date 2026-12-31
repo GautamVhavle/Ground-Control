@@ -1,0 +1,12 @@
+Model provider marks
+====================
+
+fermion-research.svg
+Source: https://www.fermionresearch.com/images/brand/newlogo.svg
+Owner: Fermion Research. Used to identify Phonon models.
+
+openai-whisper.svg
+Source: https://openai.com/favicon.svg
+Owner: OpenAI. Used to identify Whisper models.
+
+These marks identify the model families shown in Ground Control. Their use does not imply endorsement by Fermion Research or OpenAI.
