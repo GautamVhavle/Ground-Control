@@ -31,7 +31,7 @@ const EYEBROW: Record<PlaybackTone, Record<OrbPhase, { text: string; tone: strin
   dark: {
     idle: { text: "Last answer", tone: "text-white/40" },
     listening: { text: "I'm listening", tone: "text-[#fb7185]" },
-    thinking: { text: "Working on it", tone: "text-[#a78bfa]" },
+    thinking: { text: "Working on it", tone: "text-[#7fb2ff]" },
     speaking: { text: "Answering out loud", tone: "text-[#00d4ff]" },
   },
   light: {

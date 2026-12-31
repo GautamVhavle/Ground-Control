@@ -276,7 +276,7 @@ export function DictateSection() {
     <section id="dictate" className="relative py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-6">
         <SectionHeader
-          index="02"
+          index="01"
           label="Dictate"
           meta="Core mode"
           title="Your voice, typed. In any app you already use."
@@ -317,7 +317,7 @@ export function DictateSection() {
             className="md:col-span-6"
             icon={<PenLine className="h-4 w-4 text-amber-600" aria-hidden="true" />}
             title="Understands self-corrections"
-            body="Change your mind mid-sentence. With Clean up mode on, only what you meant ends up on the page."
+            body="Change your mind mid-sentence. Model-backed Default polish keeps the final meaning, including temporal corrections like “Friday, sorry, Saturday.”"
           >
             <SelfCorrection />
           </Tile>

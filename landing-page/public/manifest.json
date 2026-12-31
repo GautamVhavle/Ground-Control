@@ -7,7 +7,7 @@
   "id": "./",
   "display": "standalone",
   "background_color": "#fafaf8",
-  "theme_color": "#4f46e5",
+  "theme_color": "#155eef",
   "orientation": "portrait-primary",
   "categories": [
     "utilities",

@@ -20,7 +20,7 @@ const FAQS: readonly Faq[] = [
   },
   {
     q: "Do I need an internet connection?",
-    a: "No. Dictation, the voice assistant's speech and your history all work offline. The only time anything leaves your Mac is if you choose to connect a company AI endpoint for text polishing or the assistant.",
+    a: "Not after the models you use are downloaded. Dictation, local polish and voice generation can run offline, and history stays on your Mac. The app also uses the network for signed update checks, model downloads you request and any cloud AI provider you explicitly configure.",
   },
   {
     q: "Which apps does it work in?",
@@ -32,11 +32,11 @@ const FAQS: readonly Faq[] = [
   },
   {
     q: "Do I need an AI model to use it?",
-    a: "No. Plain dictation works after the recommended speech model is downloaded on demand. An AI model is optional and unlocks Ask AI, translation, spoken answers, and hosted transformations. You can run one locally or connect a provider.",
+    a: "Not for plain dictation. After Phonon 2.5 is downloaded, speak and release. A separate model unlocks model-backed Default and tone polish, translation, Ask AI and spoken answers. You can run that model locally with Qwen, Apple Foundation Models or llama.cpp, or choose a cloud provider.",
   },
   {
     q: "What is Ground Control Voice?",
-    a: "A voice assistant you talk to. Hold the shortcut, ask a question, and it answers out loud with a natural voice that is generated on your Mac. It can look at a screenshot, a file or selected text, and it remembers the conversation so follow-up questions just work.",
+    a: "A conversation workspace you can speak to. Hold Option+Space, ask a question, and it answers out loud with a natural voice generated on your Mac. It can look at selected text, a screenshot or a file, keeps the thread visible, accepts typed follow-ups and can be interrupted at any time.",
   },
   {
     q: "Are my screenshots stored anywhere?",
@@ -48,7 +48,7 @@ const FAQS: readonly Faq[] = [
   },
   {
     q: "How do updates work?",
-    a: "Ground Control checks for signed updates and shows a small banner when one is ready. Installing is one click, and your history and settings are kept.",
+    a: "Ground Control checks signed GitHub Releases in the background. Restart to update verifies the release, snapshots SQLite and imported-model registrations, keeps three recent backups and replaces only the app bundle. Settings, history, models and permissions stay in their data directories.",
   },
   {
     q: "Can I find something I dictated last week?",
@@ -123,7 +123,7 @@ export function FAQSection() {
     <section id="faq" className="px-6 py-20 sm:py-24">
       <div className="mx-auto max-w-3xl">
         <SectionHeader
-          index="09"
+          index="05"
           label="FAQ"
           title="Questions, answered."
           subtitle="The short answers people ask for most."

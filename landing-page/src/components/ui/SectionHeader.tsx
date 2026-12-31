@@ -40,15 +40,16 @@ export function SectionHeader({
       <motion.div
         variants={fadeUp}
         transition={defaultTransition}
-        className="flex items-center gap-3 border-t border-line pt-5"
+        className="flex items-center gap-3"
       >
-        <span className="font-mono text-[11px] tracking-[0.18em] text-accent">{index}</span>
-        <span className="h-px w-5 bg-line-strong" aria-hidden="true" />
-        <span className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-zinc-500">
-          {label}
+        <span className="inline-flex items-center gap-2 rounded-full border border-accent/15 bg-accent-soft/80 px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-accent">
+          <span>{index}</span>
+          <span className="h-3 w-px bg-accent/25" aria-hidden="true" />
+          <span>{label}</span>
         </span>
         {meta && (
-          <span className="ml-auto hidden font-mono text-[11px] uppercase tracking-[0.14em] text-zinc-400 sm:block">
+          <span className="ml-auto hidden items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-zinc-400 sm:flex">
+            <span className="h-px w-8 bg-line-strong" aria-hidden="true" />
             {meta}
           </span>
         )}
@@ -56,7 +57,7 @@ export function SectionHeader({
       <motion.h2
         variants={fadeUp}
         transition={defaultTransition}
-        className="mt-6 max-w-3xl font-display text-[2.35rem] font-semibold leading-[1.04] tracking-[-0.04em] text-ink sm:text-5xl md:text-[3.35rem]"
+        className="mt-6 max-w-4xl font-display text-[2.5rem] font-semibold leading-[0.98] tracking-[-0.055em] text-ink sm:text-5xl md:text-[3.75rem]"
       >
         {title}
       </motion.h2>
@@ -64,7 +65,7 @@ export function SectionHeader({
         <motion.p
           variants={fadeUp}
           transition={defaultTransition}
-          className="mt-4 max-w-2xl text-base leading-relaxed text-zinc-600 sm:text-[17px]"
+          className="mt-5 max-w-2xl text-base leading-relaxed text-zinc-600 sm:text-[18px]"
         >
           {subtitle}
         </motion.p>

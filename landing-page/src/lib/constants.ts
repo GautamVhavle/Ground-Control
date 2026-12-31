@@ -4,7 +4,7 @@
  */
 
 /** Release a visitor downloads today. Bump together with the desktop app. */
-export const APP_VERSION = "1.2.0";
+export const APP_VERSION = "1.5.0";
 
 /** Canonical external links used across the site. */
 export const LINKS = {
@@ -14,7 +14,32 @@ export const LINKS = {
   readme: "https://github.com/GautamVhavle/Ground-Control#readme",
   changelog: "https://github.com/GautamVhavle/Ground-Control/blob/main/CHANGELOG.md",
   license: "https://github.com/GautamVhavle/Ground-Control/blob/main/LICENSE",
+  contributing:
+    "https://github.com/GautamVhavle/Ground-Control/blob/main/docs/CONTRIBUTING.md",
+  conduct:
+    "https://github.com/GautamVhavle/Ground-Control/blob/main/CODE_OF_CONDUCT.md",
+  security:
+    "https://github.com/GautamVhavle/Ground-Control/blob/main/SECURITY.md",
+  architecture:
+    "https://github.com/GautamVhavle/Ground-Control/blob/main/docs/ARCHITECTURE.md",
 } as const;
+
+/** Site-relative URL that keeps links correct under both localhost and GitHub Pages. */
+export function sitePath(path = ""): string {
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  const cleanPath = path.replace(/^\/+/, "");
+  return cleanPath ? `${base}/${cleanPath}` : `${base}/`;
+}
+
+/** Current application route with the configured deployment base removed. */
+export function currentRoute(): string {
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  let path = window.location.pathname;
+
+  if (base && path.startsWith(base)) path = path.slice(base.length);
+  const cleanPath = path.replace(/^\/+|\/+$/g, "");
+  return cleanPath ? `/${cleanPath}` : "/";
+}
 
 /** Resolve a file in `public/` against the configured Vite base URL. */
 export function assetUrl(file: string): string {

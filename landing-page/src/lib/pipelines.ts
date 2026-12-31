@@ -84,7 +84,7 @@ export function buildPipeline(config: PipelineConfig): PipelineNode[] {
       kind: "ai",
     });
   } else if (ai === "cleanup") {
-    nodes.push({ id: "ai", label: "Clean up", detail: "Removes fillers, fixes grammar", kind: "ai" });
+    nodes.push({ id: "ai", label: "Default polish", detail: "Model-backed cleanup that keeps your meaning", kind: "ai" });
   } else if (ai === "tone") {
     nodes.push({ id: "ai", label: "Rewrite", detail: "In the tone you picked", kind: "ai" });
   } else if (ai === "ask") {
@@ -136,7 +136,7 @@ export const PIPELINE_PRESETS: readonly PipelinePreset[] = [
   },
   {
     id: "cleanup",
-    name: "Clean up",
+    name: "Default polish",
     config: { ...BASE, ai: "cleanup" },
     input: "so um the the build failed again because of uh the config",
     output: "The build failed again because of the config.",
