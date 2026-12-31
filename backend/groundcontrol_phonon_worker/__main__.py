@@ -73,10 +73,15 @@ def make_fermion_loader(fermion: ModuleType | None) -> ModelLoader:
         if threads > 0:
             os.environ[THREADS_ENV] = str(threads)
         from groundcontrol.models._phonon_profiles import prepare_phonon_model_dir
-        from groundcontrol_phonon_worker.mlx_runtime import install_fast_packed_reader
+        from groundcontrol_phonon_worker.mlx_runtime import (
+            install_fast_packed_reader,
+            install_fast_tdt_compat,
+        )
 
         install_fast_packed_reader()
-        return fermion.load_speech(str(prepare_phonon_model_dir(model_dir)))
+        speech = fermion.load_speech(str(prepare_phonon_model_dir(model_dir)))
+        install_fast_tdt_compat(speech)
+        return speech
 
     return load
 

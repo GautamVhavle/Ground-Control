@@ -3,18 +3,38 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import tempfile
 from pathlib import Path
 from typing import Final, Literal
 
-PhononLayout = Literal["five-value", "nano", "micro", "audio6", "parity"]
+PhononLayout = Literal[
+    "five-value",
+    "five-value-25-en",
+    "five-value-25",
+    "nano",
+    "micro",
+    "audio6",
+    "parity",
+]
 
 _FIVE_VALUE_FILES: Final = ("config.json", "model.fermion", "packed_manifest.json")
 _NANO_FILES: Final = ("phonon_nano.fmn", "tokenizer.model")
 
+# Fermion selects a published profile from the model directory basename. Catalog installs
+# do not always use those names, and user-imported directories can have any name, so every
+# supported profile receives an alias with the exact directory name Fermion expects.
+_PROFILE_DIRNAMES: Final[dict[PhononLayout, str]] = {
+    "five-value": "model_phonon2_c4c_int6",
+    "five-value-25-en": "model_phonon25_en_pen2u1125_int6",
+    "five-value-25": "model_phonon25_f25x1_48k_int6",
+    "micro": "model_v18_mlx_hybrid4_quint5",
+    "audio6": "model_v18_mlx_head8audio6_quint5",
+    "parity": "model_v18_mlx_quint5",
+}
+
 # Phonon-1 directories are identified by the profile-specific packed manifest size and
-# shard total in fermion-research 0.3.36. Fermion also uses the directory basename to
-# select the profile, so arbitrary custom import paths receive a temporary alias below.
+# shard total in fermion-research 0.3.36.
 _PHONON1_PROFILES: Final[dict[PhononLayout, tuple[str, int, int]]] = {
     "micro": ("model_v18_mlx_hybrid4_quint5", 48_883, 326_620_439),
     "audio6": ("model_v18_mlx_head8audio6_quint5", 48_841, 449_914_173),
@@ -22,12 +42,53 @@ _PHONON1_PROFILES: Final[dict[PhononLayout, tuple[str, int, int]]] = {
 }
 
 
+def _read_json_mapping(path: Path) -> dict[str, object] | None:
+    """Read a small JSON object without allowing malformed model files to abort detection."""
+    try:
+        if path.stat().st_size > 1_048_576:
+            return None
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def _detect_five_value_layout(path: Path) -> PhononLayout:
+    """Distinguish Phonon-2, Phonon-2.5 English and Phonon-2.5 multilingual.
+
+    All three use the same five-value container. Fermion's profile key controls
+    multilingual-only behavior such as the leading audio pad and final Greek sigma,
+    so an arbitrary custom directory must be mapped to the exact profile.
+    """
+    manifest = _read_json_mapping(path / "packed_manifest.json")
+    training = manifest.get("training") if manifest is not None else None
+    if isinstance(training, str):
+        normalized = training.strip().lower()
+        if "phonon-2.5 english" in normalized:
+            return "five-value-25-en"
+        if "25-language" in normalized or "multilingual" in normalized:
+            return "five-value-25"
+        if normalized.startswith("phonon-2.5:"):
+            return "five-value-25"
+
+    config = _read_json_mapping(path / "config.json")
+    fermion = config.get("fermion") if config is not None else None
+    model_name = fermion.get("model") if isinstance(fermion, dict) else None
+    if isinstance(model_name, str):
+        normalized = model_name.strip().lower()
+        if "2.5 english" in normalized or "2.5-english" in normalized:
+            return "five-value-25-en"
+        if normalized == "phonon-2.5" or "multilingual" in normalized:
+            return "five-value-25"
+    return "five-value"
+
+
 def detect_phonon_layout(path: Path) -> PhononLayout | None:
     """Return the supported Phonon layout in *path*, or ``None`` when unrecognized."""
     if not path.is_dir():
         return None
     if all((path / name).is_file() for name in _FIVE_VALUE_FILES):
-        return "five-value"
+        return _detect_five_value_layout(path)
     if all((path / name).is_file() for name in _NANO_FILES):
         return "nano"
 
@@ -49,9 +110,8 @@ def detect_phonon_layout(path: Path) -> PhononLayout | None:
 
 
 def profile_dirname(layout: PhononLayout) -> str | None:
-    """Return Fermion's required directory basename for a Phonon-1 layout."""
-    profile = _PHONON1_PROFILES.get(layout)
-    return profile[0] if profile is not None else None
+    """Return Fermion's required directory basename for a Phonon layout."""
+    return _PROFILE_DIRNAMES.get(layout)
 
 
 def prepare_phonon_model_dir(path: Path) -> Path:
@@ -76,6 +136,6 @@ def prepare_phonon_model_dir(path: Path) -> Path:
         link.symlink_to(resolved, target_is_directory=True)
     except OSError as exc:
         raise RuntimeError(
-            f"Could not prepare the Phonon-1 profile alias for {resolved.name}: {exc}"
+            f"Could not prepare the Phonon profile alias for {resolved.name}: {exc}"
         ) from exc
     return link

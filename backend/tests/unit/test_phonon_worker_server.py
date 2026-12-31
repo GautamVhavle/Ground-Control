@@ -509,6 +509,25 @@ def test_fermion_loader_sets_threads_and_loads(monkeypatch: pytest.MonkeyPatch) 
     assert seen == [str(Path("some/dir"))]
 
 
+def test_fermion_loader_installs_tdt_shape_compatibility(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    module = ModuleType("fermion")
+    model = FakeModel()
+    setattr(module, "load_speech", lambda path: model)  # noqa: B010
+    seen: list[object] = []
+    from groundcontrol_phonon_worker import mlx_runtime
+
+    monkeypatch.setattr(
+        mlx_runtime,
+        "install_fast_tdt_compat",
+        lambda speech: seen.append(speech) or True,
+    )
+
+    assert worker_main.make_fermion_loader(module)(Path("some/dir"), 0) is model
+    assert seen == [model]
+
+
 def test_fermion_loader_aliases_custom_named_phonon_one_directory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
