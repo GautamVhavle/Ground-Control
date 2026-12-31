@@ -6,12 +6,7 @@ import { LINKS, sitePath } from "../../lib/constants";
 
 type AiPlacement = "local" | "cloud";
 
-const ON_MAC = [
-  "Microphone audio",
-  "Transcription",
-  "History storage",
-  "Voice synthesis",
-] as const;
+const ON_MAC = ["Microphone audio", "Transcription", "History storage", "Voice synthesis"] as const;
 
 /** Explains where speech, history and optional AI processing happen. */
 export function LocalSection() {
@@ -58,8 +53,8 @@ export function LocalSection() {
         <div className="gc-section-heading">
           <h2>What stays on your Mac?</h2>
           <p>
-            Your Mac transcribes your speech and stores your history locally. If you use cloud AI,
-            your provider receives the text and context you share.
+            Speech recognition and history stay on your Mac. If you use cloud AI, the provider
+            receives the text and context included in the request.
           </p>
         </div>
 
@@ -114,7 +109,9 @@ export function LocalSection() {
                   {placement === "cloud" ? (
                     <ul className="gc-boundary-list">{aiNode}</ul>
                   ) : (
-                    <p className="gc-boundary-empty">No AI text leaves your Mac in this comparison.</p>
+                    <p className="gc-boundary-empty">
+                      No AI text leaves your Mac in this comparison.
+                    </p>
                   )}
                 </div>
               </div>
@@ -134,12 +131,16 @@ export function LocalSection() {
 
           <div className="gc-privacy-notes">
             <p>
-              <strong>On this Mac:</strong> speech recognition, history and local models can work
-              without a network.
+              <strong>Local polish.</strong> Choose Qwen or Apple Foundation Models on eligible
+              macOS 26 Macs.
             </p>
             <p>
-              <strong>Cloud AI:</strong> text and supporting context you share go to the provider
-              you choose. Microphone audio stays local.
+              <strong>AI providers.</strong> Run a model locally with Ollama or LM Studio, import a
+              compatible GGUF model, or connect a cloud service such as OpenAI or Anthropic.
+            </p>
+            <p>
+              <strong>Voice Agent.</strong> Clipboard context is on by default. Turn it off in
+              Memory &amp; context before asking about sensitive work.
             </p>
             <p className="gc-privacy-commitment">
               Ground Control has no account requirement or telemetry. Model downloads and update

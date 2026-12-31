@@ -11,17 +11,32 @@ afterEach(() => {
 });
 
 describe("VoiceSection", () => {
+  it("distinguishes written answers from spoken follow-ups without accessing real files", () => {
+    render(<VoiceSection />);
+    fireEvent.click(screen.getByRole("button", { name: "Ask a follow-up" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Ask AI" }));
+    expect(screen.getByText(/pasted into your active app/i)).toBeTruthy();
+    expect(screen.queryByText("Bring the prototype.")).toBeNull();
+    for (const [source, answer] of [
+      ["Screenshot", /room 3B/i],
+      ["PDF", /two prototypes/i],
+      ["Email", /I’ll be there on Friday/i],
+    ] as const) {
+      fireEvent.click(screen.getByRole("radio", { name: source }));
+      expect(screen.getByRole("status").textContent).toMatch(answer);
+    }
+    expect(document.querySelector('input[type="file"]')).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Voice Agent" }));
+    expect(screen.getByText("Bring the prototype.")).toBeTruthy();
+  });
   it("shows Option plus Space and model requirements", () => {
     render(<VoiceSection />);
 
     expect(screen.getByText("Hold Option + Space for Voice Agent.")).toBeTruthy();
-    expect(screen.getByText("Option")).toBeTruthy();
+    expect(screen.getAllByText("Option").length).toBeGreaterThan(0);
     expect(screen.getByText("Space")).toBeTruthy();
-    expect(
-      screen.getByText(
-        "Use Ask AI for a written answer or Voice Agent to hear it. Both need an AI model. Voice Agent uses a separate Kokoro download to speak on your Mac.",
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText(/Both need an AI model/)).toBeTruthy();
+    expect(screen.getByText(/Kokoro/)).toBeTruthy();
     expect(screen.getByText(/41 voices/)).toBeTruthy();
     expect(screen.getByText("Illustrated conversation · Silent preview")).toBeTruthy();
   });
@@ -57,6 +72,9 @@ describe("VoiceSection", () => {
 describe("LocalSection privacy comparison", () => {
   it("always explains update checks and model downloads", () => {
     render(<LocalSection />);
+    expect(screen.getByText(/clipboard context is on by default/i)).toBeTruthy();
+    expect(screen.getByText(/Qwen/)).toBeTruthy();
+    expect(screen.getByText(/Ollama/)).toBeTruthy();
     expect(
       screen.getByText(
         "Ground Control has no account requirement or telemetry. Model downloads and update checks use the network.",

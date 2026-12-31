@@ -17,14 +17,14 @@ function presetConfig(id: string): PipelineConfig {
   return { ...preset.config };
 }
 
-export type WritingMode = "plain" | "polish" | "professional" | "german" | "professional-de";
+export const OUTPUT_LANGUAGES = { en: "English", de: "German", es: "Spanish", fr: "French" };
+export type OutputLanguage = keyof typeof OUTPUT_LANGUAGES;
+export type WritingMode = "plain" | "polish" | "professional" | "friendly" | "custom";
 
 export interface WritingExample {
   label: string;
   config: PipelineConfig;
-  result: string;
-  requirement: string;
-  lang?: "de";
+  result: Record<OutputLanguage, string>;
 }
 
 /** Illustrative homepage outputs. Kept separate from the shared pipeline library. */
@@ -32,34 +32,52 @@ export const WRITING_EXAMPLES: Record<WritingMode, WritingExample> = {
   plain: {
     label: "Plain",
     config: presetConfig("dictate"),
-    result: HERO_EXAMPLE.spoken,
-    requirement: "Speech model only",
+    result: {
+      en: HERO_EXAMPLE.spoken,
+      de: "Können wir uns am Donnerstag … sorry, am Freitag um vier treffen?",
+      es: "¿Podemos vernos el jueves … perdón, el viernes a las cuatro?",
+      fr: "On peut se voir jeudi … pardon, vendredi à quatre heures ?",
+    },
   },
   polish: {
     label: "Polish",
     config: presetConfig("cleanup"),
-    result: HERO_EXAMPLE.result,
-    requirement: "Speech + AI model",
+    result: {
+      en: HERO_EXAMPLE.result,
+      de: "Können wir uns am Freitag um vier treffen?",
+      es: "¿Podemos vernos el viernes a las cuatro?",
+      fr: "Peut-on se voir vendredi à quatre heures ?",
+    },
   },
   professional: {
     label: "Professional",
     config: presetConfig("tone"),
-    result: "Could we meet on Friday at four?",
-    requirement: "Speech + AI model",
+    result: {
+      en: "Could we meet on Friday at four?",
+      de: "Wäre ein Treffen am Freitag um vier für Sie möglich?",
+      es: "¿Podríamos reunirnos el viernes a las cuatro?",
+      fr: "Pourrions-nous nous rencontrer vendredi à quatre heures ?",
+    },
   },
-  german: {
-    label: "German",
-    config: presetConfig("polish-translate"),
-    result: "Können wir uns am Freitag um vier treffen?",
-    requirement: "Speech + AI model",
-    lang: "de",
+  friendly: {
+    label: "Friendly",
+    config: presetConfig("tone"),
+    result: {
+      en: "Would Friday at four work for you?",
+      de: "Passt dir Freitag um vier?",
+      es: "¿Te viene bien el viernes a las cuatro?",
+      fr: "Vendredi à quatre heures, ça te va ?",
+    },
   },
-  "professional-de": {
-    label: "Professional in German",
-    config: { ...presetConfig("tone"), translate: true },
-    result: "Wäre ein Treffen am Freitag um vier für Sie möglich?",
-    requirement: "Speech + AI model",
-    lang: "de",
+  custom: {
+    label: "Custom",
+    config: presetConfig("tone"),
+    result: {
+      en: "Meeting request · Friday at four",
+      de: "Terminanfrage · Freitag um vier",
+      es: "Solicitud de reunión · Viernes a las cuatro",
+      fr: "Demande de rendez-vous · Vendredi à quatre heures",
+    },
   },
 };
 
@@ -101,6 +119,28 @@ export const VOICE_EXAMPLE = {
   followUpAnswer: "Bring the prototype.",
 } as const;
 
+export const ASK_EXAMPLES = {
+  Email: {
+    title: "Copied email",
+    source: "We’ve moved the review to Friday at four. Can you make it?",
+    question: "How can I say yes in one sentence?",
+    answer: "I’ll be there on Friday at four for the review.",
+  },
+  Screenshot: {
+    title: "Calendar screenshot",
+    source: "Design review · Friday, 4:00 PM · Room 3B",
+    question: "Where should I tell the team to meet?",
+    answer: "Meet in room 3B for the design review.",
+  },
+  PDF: {
+    title: "Review brief.pdf",
+    source:
+      "Each designer should bring a working prototype and a backup, plus a printed feedback form.",
+    question: "What do I need to bring?",
+    answer: "Bring two prototypes and a printed feedback form.",
+  },
+} as const;
+
 export const FAQ_ITEMS = [
   {
     question: "Will it run on my Mac?",
@@ -115,7 +155,7 @@ export const FAQ_ITEMS = [
   {
     question: "What do I need to download?",
     answer:
-      "Setup downloads a speech model for dictation. Offline polish needs a local AI model; spoken answers need a configured AI model plus the Kokoro voice download.",
+      "Setup downloads a speech model, usually Phonon 2.5 English. Add a local AI model for offline polish, or use a configured AI provider and the Kokoro voice pack for spoken answers.",
   },
   {
     question: "Which permissions does it need?",
@@ -129,6 +169,7 @@ export const FAQ_ITEMS = [
   },
   {
     question: "Can I find an earlier dictation?",
-    answer: "Search the history on your Mac to copy or delete an earlier transcript.",
+    answer:
+      "Search History on your Mac to copy or delete a transcript. Star the ones you reuse to find them in Favorites.",
   },
 ] as const;

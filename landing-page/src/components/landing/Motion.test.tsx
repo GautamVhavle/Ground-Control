@@ -278,14 +278,18 @@ describe("Hero playback", () => {
 describe("Rapid state changes", () => {
   it("the last mode wins on rapid input", () => {
     render(<ModesPipelineSection />);
-    fireEvent.click(screen.getByRole("radio", { name: "German" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Output language" }), {
+      target: { value: "es" },
+    });
     fireEvent.click(screen.getByRole("radio", { name: "Polish" }));
     fireEvent.click(screen.getByRole("radio", { name: "Professional" }));
-    fireEvent.click(screen.getByRole("radio", { name: "Professional in German" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Output language" }), {
+      target: { value: "de" },
+    });
 
-    expect(
-      (screen.getByRole("radio", { name: "Professional in German" }) as HTMLInputElement).checked,
-    ).toBe(true);
+    expect((screen.getByRole("radio", { name: "Professional" }) as HTMLInputElement).checked).toBe(
+      true,
+    );
     expect(document.querySelector("[data-mode-result]")?.textContent).toBe(
       "Wäre ein Treffen am Freitag um vier für Sie möglich?",
     );

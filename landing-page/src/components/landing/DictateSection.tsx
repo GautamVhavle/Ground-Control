@@ -1,6 +1,6 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { useState } from "react";
-import { ClipboardCheck, Mail, MessageCircle, NotebookPen } from "lucide-react";
+import { ClipboardCheck, History, Mail, MessageCircle, NotebookPen } from "lucide-react";
 
 import { EASE_OUT } from "../../lib/animations";
 import { DESTINATIONS } from "./landingContent";
@@ -19,10 +19,16 @@ export function DictateSection() {
       <div className="gc-container">
         <div className="gc-section-heading">
           <h2>Dictate where you work.</h2>
-          <p>Put the cursor in a reply, a chat or a note. Hold Option, speak and release.</p>
+          <p>
+            Start a reply, chat or note. Release Option to paste your words without switching apps.
+          </p>
           <p className="gc-dictate-caption">
             <ClipboardCheck size={18} aria-hidden="true" />
-            Your clipboard is restored after pasting by default.
+            Auto-paste restores your clipboard by default.
+          </p>
+          <p className="gc-dictate-caption">
+            <History size={18} aria-hidden="true" />
+            Search local history or star a transcript to reuse it.
           </p>
         </div>
 

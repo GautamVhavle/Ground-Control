@@ -66,8 +66,8 @@ export function HeroSection() {
           </h1>
 
           <p className="gc-hero-body">
-            Hold <kbd>Option</kbd> and speak. Let go, and your words appear at the cursor. Ground
-            Control transcribes on your Mac.
+            Hold <kbd>Option</kbd> and speak. Your Mac transcribes at the cursor. Add AI to rewrite,
+            translate or answer questions out loud.
           </p>
 
           <div className="gc-hero-actions">
@@ -81,7 +81,7 @@ export function HeroSection() {
                 Get for Mac
               </a>
               <p id={primaryNoteId} className="gc-hero-note">
-                {"Free on GitHub\nApple silicon · macOS 12+"}
+                {"Free & open source\nApple silicon · macOS 12+"}
               </p>
             </div>
 

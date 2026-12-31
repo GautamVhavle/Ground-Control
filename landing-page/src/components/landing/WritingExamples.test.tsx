@@ -1,10 +1,8 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DictateSection } from "./DictateSection";
 import { ModesPipelineSection } from "./ModesPipelineSection";
-import { HERO_EXAMPLE, WRITING_EXAMPLES } from "./landingContent";
-import type { WritingMode } from "./landingContent";
 
 afterEach(() => {
   cleanup();
@@ -45,63 +43,63 @@ describe("Dictation destinations", () => {
       </>,
     );
     fireEvent.click(screen.getByRole("radio", { name: "Notes" }));
-    fireEvent.click(screen.getByRole("radio", { name: "Professional in German" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Professional" }));
+    chooseLanguage("de");
 
     expect(getUserMedia).not.toHaveBeenCalled();
   });
 });
 
-describe("Writing modes", () => {
-  const expected: Record<WritingMode, { label: string; steps: string[] }> = {
-    plain: {
-      label: "Plain",
-      steps: ["Mic", "Transcribe", "Paste"],
-    },
-    polish: {
-      label: "Polish",
-      steps: ["Mic", "Transcribe", "Default polish", "Paste"],
-    },
-    professional: {
-      label: "Professional",
-      steps: ["Mic", "Transcribe", "Rewrite", "Paste"],
-    },
-    german: {
-      label: "German",
-      steps: ["Mic", "Transcribe", "Polish + translate", "Paste"],
-    },
-    "professional-de": {
-      label: "Professional in German",
-      steps: ["Mic", "Transcribe", "Rewrite + translate", "Paste"],
-    },
-  };
-
-  it("maps each choice to its exact result and independent processing steps", () => {
-    render(<ModesPipelineSection />);
-    expect(document.querySelector("[data-mode-result]")?.textContent).toBe(HERO_EXAMPLE.spoken);
-
-    fireEvent.click(screen.getByText("Show processing steps"));
-    const details = document.querySelector("details");
-    expect(details?.hasAttribute("open")).toBe(true);
-
-    for (const [mode, spec] of Object.entries(expected) as [WritingMode, (typeof expected)[WritingMode]][]) {
-      fireEvent.click(screen.getByRole("radio", { name: spec.label }));
-
-      const result = document.querySelector("[data-mode-result]");
-      expect(result?.textContent).toBe(WRITING_EXAMPLES[mode].result);
-      expect(within(result as HTMLElement).getByText(WRITING_EXAMPLES[mode].result)).toBeTruthy();
-
-      const labels = Array.from(
-        document.querySelectorAll<HTMLElement>("details [data-step-label]"),
-        (node) => node.textContent,
-      );
-      expect(labels).toEqual(spec.steps);
-      expect(details?.hasAttribute("open")).toBe(true);
-    }
+function chooseLanguage(value: string) {
+  fireEvent.change(screen.getByRole("combobox", { name: "Output language" }), {
+    target: { value },
   });
+}
+
+describe("Writing modes", () => {
+  it.each([
+    ["Plain", "Can we meet Thursday … sorry, Friday at four?", "", "Translate"],
+    ["Polish", "Can we meet Friday at four?", "Default polish", "Polish + translate"],
+    ["Professional", "Could we meet on Friday at four?", "Rewrite", "Rewrite + translate"],
+    ["Friendly", "Would Friday at four work for you?", "Rewrite", "Rewrite + translate"],
+    ["Custom", "Meeting request · Friday at four", "Rewrite", "Rewrite + translate"],
+  ])(
+    "keeps %s consistent across languages and processing steps",
+    (label, english, edit, translate) => {
+      render(<ModesPipelineSection />);
+      fireEvent.click(screen.getByRole("radio", { name: label }));
+      fireEvent.click(screen.getByText("Show processing steps"));
+      for (const [code, phrase] of [
+        ["de", /Freitag .*vier/i],
+        ["es", /viernes .*cuatro/i],
+        ["fr", /vendredi .*quatre/i],
+        ["en", /Friday at four/],
+      ] as const) {
+        chooseLanguage(code);
+        const result = document.querySelector<HTMLElement>("[data-mode-result]")!;
+        expect(result.lang).toBe(code);
+        expect(result.textContent).toMatch(phrase);
+        if (code === "en") expect(result.textContent).toBe(english);
+        const labels = Array.from(
+          document.querySelectorAll("[data-step-label]"),
+          (e) => e.textContent,
+        );
+        expect(labels).toEqual(
+          ["Mic", "Transcribe", code === "en" ? edit : translate, "Paste"].filter(Boolean),
+        );
+        expect(document.querySelector("details")?.open).toBe(true);
+        expect(
+          screen.getByText(code === "en" && !edit ? "Speech model only" : "Speech + AI model"),
+        ).toBeTruthy();
+      }
+      if (label === "Custom") expect(screen.getByText(/one-line calendar title/)).toBeTruthy();
+    },
+  );
 
   it("professional translation keeps the correction in German", () => {
     render(<ModesPipelineSection />);
-    fireEvent.click(screen.getByRole("radio", { name: "Professional in German" }));
+    chooseLanguage("de");
+    fireEvent.click(screen.getByRole("radio", { name: "Professional" }));
 
     const result = document.querySelector<HTMLElement>("[data-mode-result]");
     expect(result?.textContent).toBe("Wäre ein Treffen am Freitag um vier für Sie möglich?");
@@ -113,16 +111,17 @@ describe("Writing modes", () => {
   it("manual selection survives ten seconds", () => {
     vi.useFakeTimers();
     render(<ModesPipelineSection />);
-    fireEvent.click(screen.getByRole("radio", { name: "German" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Polish" }));
+    chooseLanguage("de");
     fireEvent.click(screen.getByText("Show processing steps"));
 
     act(() => {
       vi.advanceTimersByTime(10_000);
     });
 
-    expect((screen.getByRole("radio", { name: "German" }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole("radio", { name: "Polish" }) as HTMLInputElement).checked).toBe(true);
     expect(document.querySelector("[data-mode-result]")?.textContent).toBe(
-      WRITING_EXAMPLES.german.result,
+      "Können wir uns am Freitag um vier treffen?",
     );
     expect(document.querySelector("details")?.hasAttribute("open")).toBe(true);
   });
