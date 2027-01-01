@@ -114,7 +114,58 @@ export const WHISPER_LANGUAGES: Language[] = [
   { code: "yue", name: "Cantonese" },
 ].sort((a, b) => a.name.localeCompare(b.name));
 
+/** TinyASR regional, script, and dialect codes with readable display labels. */
+export const TINYASR_VARIANT_NAMES: Readonly<Record<string, string>> = {
+  "ar-DZ": "Arabic (Algerian)",
+  "ar-EG": "Arabic (Egyptian)",
+  "ar-Gulf": "Arabic (Gulf)",
+  "ar-IQ": "Arabic (Iraqi)",
+  "ar-Levantine": "Arabic (Levantine)",
+  "ar-LY": "Arabic (Libyan)",
+  "ar-MA": "Arabic (Moroccan)",
+  "ar-MR": "Arabic (Mauritanian)",
+  "ar-SD": "Arabic (Sudanese)",
+  "ar-TN": "Arabic (Tunisian)",
+  "ar-YE": "Arabic (Yemeni)",
+  "hi-Deva": "Hindi (Devanagari)",
+  "ja-Hira": "Japanese (Hiragana)",
+  "ja-Kana": "Japanese (Katakana)",
+  "ku-Kurmanji": "Kurdish (Kurmanji)",
+  "ku-Sorani": "Kurdish (Sorani)",
+  "mr-Deva": "Marathi (Devanagari)",
+  "no-Bokmål": "Norwegian (Bokmål)",
+  "no-Nynorsk": "Norwegian (Nynorsk)",
+  "sr-Latn": "Serbian (Latin)",
+  "uz-Cyrl": "Uzbek (Cyrillic)",
+  "uz-Latin-Russian": "Uzbek (Latin, Russian)",
+  "uz-Latn": "Uzbek (Latin)",
+  "zh-Hans": "Chinese (Simplified)",
+  "zh-Hant": "Chinese (Traditional)",
+};
+
+const EXACT_LANGUAGE_NAMES: ReadonlyMap<string, string> = new Map([
+  ...WHISPER_LANGUAGES.map((language) => [language.code.toLowerCase(), language.name] as const),
+  ...Object.entries(TINYASR_VARIANT_NAMES).map(
+    ([code, name]) => [code.toLowerCase(), name] as const,
+  ),
+  ["nb", "Norwegian (Bokmål)"],
+]);
+
+const SPEECH_CODE_SET = new Set([
+  ...WHISPER_LANGUAGES.map((language) => language.code),
+  ...Object.keys(TINYASR_VARIANT_NAMES),
+]);
+
+/** All speech language codes Ground Control can display in pickers or filters. */
+export const SPEECH_LANGUAGE_CODES = [...SPEECH_CODE_SET].sort((a, b) =>
+  getLanguageName(a).localeCompare(getLanguageName(b)),
+);
+
 /** Look up the display name for a language code. Returns the code itself as fallback. */
 export function getLanguageName(code: string): string {
-  return WHISPER_LANGUAGES.find((l) => l.code === code)?.name ?? code.toUpperCase();
+  const normalized = code.replaceAll("_", "-");
+  const exact = EXACT_LANGUAGE_NAMES.get(normalized.toLowerCase());
+  if (exact) return exact;
+  const base = normalized.split("-")[0]?.toLowerCase() ?? normalized.toLowerCase();
+  return EXACT_LANGUAGE_NAMES.get(base) ?? code.toUpperCase();
 }

@@ -6,7 +6,7 @@ import { type ReactNode } from "react";
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { SpeechModels } from "@/pages/SpeechModels";
-import { deleteModel, downloadModel, postSpeechLoad } from "@/services/http";
+import { deleteModel, downloadModel, importModel, postSpeechLoad } from "@/services/http";
 import type {
   DownloadJobResponse,
   AppleFoundationStatusResponse,
@@ -71,6 +71,7 @@ vi.mock("@/services/http", () => ({
   fetchAppleFoundationStatus: vi.fn(),
   fetchCorrectionStatus: vi.fn(),
   fetchModels: vi.fn(),
+  fetchEngines: vi.fn(),
   fetchSpeechStatus: vi.fn(),
   fetchDiskUsage: vi.fn(),
   fetchDownloads: vi.fn(),
@@ -78,6 +79,7 @@ vi.mock("@/services/http", () => ({
   postSpeechUnload: vi.fn(),
   downloadModel: vi.fn(),
   deleteModel: vi.fn(),
+  importModel: vi.fn(),
   patchSettings: vi.fn(),
 }));
 
@@ -118,6 +120,7 @@ function makeModel(overrides: Partial<ModelInfoResponse> = {}): ModelInfoRespons
     tags: ["recommended"],
     download_url: null,
     engine: "whisper",
+    provider: "OpenAI Whisper",
     languages: null,
     is_default: false,
     compatibility: { level: "compatible", summary: "Compatible - runs on this PC", reasons: [] },
@@ -133,8 +136,30 @@ function makePhononModel(overrides: Partial<ModelInfoResponse> = {}): ModelInfoR
     description: "Fast English transcription",
     tags: ["phonon", "default", "recommended", "english-only", "cpu"],
     engine: "phonon",
+    provider: "Fermion Research",
     languages: ["en"],
     is_default: true,
+    ...overrides,
+  });
+}
+
+function makeTinyAsrModel(
+  pack: string,
+  languages: string[],
+  overrides: Partial<ModelInfoResponse> = {},
+): ModelInfoResponse {
+  return makeModel({
+    id: `tinyasr-${pack}`,
+    name: `TinyASR ${pack}`,
+    model_type: "tinyasr",
+    engine: "tinyasr",
+    provider: "Telegram",
+    languages,
+    tags: ["tinyasr", "telegram", "pack", "cpu"],
+    size_bytes: 40_000_000,
+    is_installed: false,
+    is_default: false,
+    description: `Telegram TinyASR pack for ${pack}`,
     ...overrides,
   });
 }
@@ -143,7 +168,10 @@ function makeEngine(overrides: Partial<EngineInfoResponse> = {}): EngineInfoResp
   return {
     id: "phonon",
     name: "Phonon",
+    provider: "Fermion Research",
     runtime: "MLX on Apple Silicon, CPU elsewhere",
+    accelerators: ["Metal", "CPU"],
+    hardware: "Apple Metal GPU, CPU fallback",
     description: "Phonon models",
     model_types: ["phonon"],
     formats: ["Phonon directory"],
@@ -253,16 +281,24 @@ describe("SpeechModels - engine overview", () => {
       models: [makePhononModel()],
       engines: [
         makeEngine(),
-        makeEngine({ id: "whisper", name: "Whisper", runtime: "faster-whisper / CTranslate2" }),
+        makeEngine({
+          id: "whisper",
+          name: "Whisper",
+          provider: "OpenAI Whisper",
+          runtime: "faster-whisper / CTranslate2",
+          accelerators: ["CPU", "CUDA"],
+          hardware: "CPU, optional NVIDIA CUDA",
+        }),
       ],
     });
     render(<SpeechModels />);
 
     const phonon = screen.getByTitle(/MLX on Apple Silicon/);
     const whisper = screen.getByTitle(/faster-whisper/);
-    expect(within(phonon).getByText("Installed")).toBeInTheDocument();
-    expect(within(whisper).getByText("Supported")).toBeInTheDocument();
-    expect(within(whisper).queryByText("Installed")).toBeNull();
+    expect(within(phonon).getByText("Ready")).toBeInTheDocument();
+    expect(within(phonon).getByText("1 installed")).toBeInTheDocument();
+    expect(within(whisper).getByText("Ready")).toBeInTheDocument();
+    expect(within(whisper).getByText("No models yet")).toBeInTheDocument();
   });
 
   it("labels a missing runtime as unavailable", () => {
@@ -380,7 +416,7 @@ describe("SpeechModels - with models", () => {
     });
     render(<SpeechModels />);
     expect(screen.getByRole("button", { name: "Download base" })).toBeEnabled();
-    expect(screen.queryByText("Compatible")).not.toBeInTheDocument();
+    expect(screen.queryByText("Compatible - runs on this PC")).not.toBeInTheDocument();
   });
 });
 
@@ -390,7 +426,7 @@ describe("SpeechModels - provider logos", () => {
     const { container } = render(<SpeechModels />);
     const logo = container.querySelector('[data-model-logo="Fermion Research"]');
     expect(logo).toHaveAttribute("src", "/models/fermion-research.svg");
-    expect(logo?.closest(".settings-icon")).toHaveStyle({ backgroundColor: "#f5f5f7" });
+    expect(logo?.parentElement).toHaveStyle({ backgroundColor: "#f5f5f7" });
   });
 
   it("renders the original OpenAI mark for Whisper models", () => {
@@ -401,31 +437,35 @@ describe("SpeechModels - provider logos", () => {
   });
 
   it("keeps the Lucide fallback for model runtimes without a provider mark", () => {
-    setupQueries({ models: [makeModel({ engine: "voice", model_type: "voice" })] });
+    setupQueries({
+      models: [makeModel({ engine: "voice", model_type: "voice", provider: "Kokoro" })],
+    });
     const { container } = render(<SpeechModels />);
+    fireEvent.click(screen.getByRole("tab", { name: /voice/i }));
     expect(container.querySelector("[data-model-logo]")).toBeNull();
     expect(screen.getByText("base")).toBeInTheDocument();
   });
 });
 
-
 describe("SpeechModels - Phonon card", () => {
   it("renders only the useful Phonon badges on a default model", () => {
     setupQueries({ models: [makePhononModel()] });
     render(<SpeechModels />);
-    expect(screen.getByText("Phonon-2")).toBeInTheDocument();
-    expect(screen.getByText("Default")).toBeInTheDocument();
-    expect(screen.getByText("English only")).toBeInTheDocument();
-    expect(screen.queryByText("Recommended")).not.toBeInTheDocument();
+    const card = document.querySelector('[data-model-id="phonon-2"]');
+    expect(card).not.toBeNull();
+    expect(within(card as HTMLElement).getByText("Phonon-2")).toBeInTheDocument();
+    expect(within(card as HTMLElement).getByText("Default")).toBeInTheDocument();
+    expect(within(card as HTMLElement).queryByText("Recommended")).not.toBeInTheDocument();
     expect(screen.queryByText("CPU")).not.toBeInTheDocument();
   });
 
   it("does not render the Phonon-only badges on a Whisper card", () => {
     setupQueries({ models: [makeModel({ tags: ["whisper"] })] });
     render(<SpeechModels />);
-    expect(screen.queryByText("Default")).not.toBeInTheDocument();
-    expect(screen.queryByText("Recommended")).not.toBeInTheDocument();
-    expect(screen.queryByText("English only")).not.toBeInTheDocument();
+    const card = document.querySelector('[data-model-id="whisper-base"]');
+    expect(card).not.toBeNull();
+    expect(within(card as HTMLElement).queryByText("Default")).not.toBeInTheDocument();
+    expect(within(card as HTMLElement).queryByText("Recommended")).not.toBeInTheDocument();
     expect(screen.queryByText("CPU")).not.toBeInTheDocument();
   });
 
@@ -452,10 +492,7 @@ describe("SpeechModels - Phonon card", () => {
       mutationFn: (id: string) => Promise<unknown>;
     };
     await options.mutationFn("phonon-2");
-    expect(postSpeechLoad).toHaveBeenCalledWith(
-      { model_id: "phonon-2" },
-      "http://127.0.0.1:8741",
-    );
+    expect(postSpeechLoad).toHaveBeenCalledWith({ model_id: "phonon-2" }, "http://127.0.0.1:8741");
   });
 });
 
@@ -529,7 +566,7 @@ describe("SpeechModels - English-only warning", () => {
     });
     render(<SpeechModels />);
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Phonon-2 transcribes English only. Choose Whisper for other languages.",
+      "Phonon-2 supports English. Choose a matching language or another model.",
     );
   });
 
@@ -555,7 +592,7 @@ describe("SpeechModels - English-only warning", () => {
     });
     render(<SpeechModels />);
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Phonon-2 transcribes English and German only.",
+      "Phonon-2 supports English and German. Choose a matching language or another model.",
     );
   });
 });
@@ -643,7 +680,7 @@ describe("SpeechModels - compatibility", () => {
   it("omits compatibility details for non-catalog models", () => {
     setupQueries({ models: [makeModel({ compatibility: null })] });
     render(<SpeechModels />);
-    expect(screen.queryByText("Compatible")).not.toBeInTheDocument();
+    expect(screen.queryByText("Compatible - runs on this PC")).not.toBeInTheDocument();
     expect(screen.queryByText("Not compatible")).not.toBeInTheDocument();
   });
 });
@@ -673,10 +710,7 @@ describe("SpeechModels - on-demand download", () => {
     render(<SpeechModels />);
     const options = mockUseMutation.mock.calls[2]?.[0] as { onError: (err: Error) => void };
     options.onError(new Error("not compatible with this PC"));
-    expect(mockNotifyError).toHaveBeenCalledWith(
-      "Download failed",
-      "not compatible with this PC",
-    );
+    expect(mockNotifyError).toHaveBeenCalledWith("Download failed", "not compatible with this PC");
   });
 
   it("shows aggregate progress while files are downloading", () => {
@@ -688,7 +722,7 @@ describe("SpeechModels - on-demand download", () => {
       ],
     });
     render(<SpeechModels />);
-    expect(screen.getByText(/downloading… 25%/i)).toBeInTheDocument();
+    expect(screen.getByText(/downloading 25%/i)).toBeInTheDocument();
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "25");
     expect(screen.getByRole("button", { name: "Download base" })).toBeDisabled();
   });
@@ -767,12 +801,14 @@ describe("SpeechModels - voice model", () => {
           name: "Kokoro-82M",
           model_type: "voice",
           engine: "voice",
+          provider: "Kokoro",
           is_installed: false,
         }),
       ],
     });
     render(<SpeechModels />);
-    expect(screen.getByRole("heading", { name: "Voice" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: /voice/i }));
+    expect(screen.getByRole("heading", { name: "Kokoro" })).toBeInTheDocument();
     expect(screen.getByText("Kokoro-82M")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Download Kokoro-82M" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Load Kokoro-82M" })).not.toBeInTheDocument();
@@ -786,12 +822,157 @@ describe("SpeechModels - voice model", () => {
           name: "Kokoro-82M",
           model_type: "voice",
           engine: "voice",
+          provider: "Kokoro",
           is_installed: true,
         }),
       ],
     });
     render(<SpeechModels />);
+    fireEvent.click(screen.getByRole("tab", { name: /voice/i }));
     expect(screen.getByRole("button", { name: "Delete Kokoro-82M" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Load Kokoro-82M" })).not.toBeInTheDocument();
+  });
+});
+
+describe("SpeechModels - TinyASR packs", () => {
+  const packs = [
+    makeTinyAsrModel("en-ru-uk", ["en", "ru", "uk"]),
+    makeTinyAsrModel("en-es-it-pt", ["es", "it", "pt"]),
+    makeTinyAsrModel("fr-de", ["fr", "de"]),
+    makeTinyAsrModel("hi-mr-ur", ["hi", "hi-Deva", "mr", "mr-Deva", "ur"]),
+    makeTinyAsrModel("zh", ["zh-Hans", "zh-Hant"]),
+    makeTinyAsrModel("ar", ["ar", "ar-EG", "ar-Gulf"]),
+    makeTinyAsrModel("ko", ["ko"]),
+  ];
+
+  it("renders the Telegram mark, CPU-only runtime and six quick packs", () => {
+    setupQueries({
+      models: packs,
+      engines: [
+        makeEngine({
+          id: "tinyasr",
+          name: "TinyASR",
+          provider: "Telegram",
+          runtime: "Rust SIMD on CPU",
+          accelerators: ["CPU"],
+          hardware: "CPU only, SIMD optimized",
+          requires_worker: "tinyasr",
+        }),
+      ],
+    });
+    const { container } = render(<SpeechModels />);
+    fireEvent.click(screen.getByRole("tab", { name: /speech/i }));
+
+    expect(container.querySelector('img[data-model-logo="Telegram"]')).toHaveAttribute(
+      "src",
+      "/models/telegram.svg",
+    );
+    expect(screen.getByText("CPU only, SIMD optimized")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Show all 7 TinyASR packs/ })).toBeInTheDocument();
+    expect(screen.getByText("TinyASR en-ru-uk")).toBeInTheDocument();
+    expect(screen.queryByText("TinyASR ko")).not.toBeInTheDocument();
+  });
+
+  it("expands and collapses all packs", () => {
+    setupQueries({ models: packs });
+    render(<SpeechModels />);
+    fireEvent.click(screen.getByRole("button", { name: /Show all 7 TinyASR packs/ }));
+    expect(screen.getByText("TinyASR ko")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show fewer packs" })).toBeInTheDocument();
+  });
+
+  it("shows all matching packs while searching", async () => {
+    setupQueries({ models: packs });
+    render(<SpeechModels />);
+    fireEvent.change(screen.getByLabelText("Search models"), { target: { value: "Korean" } });
+    expect(await screen.findByText("TinyASR ko")).toBeInTheDocument();
+    expect(screen.queryByText("TinyASR en-ru-uk")).not.toBeInTheDocument();
+    expect(screen.getByText(/Showing 1 of 7/)).toBeInTheDocument();
+  });
+
+  it("reports TinyASR runtime state independently from installed packs", () => {
+    setupQueries({
+      models: [makeTinyAsrModel("fr-de", ["fr", "de"], { is_installed: true })],
+      engines: [
+        makeEngine({
+          id: "tinyasr",
+          name: "TinyASR",
+          provider: "Telegram",
+          runtime: "Rust SIMD on CPU",
+          accelerators: ["CPU"],
+          hardware: "CPU only, SIMD optimized",
+          requires_worker: "tinyasr",
+        }),
+      ],
+    });
+    render(<SpeechModels />);
+    const card = screen.getByTitle(/Rust SIMD on CPU/);
+    expect(within(card).getByText("Ready")).toBeInTheDocument();
+    expect(within(card).getByText("1 installed")).toBeInTheDocument();
+    expect(within(card).getByText("Telegram")).toBeInTheDocument();
+  });
+});
+
+describe("SpeechModels - language and import controls", () => {
+  it("allows changing the active model language", () => {
+    const mutate = vi.fn();
+    const status: SpeechEngineStatus = {
+      ...BASE_STATUS,
+      is_loaded: true,
+      model_id: "phonon-2",
+      engine: "phonon",
+      display_name: "Phonon-2",
+      languages: ["en", "de"],
+      selected_language: "en",
+      language_supported: true,
+    };
+    setupQueries({
+      models: [makePhononModel({ languages: ["en", "de"] })],
+      speechStatus: status,
+    });
+    mockUseMutation.mockReturnValue({ mutate, isPending: false, variables: undefined });
+    render(<SpeechModels />);
+    const picker = screen.getByLabelText("Language for Phonon-2");
+    fireEvent.change(picker, { target: { value: "de" } });
+    expect(mutate).toHaveBeenCalledWith("de");
+  });
+
+  it("opens the import dialog with TinyASR format guidance and submits linked paths", async () => {
+    setupQueries({
+      engines: [
+        makeEngine({ id: "phonon", name: "Phonon" }),
+        makeEngine({
+          id: "tinyasr",
+          name: "TinyASR",
+          provider: "Telegram",
+          runtime: "Rust SIMD on CPU",
+          accelerators: ["CPU"],
+          hardware: "CPU only, SIMD optimized",
+          formats: ["TinyASR directory: one *.tzf or *.tzf.gz pack plus silero_vad.onnx(.gz)"],
+          requires_worker: "tinyasr",
+        }),
+      ],
+    });
+    render(<SpeechModels />);
+    fireEvent.click(screen.getByRole("button", { name: "Import model" }));
+    expect(screen.getByRole("heading", { name: "Import a local model" })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Import engine"), { target: { value: "tinyasr" } });
+    expect(screen.getByText(/one \*\.tzf or \*\.tzf\.gz pack/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Model source path"), {
+      target: { value: "/Users/me/Models/my-pack" },
+    });
+    const importOptions = mockUseMutation.mock.calls.at(-3)?.[0] as {
+      mutationFn: () => Promise<unknown>;
+    };
+    await importOptions.mutationFn();
+    expect(importModel).toHaveBeenCalledWith(
+      {
+        source_path: "/Users/me/Models/my-pack",
+        engine: "tinyasr",
+        name: null,
+        model_id: null,
+      },
+      "http://127.0.0.1:8741",
+    );
   });
 });

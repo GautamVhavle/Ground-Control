@@ -32,7 +32,7 @@ function buildWarningText(status: SpeechEngineStatus): string {
           codes.map(getLanguageName),
         )
       : "a limited set of languages";
-  return `${model} transcribes ${languages} only. Choose Whisper for other languages.`;
+  return `${model} supports ${languages}. Choose a matching language or another model.`;
 }
 
 /**
@@ -48,10 +48,7 @@ export function LanguageSupportWarning({
   if (status?.language_supported !== false) return null;
 
   return (
-    <p
-      role="status"
-      className={cn("flex items-start gap-1.5 text-xs text-yellow-400", className)}
-    >
+    <p role="status" className={cn("flex items-start gap-1.5 text-xs text-yellow-400", className)}>
       <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
       <span>{buildWarningText(status)}</span>
     </p>

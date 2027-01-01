@@ -323,7 +323,7 @@ export interface SpeechEngineStatus {
   /** False when the configured language is not supported by the loaded model. */
   language_supported: boolean;
   /** Saved speech language while a model is loaded. */
-  selected_language: string | null;
+  selected_language?: string | null;
 }
 
 /** Body of `POST /api/speech/load`. */
@@ -364,7 +364,7 @@ export interface ModelInfoResponse {
   /** Engine that runs the model (`whisper` | `phonon` | `voice`); empty for non-speech models. */
   engine: string;
   /** Provider or model company shown in the Models catalog. */
-  provider: string;
+  provider?: string;
   /** ISO 639-1 codes the model supports; null when unrestricted or unknown. */
   languages: string[] | null;
   /** True for the model used on a fresh install. */
@@ -390,7 +390,7 @@ export interface SystemCapabilitiesResponse {
   has_cuda_gpu: boolean;
   gpu_name: string | null;
   phonon_worker_available: boolean;
-  tinyasr_worker_available: boolean;
+  tinyasr_worker_available?: boolean;
   voice_worker_available: boolean;
 }
 
@@ -405,10 +405,10 @@ export interface ImportModelRequest {
 export interface EngineInfoResponse {
   id: string;
   name: string;
-  provider: string;
+  provider?: string;
   runtime: string;
-  accelerators: string[];
-  hardware: string;
+  accelerators?: string[];
+  hardware?: string;
   description: string;
   model_types: string[];
   formats: string[];
@@ -762,7 +762,6 @@ export class HttpError extends Error {
     this.name = "HttpError";
   }
 }
-
 
 // ---------------------------------------------------------------------------
 // Voice Agent
