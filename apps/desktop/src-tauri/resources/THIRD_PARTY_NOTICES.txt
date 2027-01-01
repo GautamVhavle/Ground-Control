@@ -33,6 +33,19 @@ by applicable law or agreed to in writing, software distributed under the licenc
 is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND.
 
 
+tinyasr (inference runtime for Telegram TinyASR packs)
+------------------------------------------------------
+Licence:   Apache License 2.0
+           https://www.apache.org/licenses/LICENSE-2.0
+Source:    https://github.com/dkaraush/tinyasr
+           commit 82df8aaa266baacd80f54f80459028dd24e55b31
+Models:    https://huggingface.co/TelegramMessenger/TinyASR
+
+Copyright TinyASR contributors. Licensed under the Apache License, Version 2.0.
+The isolated tinyasr-worker contains the runtime library only; TinyASR speech packs
+and their Silero VAD (MIT), tinylid and tinypar helpers are downloaded on demand.
+
+
 PyTorch (used only by the isolated Phonon worker process)
 ---------------------------------------------------------
 Licence:   BSD 3-Clause

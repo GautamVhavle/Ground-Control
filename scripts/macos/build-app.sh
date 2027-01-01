@@ -48,6 +48,9 @@ if [[ "$SKIP_PREPARE" -eq 0 ]]; then
       log_warn "Skipping the Phonon-2 worker (.venv-phonon missing - run scripts/macos/setup-phonon-dev.sh)"
     fi
   fi
+  if [[ ! -x "$TAURI_DIR/tinyasr-worker/ground-control-tinyasr-worker" ]]; then
+    bash "$MACOS_SCRIPT_DIR/build-workers.sh" --tinyasr-only
+  fi
 fi
 
 log_step "Checking Tauri bundle inputs"
@@ -55,6 +58,7 @@ require_file "$TAURI_DIR/binaries/ground-control-backend-$TARGET_TRIPLE"
 require_file "$TAURI_DIR/resources/THIRD_PARTY_NOTICES.txt"
 [[ -d "$TAURI_DIR/_internal" ]] || fail "Missing $TAURI_DIR/_internal (run scripts/macos/build-sidecar.sh)"
 [[ -d "$TAURI_DIR/voice-worker" ]] || fail "Missing $TAURI_DIR/voice-worker (run scripts/macos/build-workers.sh --voice-only)"
+[[ -d "$TAURI_DIR/tinyasr-worker" ]] || fail "Missing $TAURI_DIR/tinyasr-worker (run scripts/macos/build-workers.sh --tinyasr-only)"
 if [[ ! -d "$TAURI_DIR/phonon-worker" ]]; then
   mkdir -p "$TAURI_DIR/phonon-worker"
 fi
@@ -68,9 +72,12 @@ fi
 
 log_step "Verifying the installer contains no bundled model weights"
 model_weights="$(find "$TAURI_DIR/binaries" "$TAURI_DIR/_internal" \
-  "$TAURI_DIR/phonon-worker" "$TAURI_DIR/voice-worker" "$TAURI_DIR/apple-polish" \
+  "$TAURI_DIR/phonon-worker" "$TAURI_DIR/tinyasr-worker" "$TAURI_DIR/voice-worker" "$TAURI_DIR/apple-polish" \
   -type f \( -name '*.fermion' -o -name '*.safetensors' -o -name '*.gguf' \
-  -o -name 'model.bin' -o -name 'model_q8f16.onnx' -o -name 'voices-v1.0.bin' \) \
+  -o -name 'model.bin' -o -name 'model_q8f16.onnx' -o -name 'voices-v1.0.bin' \
+  -o -name '*.tzf' -o -name '*.tzf.gz' -o -name '*.tpar' -o -name '*.tpar.gz' \
+  -o -name 'tinylid.bin' -o -name 'tinylid.bin.gz' \
+  -o -name 'silero_vad.onnx' -o -name 'silero_vad.onnx.gz' \) \
   2>/dev/null | sed -n '1p')"
 if [[ -n "$model_weights" ]]; then
   fail "Model weight found in bundle inputs: $model_weights. Installers must download models on demand."
@@ -118,7 +125,7 @@ rm -rf "$APP_BUNDLE/Contents/Resources/_internal"
 mkdir -p "$APP_BUNDLE/Contents/Resources"
 ditto "$TAURI_DIR/_internal" "$APP_BUNDLE/Contents/Resources/_internal"
 log_ok "Python runtime staged ($(folder_size_mb "$APP_BUNDLE/Contents/Resources/_internal") MB)"
-for _resource in phonon-worker voice-worker apple-polish resources; do
+for _resource in phonon-worker tinyasr-worker voice-worker apple-polish resources; do
   [[ -d "$TAURI_DIR/$_resource" ]] || fail "Missing bundle resource: $TAURI_DIR/$_resource"
   rm -rf "$APP_BUNDLE/Contents/Resources/$_resource"
   ditto "$TAURI_DIR/$_resource" "$APP_BUNDLE/Contents/Resources/$_resource"
@@ -181,6 +188,9 @@ else
   sign_stable_requirement \
     "$APP_BUNDLE/Contents/Resources/voice-worker/ground-control-voice-worker" \
     "com.groundcontrol.app.voice-worker"
+  sign_stable_requirement \
+    "$APP_BUNDLE/Contents/Resources/tinyasr-worker/ground-control-tinyasr-worker" \
+    "com.groundcontrol.app.tinyasr-worker"
   codesign --force --sign - \
     --requirements '=designated => identifier "com.groundcontrol.app"' \
     "$APP_BUNDLE" >/dev/null 2>&1 || fail "ad-hoc codesign failed"

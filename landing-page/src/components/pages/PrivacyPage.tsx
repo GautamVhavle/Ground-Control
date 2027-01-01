@@ -18,7 +18,7 @@ import { PageHero, RESOURCE_CARD, ResourceShell, TextLink } from "./ResourceShel
 
 const LOCAL_STEPS = [
   { icon: Mic2, title: "Microphone", detail: "Audio is captured by the native app." },
-  { icon: Laptop, title: "Speech to text", detail: "Phonon 2.5 or an optional Whisper model runs locally." },
+  { icon: Laptop, title: "Speech to text", detail: "Phonon 2.5, TinyASR or an optional Whisper model runs locally." },
   { icon: FileKey2, title: "Polish", detail: "Default, tone, translation, and local prompts use the selected on-device engine." },
   { icon: History, title: "History", detail: "Transcripts, settings, modes, and imports remain in local app data." },
 ] as const;

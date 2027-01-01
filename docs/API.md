@@ -24,7 +24,7 @@ The port is configurable via application settings.
 
 Notes
 - `GET /api/system/info` detects the GPU through ctranslate2 and `nvidia-smi` (no PyTorch). The result is cached for the process lifetime, and `cuda_version` is always `null`.
-- `GET /api/system/capabilities` returns `platform`, `arch`, `ram_total_mb`, `disk_free_mb`, `has_cuda_gpu`, `gpu_name`, `phonon_worker_available` and `voice_worker_available`. It is the same profile used to judge each model in `GET /api/models`.
+- `GET /api/system/capabilities` returns `platform`, `arch`, `ram_total_mb`, `disk_free_mb`, `has_cuda_gpu`, `gpu_name`, `phonon_worker_available`, `tinyasr_worker_available` and `voice_worker_available`. It is the same profile used to judge each model in `GET /api/models`.
 - `GET /api/logs?lines=N` (1–5000, default 500) returns `lines`, `log_file` and `total_lines` from the daily file `groundcontrol_YYYY-MM-DD.log`. Logs are not stored in the database.
 - `GET /api/health` returns `status`, `version`, `uptime_seconds`, `modules` and `speech_model` (`idle` \| `loading` \| `ready` \| `error`). The speech model loads in the background after startup, so the endpoint answers immediately and `status` stays `ok` while `speech_model` is `loading`.
 
@@ -162,6 +162,7 @@ In Voice Agent mode nothing is copied or pasted. The question and the spoken ans
 | Method | Path                          | Description                                     |
 | ------ | ----------------------------- | ----------------------------------------------- |
 | GET    | `/api/models`                 | List models (filter by installed/type)          |
+| GET    | `/api/models/engines`         | List engine providers, runtimes, hardware, formats and current availability |
 | GET    | `/api/models/disk-usage`      | Disk usage and model directory path             |
 | GET    | `/api/models/{model_id}`      | Get model details                               |
 | POST   | `/api/models/import`          | Import/register a local model file              |
@@ -169,16 +170,17 @@ In Voice Agent mode nothing is copied or pasted. The question and the spoken ans
 | POST   | `/api/models/{model_id}/download` | Download only this catalog model (pinned files, SHA-256 verified) |
 | POST   | `/api/models/refresh`         | Re-scan model directory and update installed    |
 
-No model ships with the installer. `GET /api/models` returns the catalog entries (phonon-2, whisper-tiny/base/small, kokoro-82m) plus imported models; a catalog model is `is_installed: true` only after the user downloads it and every pinned file exists at its exact size.
+No model ships with the installer. `GET /api/models` returns the catalog entries across speech, polish, local AI and voice plus imported models. `GET /api/models/engines` reports runtime availability separately from installed model counts. A catalog model is `is_installed: true` only after the user downloads it and every pinned file exists at its exact size.
 
 Model entries (`ModelInfoResponse`) include `id`, `name`, `model_type`, `path`, `size_bytes`, `is_installed`, `is_active`, `description`, `tags`, `download_url`, `compatibility` and the speech fields:
 
-- `engine`: engine that runs the model (`whisper`, `phonon`, `voice`); empty string for non-speech models.
+- `engine`: engine that runs the model (`phonon`, `tinyasr`, `whisper`, `correction`, `llama_cpp` or `voice`).
+- `provider`: display provider such as Fermion Research, Telegram, OpenAI Whisper, Qwen, llama.cpp or Kokoro.
 - `languages`: ISO 639-1 codes the model supports, or `null` when unrestricted or unknown.
-- `is_default`: `true` for the model used on a fresh install (`phonon-2`).
+- `is_default`: `true` for the model used on a fresh install (`phonon-2.5-en`).
 - `compatibility`: `{level, summary, reasons}` for catalog models, or `null` otherwise. `level` is `compatible`, `limited` (runs, below the recommended RAM) or `unsupported` (wrong OS/architecture, missing worker, or not enough free disk). `reasons` lists each blocker/warning in plain language.
 
-`POST /api/models/{model_id}/download` starts downloading **only** that model and returns `202` with `{model_id, job_ids, state}` (`job_ids` has one entry per pinned file, or one archive job for Phonon-2). Progress and completion arrive as the normal `download_progress` / `download_complete` / `download_error` WebSocket events, tagged with `model_id`. Errors: `404` unknown model, `409` already installed, already downloading, or `compatibility.level == "unsupported"` (the detail explains why), `400` model has no download source.
+`POST /api/models/{model_id}/download` starts downloading **only** that model and returns `202` with `{model_id, job_ids, state}` (`job_ids` has one entry per pinned file, or one archive job for Phonon-2). TinyASR downloads the single speech pack and its Silero VAD, tinylid and tinypar helper files from the pinned Hugging Face revision. Progress and completion arrive as the normal `download_progress` / `download_complete` / `download_error` WebSocket events, tagged with `model_id`. Errors: `404` unknown model, `409` already installed, already downloading, or `compatibility.level == "unsupported"` (the detail explains why), `400` model has no download source.
 
 `DELETE /api/models/{model_id}` removes the downloaded catalog directory (the entry stays in the catalog and can be downloaded again) or removes an imported model from the catalog.
 

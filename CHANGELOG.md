@@ -6,6 +6,38 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [1.8.0] - 2027-01-01
+
+### Added
+
+- **Telegram TinyASR speech engine.** An isolated native worker runs the pinned Apache-2.0 Rust SIMD runtime on CPU only, reports `int4-simd` metadata, forwards explicit or automatic language selection, and keeps native loading failures away from the sidecar. Phonon 2.5 English remains the only onboarding default.
+- **All 37 official TinyASR packs.** Every active pack from the pinned Hugging Face manifest is available on demand with its exact recognition languages, four SHA-256-pinned files and a compact 31 to 48 MB footprint. The catalog covers 94 recognition codes and 74 language families, with optional `tinylid` detection accepted at a 0.4 confidence threshold.
+- **Rebuilt Models dashboard.** Engine cards separate runtime readiness and installed counts. Search, task tabs, provider, language family, hardware, status and size sorting make the 51 speech choices, local polish models, local AI and voice easy to scan. Telegram packs show six featured entries first with a disclosure for the rest.
+- **Model-aware language controls and imports.** Active multilingual models expose a compact language picker with Auto-detect where supported. The import dialog explains the selected engine format, runtime availability and hardware, and a TinyASR import links one pack folder in place while rejecting multi-pack directories with a clear instruction.
+- **Official Telegram mark and notices.** TinyASR cards use the Telegram logo from telegram.org, with source and trademark details recorded in the model notices alongside updated third-party licensing for the TinyASR runtime.
+
+### Fixed
+
+- **TinyASR installed-state checks.** The pinned `tinylid.bin.gz` size was corrected to 3,877,996 bytes, so a completed four-file download is recognized as installed and shown accurately in the UI. Downloads now also fail and remove a partial file when the received byte count differs from the pinned size.
+- **Polish routing safety.** Speech routing now preserves a `None` polish result instead of converting it to the string `None` when the active engine, such as TinyASR, does not host an MLX polish model.
+- **Strict runtime checks.** Worker bindings, speech subclass metadata and typed word timing now pass strict Pyright checks alongside Ruff.
+- **Benchmark fixtures.** API benchmark fixtures now follow the current pytest-asyncio loop scope, and local cleanup accepts both documented argument forms.
+
+### Changed
+
+- **Installer remains model-free.** The frozen TinyASR worker is about 33 MB and contains the runtime and license only. Every TinyASR speech pack, Silero VAD file, tinylid model and tinypar helper downloads on demand with SHA-256 verification.
+- **Documentation and landing release.** README, macOS and development guides, API and architecture notes, landing metadata, structured data, llms.txt and the public changelog now describe the TinyASR engine, all 37 packs and version 1.8.0.
+
+### Verified
+
+- Frozen TinyASR worker smoke test loaded the real `en-ru-uk` pack and produced `Please send a quarterly report to the team before Friday afternoon.` in 0.043 seconds with the exact expected transcript.
+- The installed 1.8.0 app exposed 54 catalog entries, including 37 TinyASR packs, reported TinyASR as available with CPU-only hardware, downloaded and verified the real pack through the app, loaded it as CPU `int4-simd`, and produced a zero word-error synthetic-voice transcript in 92 ms of speech inference and 150 ms total pipeline time.
+- Real by-reference TinyASR import registered the linked folder, preserved all eight original file hashes, and removed only the registration on delete.
+- The installed app was rebuilt with no bundled weights. App bundle: 845 MB. DMG: 378 MB, below the 450 MB release budget.
+- Backend unit and integration suite: 2,399 passed, 4 skipped. Benchmark suite: 20 passed. Desktop suite: 827 passed. Playwright browser suite: 63 passed. Landing suite: 60 passed. Rust suite: 55 passed.
+
+---
+
 ## [1.7.0] - 2026-12-31
 
 ### Added
@@ -426,7 +458,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [0.1.0] - 2026-07-04
 
-[Unreleased]: https://github.com/GautamVhavle/Ground-Control/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/GautamVhavle/Ground-Control/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.8.0
 [1.7.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.7.0
 [1.6.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.6.0
 [1.5.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.5.0

@@ -13,6 +13,10 @@ MODEL_NAMES = (
     ".gguf",
     "model_q8f16.onnx",
     "voices-v1.0.bin",
+    ".tzf",
+    ".tpar",
+    "tinylid.bin",
+    "silero_vad.onnx",
 )
 
 
@@ -28,6 +32,7 @@ def test_pyinstaller_specs_do_not_collect_model_weights() -> None:
     for name in (
         "ground-control-backend.spec",
         "ground-control-phonon-worker.spec",
+        "ground-control-tinyasr-worker.spec",
         "ground-control-voice-worker.spec",
     ):
         spec = (ROOT / "backend" / name).read_text()

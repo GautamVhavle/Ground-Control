@@ -4,7 +4,7 @@
  */
 
 /** Release a visitor downloads today. Bump together with the desktop app. */
-export const APP_VERSION = "1.7.0";
+export const APP_VERSION = "1.8.0";
 
 /** Canonical external links used across the site. */
 export const LINKS = {
@@ -66,6 +66,13 @@ export const WHISPER_MODELS: WhisperModel[] = [
     speed: "Very fast",
     quality: "25 languages",
     speedStars: 5,
+  },
+  {
+    name: "TinyASR English, Russian & Ukrainian",
+    size: "38 MB",
+    speed: "Fast CPU",
+    quality: "Compact multilingual",
+    speedStars: 4,
   },
   {
     name: "Whisper Large v3 Turbo",

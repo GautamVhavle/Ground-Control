@@ -14,6 +14,20 @@ interface Release {
 
 const RELEASES: readonly Release[] = [
   {
+    version: "1.8.0",
+    date: "January 1, 2027",
+    title: "TinyASR arrives with a faster model shelf",
+    summary:
+      "Telegram TinyASR joins as a dedicated CPU speech engine with 37 on-demand packs, and Models becomes a clear multi-engine dashboard.",
+    changes: [
+      "Added the Apache-2.0 TinyASR Rust SIMD engine in an isolated native worker, with 37 checksum-pinned packs across 74 language families.",
+      "Rebuilt Models around engine readiness, tasks, providers, language families, hardware, status and size sorting while keeping Phonon 2.5 English as the onboarding default.",
+      "Added per-pack language controls, automatic language detection, collapsible Telegram packs and one-pack TinyASR custom imports that link files in place.",
+      "Kept every speech pack and helper out of the installer. Each TinyASR download stays on demand and is verified with SHA-256 before use.",
+    ],
+    tags: ["Models", "TinyASR", "CPU", "macOS"],
+  },
+  {
     version: "1.7.0",
     date: "December 31, 2026",
     title: "The full local model shelf",

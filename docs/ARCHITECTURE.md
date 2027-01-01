@@ -85,15 +85,16 @@ flowchart TB
 | SQLite                       | Yes      | Bundled with Python stdlib           |
 | Application assets           | Yes      | Icons, tray icon, default configs    |
 | Phonon worker (torch + fermion) | Yes   | Frozen separately in `phonon-worker/`, about 504 MB on disk |
-| Speech and voice models      | **No**   | Downloaded on demand when the user selects one (Phonon-2, Whisper tiny/base/small, Kokoro-82M) |
+| TinyASR worker (Rust SIMD + Python ctypes) | Yes | Frozen separately in `tinyasr-worker/`, about 33 MB on disk; no speech packs included |
+| Speech and voice models      | **No**   | Downloaded on demand when the user selects one (Phonon, TinyASR, Whisper, Kokoro-82M) |
 | LLM models                   | **No**   | Downloaded post-install by user      |
 | Third-party notices          | Yes      | `resources/THIRD_PARTY_NOTICES.txt` |
 
-No speech or voice model ships in the installer. Catalog models are downloaded on demand into the managed models directory (`%LOCALAPPDATA%\Ground Control\models\speech\<dir_name>` on Windows, `~/Library/Caches/Ground Control/models/speech/<dir_name>` on macOS) with pinned URLs, sizes and SHA-256 digests. The main sidecar has no PyTorch dependency; voice activity detection runs on the ONNX Silero model shipped inside `faster-whisper`. Torch lives only in the Phonon worker.
+No speech or voice model ships in the installer. Catalog models are downloaded on demand into the managed models directory (`~/Library/Caches/Ground Control/models/speech/<dir_name>` on macOS) with pinned URLs, sizes and SHA-256 digests. The main sidecar has no PyTorch dependency; voice activity detection runs on the ONNX Silero model shipped inside `faster-whisper`. Torch lives only in the Phonon worker. TinyASR gzip files are unpacked into a temporary directory while loading, then removed immediately.
 
 ### What Is NOT Bundled
 
-- All speech models (Phonon-2 and Whisper tiny/base/small) - downloaded on demand after a per-PC compatibility check; only the chosen model is fetched
+- All speech models (Phonon, Telegram TinyASR and Whisper) - downloaded on demand after a per-Mac compatibility check; only the chosen model is fetched
 - The Kokoro-82M voice model and voices pack - downloaded on demand from the Voice section
 - LLM models (GGUF files) - downloaded on demand
 - CUDA Toolkit - users install GPU drivers themselves; we bundle only the runtime DLLs we need
@@ -321,7 +322,7 @@ class WorkerTransport(Protocol):
 
 **Worker command** (`resolve_phonon_worker_command()` in `groundcontrol/system/paths.py`): frozen builds run `<install dir>/phonon-worker/ground-control-phonon-worker.exe`; development runs `<repo>/.venv-phonon/Scripts/python.exe -m groundcontrol_phonon_worker`. It returns `None` when the worker is not installed. The worker environment comes from `build_worker_env()` (`FERMION_DEVICE=mlx` on Apple Silicon and `cpu` elsewhere, `FERMION_CPU_THREADS`, `FERMION_P2_FAST` disabled for the MLX compatibility path, `FERMION_CACHE_DIR`, `FERMION_P2_PLANE_CACHE=0`, `HF_HUB_OFFLINE=1`, `PYTHONIOENCODING=utf-8`).
 
-**Routing, default and fallback.** `get_speech_engine()` returns a `RoutingSpeechEngine` (`groundcontrol/speech/_router.py`) that owns a `WhisperEngine` and a `PhononEngine` and picks one per model id (`phonon-2.5-en` and legacy `phonon-2` go to Phonon, `whisper-*` to Whisper). It resolves the target engine before unloading anything, and unloads the other engine before loading, so only one engine is resident. At startup the coordinator loads the persisted model (`phonon-2.5-en` by default on fresh installs; bare ids such as `base` are normalised to `whisper-base`). If that load fails and it is not already the fallback, it logs `Speech model fallback: <id> failed (<reason>) → whisper-small`, loads the fallback and reports `fallback_from` in the loaded payload. The persisted setting is never overwritten. `PhononEngine.load` finishes with a five-second silent warm-up so MLX compiles the typical dictation shape before the first real request. The API is healthy before the speech load completes.
+**Routing, default and fallback.** `get_speech_engine()` returns a `RoutingSpeechEngine` (`groundcontrol/speech/_router.py`) that owns `WhisperEngine`, `PhononEngine` and `TinyAsrEngine` instances and picks one per model id (`phonon-*` to Phonon, `tinyasr-*` to TinyASR, `whisper-*` to Whisper). `TinyAsrEngine` reuses the framed Phonon worker transport and starts the isolated `groundcontrol_tinyasr_worker`, which loads the pinned Rust library through typed `ctypes` bindings. It reports CPU-only `int4-simd` metadata, forwards the selected language, returns model-reported languages and never hosts the MLX polish model. Routing resolves the target engine before unloading anything, and unloads the other engine before loading, so only one engine is resident. At startup the coordinator loads the persisted model (`phonon-2.5-en` by default on fresh installs; bare ids such as `base` are normalised to `whisper-base`). If that load fails and it is not already the fallback, it logs `Speech model fallback: <id> failed (<reason>) → whisper-small`, loads the fallback and reports `fallback_from` in the loaded payload. The persisted setting is never overwritten. `PhononEngine.load` finishes with a five-second silent warm-up so MLX compiles the typical dictation shape before the first real request. The API is healthy before the speech load completes.
 
 ## Voice Agent and Voice Worker
 

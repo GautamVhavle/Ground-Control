@@ -112,11 +112,12 @@ jobs:
       - name: Stage placeholder bundle inputs and build the frontend
         run: |
           mkdir -p apps/desktop/src-tauri/binaries apps/desktop/src-tauri/_internal \
-            apps/desktop/src-tauri/phonon-worker apps/desktop/src-tauri/voice-worker
+            apps/desktop/src-tauri/phonon-worker apps/desktop/src-tauri/tinyasr-worker apps/desktop/src-tauri/voice-worker
           printf '#!/bin/sh\nexit 0\n' > apps/desktop/src-tauri/binaries/ground-control-backend-aarch64-apple-darwin
           chmod +x apps/desktop/src-tauri/binaries/ground-control-backend-aarch64-apple-darwin
           touch apps/desktop/src-tauri/_internal/.placeholder \
             apps/desktop/src-tauri/phonon-worker/.placeholder \
+            apps/desktop/src-tauri/tinyasr-worker/.placeholder \
             apps/desktop/src-tauri/voice-worker/.placeholder
           # The production build runs tsc -b before Vite, so a separate typecheck duplicates it.
           pnpm --filter @ground-control/desktop build

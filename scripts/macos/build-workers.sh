@@ -3,8 +3,9 @@
 #
 #   * Voice worker  (Kokoro TTS + espeak-ng) built from .venv, licences copied, smoke-tested.
 #   * Phonon worker (MLX/fermion on Apple Silicon) built from .venv-phonon, smoke-tested.
+#   * TinyASR worker (Rust SIMD CPU + ctypes) built from .venv and the pinned native dylib.
 #
-# Usage: scripts/macos/build-workers.sh [--voice-only|--phonon-only] [--clean] [--skip-smoke]
+# Usage: scripts/macos/build-workers.sh [--voice-only|--phonon-only|--tinyasr-only] [--clean] [--skip-smoke]
 # --skip-smoke is used by tagged releases so model weights are never fetched during packaging.
 set -euo pipefail
 # shellcheck source=scripts/macos/lib.sh
@@ -12,16 +13,18 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
 
 BUILD_VOICE=1
 BUILD_PHONON=1
+BUILD_TINYASR=1
 CLEAN=0
 SKIP_SMOKE=0
 for arg in "$@"; do
   case "$arg" in
-    --voice-only) BUILD_PHONON=0 ;;
-    --phonon-only) BUILD_VOICE=0 ;;
+    --voice-only) BUILD_PHONON=0; BUILD_TINYASR=0 ;;
+    --phonon-only) BUILD_VOICE=0; BUILD_TINYASR=0 ;;
+    --tinyasr-only) BUILD_VOICE=0; BUILD_PHONON=0 ;;
     --clean) CLEAN=1 ;;
     --skip-smoke) SKIP_SMOKE=1 ;;
     -h|--help)
-      echo "Usage: scripts/macos/build-workers.sh [--voice-only|--phonon-only] [--clean] [--skip-smoke]"
+      echo "Usage: scripts/macos/build-workers.sh [--voice-only|--phonon-only|--tinyasr-only] [--clean] [--skip-smoke]"
       exit 0
       ;;
     *) fail "Unknown argument: $arg" ;;
@@ -381,7 +384,102 @@ PY
   log_ok "Phonon worker staged ($(folder_size_mb "$output_dir") MB)"
 }
 
+# ---------------------------------------------------------------------------
+# TinyASR worker
+# ---------------------------------------------------------------------------
+
+build_tinyasr_worker() {
+  log_step "Building the TinyASR worker (Rust SIMD CPU)"
+  [[ -x "$VENV_PYTHON" ]] || fail ".venv not found"
+  command -v uv >/dev/null || fail "uv is required to refresh the TinyASR venv package metadata"
+  uv pip install --python "$VENV_PYTHON" --no-deps -e "$BACKEND_DIR" >/dev/null
+  "$VENV_PYTHON" -c 'import PyInstaller' || fail "The .venv lacks PyInstaller"
+  bash "$MACOS_SCRIPT_DIR/build-tinyasr.sh"
+
+  if [[ "$CLEAN" -eq 1 ]]; then
+    rm -rf "$BACKEND_DIR/build/ground-control-tinyasr-worker" "$BACKEND_DIR/dist/ground-control-tinyasr-worker"
+  fi
+  local log_file="$BACKEND_DIR/build/ground-control-tinyasr-worker-pyinstaller.log"
+  mkdir -p "$BACKEND_DIR/build"
+  log_step "Running PyInstaller (ground-control-tinyasr-worker.spec)"
+  (
+    cd "$BACKEND_DIR"
+    "$VENV_PYTHON" -m PyInstaller "${PYI_ARGS[@]}" ground-control-tinyasr-worker.spec >"$log_file" 2>&1
+  ) || {
+    tail -n 40 "$log_file" >&2 || true
+    fail "PyInstaller failed for the TinyASR worker (log: $log_file)"
+  }
+
+  local dist_dir="$BACKEND_DIR/dist/ground-control-tinyasr-worker"
+  local frozen="$dist_dir/ground-control-tinyasr-worker"
+  [[ -x "$frozen" ]] || fail "PyInstaller did not produce $frozen"
+  cp "$REPO_ROOT/licenses/tinyasr/LICENSE" "$dist_dir/tinyasr-LICENSE.txt"
+  log_ok "TinyASR worker built ($(folder_size_mb "$dist_dir") MB)"
+
+  if [[ "$SKIP_SMOKE" -eq 0 && -n "${GROUNDCONTROL_TINYASR_SMOKE_MODEL_DIR:-}" ]]; then
+    log_step "Smoke-testing the frozen TinyASR worker"
+    local fixture_wav="$BACKEND_DIR/tests/fixtures/audio/en_dictation_5s.wav"
+    require_file "$fixture_wav"
+    if ! "$VENV_PYTHON" - "$frozen" "$GROUNDCONTROL_TINYASR_SMOKE_MODEL_DIR" "$fixture_wav" <<'PY'
+import os
+import signal
+import subprocess
+import sys
+import time
+import wave
+
+import numpy as np
+
+from groundcontrol_phonon_worker.protocol import encode_audio, read_frame, write_frame
+
+exe, model_dir, wav_path = sys.argv[1:4]
+with wave.open(wav_path, "rb") as handle:
+    audio = np.frombuffer(handle.readframes(handle.getnframes()), dtype="<i2").astype(np.float32) / 32768.0
+env = dict(os.environ, GROUNDCONTROL_WORKER_LOG_LEVEL="ERROR")
+proc = subprocess.Popen([exe], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, start_new_session=True)
+try:
+    write_frame(proc.stdin, {"op": "hello"})
+    hello, _ = read_frame(proc.stdout)
+    write_frame(proc.stdin, {"op": "load", "model_dir": model_dir, "threads": 4})
+    load, _ = read_frame(proc.stdout)
+    if load.get("ok") is not True:
+        sys.exit("load failed: %r" % (load,))
+    started = time.perf_counter()
+    write_frame(proc.stdin, {"op": "transcribe", "request_id": "smoke", "sample_rate": 16000, "samples": len(audio), "language": "en"}, encode_audio(audio))
+    reply, _ = read_frame(proc.stdout)
+    elapsed = time.perf_counter() - started
+    if reply.get("ok") is not True:
+        sys.exit("transcribe failed: %r" % (reply,))
+    text = str(reply.get("text", ""))
+    if "quarterly report" not in text.lower():
+        sys.exit("unexpected transcript: %s" % text)
+    write_frame(proc.stdin, {"op": "shutdown"})
+    read_frame(proc.stdout)
+    proc.wait(timeout=10)
+    print("smoke: worker %s, %.3f s, %s" % (hello.get("worker_version"), elapsed, text))
+finally:
+    if proc.poll() is None:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        proc.wait()
+PY
+    then
+      fail "Frozen TinyASR worker smoke test failed"
+    fi
+    log_ok "Frozen TinyASR worker smoke test passed"
+  fi
+
+  log_step "Staging TinyASR worker into apps/desktop/src-tauri/tinyasr-worker"
+  local output_dir="$TAURI_DIR/tinyasr-worker"
+  rm -rf "$output_dir"
+  cp -R "$dist_dir" "$output_dir"
+  log_ok "TinyASR worker staged ($(folder_size_mb "$output_dir") MB)"
+}
+
 [[ "$BUILD_VOICE" -eq 1 ]] && build_voice_worker
 [[ "$BUILD_PHONON" -eq 1 ]] && build_phonon_worker
+[[ "$BUILD_TINYASR" -eq 1 ]] && build_tinyasr_worker
 echo
 echo "Worker build complete."
