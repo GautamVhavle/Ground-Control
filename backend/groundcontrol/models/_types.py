@@ -124,6 +124,7 @@ class ModelInfo:
         checksum_sha256: SHA-256 hex digest of the model file if known.
         download_url: Remote URL to fetch the model from, if applicable.
         engine: Identifier of the engine that runs the model (empty for non-speech models).
+        provider: Human-readable model or runtime provider.
         languages: ISO 639-1 codes the model supports, or ``None`` when unrestricted/unknown.
         is_default: True for the model used when no model has been chosen yet.
     """
@@ -140,6 +141,7 @@ class ModelInfo:
     checksum_sha256: str | None = None
     download_url: str | None = None
     engine: str = ""
+    provider: str = ""
     languages: list[str] | None = None
     is_default: bool = False
 

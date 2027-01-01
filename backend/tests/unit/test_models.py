@@ -76,6 +76,7 @@ class TestModelInfo:
         assert info.description == ""
         assert info.tags == []
         assert info.engine == ""
+        assert info.provider == ""
         assert info.languages is None
         assert info.is_default is False
 
@@ -143,6 +144,7 @@ class TestDefaultModelRegistrySeed:
         assert info is not None
         assert info.model_type == ModelType.WHISPER
         assert info.engine == "whisper"
+        assert info.provider == "OpenAI Whisper"
         assert info.languages is None
         assert info.tags == ["whisper", "tiny"]
         assert info.download_url is not None
@@ -154,6 +156,7 @@ class TestDefaultModelRegistrySeed:
         assert info is not None
         assert info.model_type == ModelType.PHONON
         assert info.engine == "phonon"
+        assert info.provider == "Fermion Research"
         assert info.languages == ["en"]
         assert info.is_default is False
         assert info.download_url is not None
@@ -270,6 +273,7 @@ class TestDefaultModelRegistrySeed:
         entries = [entry for entry in SPEECH_CATALOG if entry.engine == "tinyasr"]
         assert len(entries) == 37
         assert all(entry.model_type == ModelType.TINYASR for entry in entries)
+        assert all(entry.engine == "tinyasr" for entry in entries)
         assert all(entry.platforms == ("darwin",) for entry in entries)
         assert all(entry.requires_worker == "tinyasr" for entry in entries)
         assert all(len(entry.files) == 4 for entry in entries)
@@ -291,6 +295,15 @@ class TestDefaultModelRegistrySeed:
         assert get_catalog_entry("tinyasr-en-fa") is None
         assert tinyasr_pack_languages("en-ru-uk.tzf.gz") == ("en", "ru", "uk")
         assert tinyasr_pack_languages("custom-pack.tzf") is None
+
+    def test_tinyasr_registry_entry_metadata(self, tmp_path: Path) -> None:
+        registry = _make_registry(tmp_path / "models")
+        info = registry.get_model("tinyasr-en-ru-uk")
+        assert info is not None
+        assert info.provider == "Telegram"
+        assert info.engine == "tinyasr"
+        assert info.languages == ["en", "ru", "uk"]
+        assert info.model_type == ModelType.TINYASR
 
     def test_list_models_sorted_by_name(self, tmp_path: Path) -> None:
         registry = _make_registry(tmp_path / "models")

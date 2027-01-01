@@ -46,6 +46,7 @@ class SystemProfile:
         has_cuda_gpu: ``True`` when a CUDA-capable GPU is available.
         gpu_name: Name of the primary CUDA GPU, when known.
         phonon_worker_available: ``True`` when the Phonon-2 worker can be launched.
+        tinyasr_worker_available: ``True`` when the TinyASR worker can be launched.
         voice_worker_available: ``True`` when the voice worker can be launched.
     """
 
@@ -56,6 +57,7 @@ class SystemProfile:
     has_cuda_gpu: bool = False
     gpu_name: str | None = None
     phonon_worker_available: bool = False
+    tinyasr_worker_available: bool = False
     voice_worker_available: bool = False
 
 
@@ -123,14 +125,17 @@ def detect_system_profile(model_dir: Path | None = None) -> SystemProfile:
         logger.debug("Could not probe GPU", error=str(exc))
 
     phonon_worker_available = False
+    tinyasr_worker_available = False
     voice_worker_available = False
     try:
         from groundcontrol.system.paths import (
             resolve_phonon_worker_command,
+            resolve_tinyasr_worker_command,
             resolve_voice_worker_command,
         )
 
         phonon_worker_available = resolve_phonon_worker_command() is not None
+        tinyasr_worker_available = resolve_tinyasr_worker_command() is not None
         voice_worker_available = resolve_voice_worker_command() is not None
     except Exception as exc:  # pragma: no cover - resolution failures are environmental
         logger.debug("Could not resolve worker commands", error=str(exc))
@@ -143,6 +148,7 @@ def detect_system_profile(model_dir: Path | None = None) -> SystemProfile:
         has_cuda_gpu=has_cuda_gpu,
         gpu_name=gpu_name,
         phonon_worker_available=phonon_worker_available,
+        tinyasr_worker_available=tinyasr_worker_available,
         voice_worker_available=voice_worker_available,
     )
 
@@ -180,6 +186,8 @@ def check_compatibility(entry: CatalogEntry, profile: SystemProfile) -> ModelCom
 
     if entry.requires_worker == "phonon" and not profile.phonon_worker_available:
         blockers.append("The Phonon-2 worker is not installed on this PC.")
+    if entry.requires_worker == "tinyasr" and not profile.tinyasr_worker_available:
+        blockers.append("The TinyASR worker is not installed on this PC.")
     if entry.requires_worker == "voice" and not profile.voice_worker_available:
         blockers.append("The voice worker is not installed on this PC.")
 

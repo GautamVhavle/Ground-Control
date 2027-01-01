@@ -365,6 +365,7 @@ def get_system_capabilities() -> SystemCapabilitiesResponse:
         has_cuda_gpu=profile.has_cuda_gpu,
         gpu_name=profile.gpu_name,
         phonon_worker_available=profile.phonon_worker_available,
+        tinyasr_worker_available=profile.tinyasr_worker_available,
         voice_worker_available=profile.voice_worker_available,
     )
 

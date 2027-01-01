@@ -65,6 +65,7 @@ def _info_to_response(
         tags=info.tags,
         download_url=info.download_url,
         engine=info.engine,
+        provider=info.provider,
         languages=info.languages,
         is_default=info.is_default,
         compatibility=_compat_response(compatibility),
@@ -144,7 +145,10 @@ def list_model_engines() -> list[EngineInfoResponse]:
         EngineInfoResponse(
             id=engine.id,
             name=engine.name,
+            provider=engine.provider,
             runtime=engine.runtime,
+            accelerators=list(engine.accelerators),
+            hardware=engine.hardware,
             description=engine.description,
             model_types=list(engine.model_types),
             formats=list(engine.formats),

@@ -132,6 +132,7 @@ class TestGetSpeechStatus:
         assert body["model_size"] == "small"
         assert body["device"] == "cpu"
         assert body["compute_type"] == "int8"
+        assert body["selected_language"] == "en"
 
     def test_reports_model_identity_fields(self) -> None:
         engine = _make_engine(is_loaded=True, model_size="small", languages=["en", "de"])
