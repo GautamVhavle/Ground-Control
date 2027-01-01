@@ -96,6 +96,7 @@ Notes
 | ------ | ------------------------ | ------------------------------------------ |
 | GET    | `/api/llm/status`        | LLM provider status and enabled flag       |
 | POST   | `/api/llm/initialize`    | Initialise provider (load model/connect)   |
+| POST   | `/api/llm/provider-models` | Verify provider access and fetch its live model list |
 | POST   | `/api/llm/shutdown`      | Shut down provider and free resources      |
 | POST   | `/api/llm/toggle`        | Enable/disable LLM post-processing         |
 | GET    | `/api/llm/providers`     | Auto-detect available providers            |
@@ -109,6 +110,7 @@ Notes
 | POST   | `/api/llm/modes/{id}/pin`       | Toggle dashboard pin on a mode       |
 
 - The built-in `voice_agent` mode ("Ground Control Voice Agent") cannot have its prompt edited through `PATCH /api/llm/modes/voice_agent` (422). Its personality is `voice_agent.system_prompt` in the settings.
+- OpenCode Go requires a non-empty API key before `/api/llm/provider-models` returns the catalog. The route verifies the key through the authenticated usage endpoint, returning 400 for a missing key and 401 for a rejected key. Provider initialization also requires a selected model that exists in the live catalog.
 - Activating `voice_agent` through `POST /api/llm/modes/active` starts loading the voice engine in the background.
 - **Ask AI** receives the clipboard snapshot taken when recording starts:
   - copied text;

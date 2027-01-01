@@ -4,7 +4,7 @@
  */
 
 /** Release a visitor downloads today. Bump together with the desktop app. */
-export const APP_VERSION = "1.8.0";
+export const APP_VERSION = "1.8.1";
 
 /** Canonical external links used across the site. */
 export const LINKS = {
