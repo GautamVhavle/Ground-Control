@@ -32,7 +32,7 @@ _TINYASR_HELPERS: Final[tuple[ModelFile, ...]] = (
         name="tinylid.bin.gz",
         url=f"{_MODEL_BASE_URL}/tinylid.bin.gz",
         sha256="40237963d6012b31ac8a62a3efe887f0a1a1a07ed6dd99bf0b3e48b739029876",
-        size_bytes=3_797_996,
+        size_bytes=3_877_996,
     ),
     ModelFile(
         name="tinypar.tpar.gz",

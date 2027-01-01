@@ -29,7 +29,7 @@ import sys
 import threading
 import time
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, BinaryIO, Final, Protocol, cast
+from typing import TYPE_CHECKING, BinaryIO, ClassVar, Final, Protocol, cast
 
 import numpy as np
 import psutil
@@ -408,14 +408,15 @@ class PhononEngine:
     consecutive failure puts the engine in an error state until :meth:`load` is called again.
     """
 
-    ENGINE_ID: Final = ENGINE_PHONON
-    ENGINE_LABEL: Final = "Phonon-2"
-    ENGINE_CLIENT_NAME: Final = "PhononEngine"
-    SUPPORTED_MODEL_LABEL: Final = "Phonon"
-    WORKER_NAME: Final = "Phonon"
-    COMPUTE_TYPE: Final = PHONON_COMPUTE_TYPE
-    DEFAULT_MODEL_ID: Final = DEFAULT_SPEECH_MODEL_ID
-    DEFAULT_LANGUAGES: Final = PHONON_LANGUAGES
+    ENGINE_ID: ClassVar[str] = ENGINE_PHONON
+    ENGINE_LABEL: ClassVar[str] = "Phonon-2"
+    ENGINE_CLIENT_NAME: ClassVar[str] = "PhononEngine"
+    SUPPORTED_MODEL_LABEL: ClassVar[str] = "Phonon"
+    WORKER_NAME: ClassVar[str] = "Phonon"
+    COMPUTE_TYPE: ClassVar[str] = PHONON_COMPUTE_TYPE
+    DEFAULT_MODEL_ID: ClassVar[str] = DEFAULT_SPEECH_MODEL_ID
+    DEFAULT_LANGUAGES: ClassVar[tuple[str, ...]] = PHONON_LANGUAGES
+    CLIENT_SUPPORTS_POLISH: ClassVar[bool] = True
 
     def __init__(
         self,
@@ -758,8 +759,10 @@ class PhononEngine:
         model_dir: str | Path,
         max_tokens: int = 192,
         temperature: float = 0.0,
-    ) -> str:
+    ) -> str | None:
         """Run the on-device MLX polish model in the running worker and return its text."""
+        if not self.CLIENT_SUPPORTS_POLISH:
+            return None
         clean_messages = [
             {"role": str(message.get("role", "user")), "content": str(message.get("content", ""))}
             for message in messages
@@ -788,6 +791,8 @@ class PhononEngine:
 
     def polish_unload(self) -> None:
         """Release any MLX polish model held by the worker; best-effort."""
+        if not self.CLIENT_SUPPORTS_POLISH:
+            return
         with self._lock:
             transport = self._transport
             if transport is None or not transport.is_alive:

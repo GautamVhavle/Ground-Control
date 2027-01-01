@@ -270,6 +270,7 @@ class TestDefaultModelRegistrySeed:
             "tinylid.bin.gz",
             "tinypar.tpar.gz",
         }
+        assert summary["helpers"]["tinylid.bin.gz"]["size"] == 3_877_996
         entries = [entry for entry in SPEECH_CATALOG if entry.engine == "tinyasr"]
         assert len(entries) == 37
         assert all(entry.model_type == ModelType.TINYASR for entry in entries)
@@ -285,6 +286,7 @@ class TestDefaultModelRegistrySeed:
         assert all(len(file.sha256) == 64 for entry in entries for file in entry.files)
         flagship = get_catalog_entry("tinyasr-en-ru-uk")
         assert flagship is not None
+        assert flagship.size_bytes == 39_930_618
         assert flagship.languages == ("en", "ru", "uk")
         assert flagship.required_files == (
             "en-ru-uk.tzf.gz",

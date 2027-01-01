@@ -88,7 +88,7 @@ def _byte_pointer(data: bytes) -> tuple[Any, ct.c_void_p]:
 
 def _float_pointer(
     audio: NDArray[np.float32],
-) -> tuple[NDArray[np.float32], ct.POINTER(ct.c_float)]:
+) -> tuple[NDArray[np.float32], Any]:
     contiguous = np.ascontiguousarray(audio, dtype=np.float32)
     return contiguous, contiguous.ctypes.data_as(ct.POINTER(ct.c_float))
 

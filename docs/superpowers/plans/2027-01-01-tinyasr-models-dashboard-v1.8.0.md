@@ -52,7 +52,7 @@
 - Produces: `tinyasr_pack_languages(stem: str) -> tuple[str, ...] | None` for official custom-import filename hints.
 
 - [ ] **Step 1: Add failing catalog tests** asserting 37 TinyASR entries, unique IDs, exact pack language arrays, compressed file sizes, 64-character SHA-256 values, pinned Hugging Face URLs, and `requires_worker == "tinyasr"`.
-- [ ] **Step 2: Add helper constants** with pinned gzip files: pack size and LFS SHA-256 from the Hugging Face tree, plus `silero_vad.onnx.gz` (`1,936,861`, `4f4fd094...`), `tinylid.bin.gz` (`3,797,996`, `40237963...`), and `tinypar.tpar.gz` (`714,826`, `cc84c450...`).
+- [ ] **Step 2: Add helper constants** with pinned gzip files: pack size and LFS SHA-256 from the Hugging Face tree, plus `silero_vad.onnx.gz` (`1,936,861`, `4f4fd094...`), `tinylid.bin.gz` (`3,877,996`, `40237963...`), and `tinypar.tpar.gz` (`714,826`, `cc84c450...`).
 - [ ] **Step 3: Implement `_tinyasr_catalog.py`** with one immutable row per active pack. Each entry uses `dir_name=f"tinyasr-{pack}"`, `required_files` of the four gzip files, `languages` copied from `models.json`, `platforms=("darwin",)`, `min_ram_mb=1024`, `min_free_disk_mb=512`, `gpu_optional=False`, and `measure_size=True`.
 - [ ] **Step 4: Add all entries** to `MODEL_CATALOG` and `_SPEECH_MODEL_IDS`. Keep the total speech count at 14 existing plus 37 TinyASR entries.
 - [ ] **Step 5: Add compatibility tests** proving TinyASR is compatible on arm64 macOS when the worker is present, incompatible when the worker is missing, and unavailable on non-macOS.

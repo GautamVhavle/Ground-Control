@@ -80,11 +80,18 @@ def _word_record(raw: dict[str, object]) -> dict[str, object] | None:
     text = str(raw.get("text", ""))
     if not text:
         return None
-    try:
-        start = float(raw.get("start", 0.0))
-        end = float(raw.get("end", start))
-    except (TypeError, ValueError):
-        start = end = 0.0
+    start_value = raw.get("start")
+    start = (
+        float(start_value)
+        if isinstance(start_value, (int, float)) and not isinstance(start_value, bool)
+        else 0.0
+    )
+    end_value = raw.get("end")
+    end = (
+        float(end_value)
+        if isinstance(end_value, (int, float)) and not isinstance(end_value, bool)
+        else start
+    )
     return {
         "text": text,
         "start": start,
