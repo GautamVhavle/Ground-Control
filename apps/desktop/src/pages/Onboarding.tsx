@@ -47,6 +47,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { ModelMark } from "@/components/models/ModelMark";
 import { Spinner } from "@/components/ui/spinner";
 import { Progress } from "@/components/ui/progress";
 import { LOGO_SRC } from "@/lib/assets";
@@ -57,8 +58,19 @@ import { useConnectionStore } from "@/stores/connection";
 import { useNavigationStore } from "@/stores/navigation";
 import { notify } from "@/stores/notifications";
 import { useWebSocketMessages } from "@/hooks/useWebSocketMessages";
-import { HttpError, type DownloadJobResponse, type ModelInfoResponse, type WebSocketMessage } from "@/types/api";
+import {
+  HttpError,
+  type DownloadJobResponse,
+  type ModelInfoResponse,
+  type WebSocketMessage,
+} from "@/types/api";
 import { ACTIVE_DOWNLOAD_STATES, summarizeModelDownloads } from "@/lib/modelDownloads";
+import {
+  featuredTinyAsrPacks,
+  formatLanguageSummary,
+  groupModelsByProvider,
+  isSpeechModel,
+} from "@/lib/modelCatalog";
 
 // ---------------------------------------------------------------------------
 // Step metadata  (step 0 is the welcome screen - not shown in progress bar)
@@ -128,7 +140,9 @@ function MicStep({ selectedDevice, onSelect, baseUrl }: MicStepProps) {
     return (
       <div className="flex items-center justify-between gap-2 text-sm text-destructive">
         Could not load audio devices. Check your microphone.
-        <Button variant="ghost" onClick={() => void refetch()}>Retry</Button>
+        <Button variant="ghost" onClick={() => void refetch()}>
+          Retry
+        </Button>
       </div>
     );
   }
@@ -140,7 +154,9 @@ function MicStep({ selectedDevice, onSelect, baseUrl }: MicStepProps) {
       {deviceList.length === 0 ? (
         <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
           No input devices found. Connect a microphone.
-          <Button variant="ghost" onClick={() => void refetch()}>Refresh</Button>
+          <Button variant="ghost" onClick={() => void refetch()}>
+            Refresh
+          </Button>
         </div>
       ) : (
         <Select
@@ -160,7 +176,6 @@ function MicStep({ selectedDevice, onSelect, baseUrl }: MicStepProps) {
           </SelectContent>
         </Select>
       )}
-
     </div>
   );
 }
@@ -169,16 +184,32 @@ function MicStep({ selectedDevice, onSelect, baseUrl }: MicStepProps) {
 // Step 2 - Model selection and download
 // ---------------------------------------------------------------------------
 
-/** Engines whose registry entries are speech-to-text models. */
-const SPEECH_ENGINES: readonly string[] = ["whisper", "phonon"];
-
 /** Poll interval while a model download is in flight. */
 const MODEL_DOWNLOAD_POLL_MS = 1000;
 const PREFERRED_ONBOARDING_MODEL_ID = "phonon-2.5-en";
+const TINYASR_PREVIEW_COUNT = 6;
+
+const ENGINE_LABELS: Readonly<Record<string, string>> = {
+  phonon: "Phonon",
+  tinyasr: "TinyASR on CPU",
+  whisper: "Whisper",
+};
 
 /** Sorts lighter (smaller) models first. */
 function bySizeAscending(a: ModelInfoResponse, b: ModelInfoResponse): number {
   return a.size_bytes - b.size_bytes;
+}
+
+function formatModelSize(bytes: number): string {
+  if (bytes <= 0) return "";
+  const mb = bytes / 1_048_576;
+  return mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${Math.round(mb)} MB`;
+}
+
+function providerSummary(models: readonly ModelInfoResponse[]): string {
+  const engines = [...new Set(models.map((model) => ENGINE_LABELS[model.engine] ?? model.engine))];
+  const count = `${models.length} ${models.length === 1 ? "model" : "models"}`;
+  return engines.length > 0 ? `${engines.join(" · ")} · ${count}` : count;
 }
 
 /**
@@ -190,7 +221,7 @@ function bySizeAscending(a: ModelInfoResponse, b: ModelInfoResponse): number {
  */
 function pickInitialModel(models: readonly ModelInfoResponse[]): ModelInfoResponse | undefined {
   const compatible = models
-    .filter((model) => SPEECH_ENGINES.includes(model.engine))
+    .filter(isSpeechModel)
     .filter((model) => model.compatibility?.level !== "unsupported")
     .sort(bySizeAscending);
   return (
@@ -215,9 +246,13 @@ interface ModelStepProps {
 }
 
 function ModelStep({ selectedModelId, onSelect, onStateChange, baseUrl }: ModelStepProps) {
-  const [showOtherModels, setShowOtherModels] = useState(false);
+  const [showAllTinyAsr, setShowAllTinyAsr] = useState(false);
   const queryClient = useQueryClient();
-  const { data: models, isLoading: modelsLoading, error: modelsError } = useQuery({
+  const {
+    data: models,
+    isLoading: modelsLoading,
+    error: modelsError,
+  } = useQuery({
     queryKey: ["models", baseUrl],
     queryFn: () => fetchModels(baseUrl),
   });
@@ -355,11 +390,11 @@ function ModelStep({ selectedModelId, onSelect, onStateChange, baseUrl }: ModelS
     );
   }
 
-  const speechModels = models
-    .filter((model) => SPEECH_ENGINES.includes(model.engine))
-    .sort(bySizeAscending);
+  const speechModels = models.filter(isSpeechModel).sort(bySizeAscending);
   const primaryModel = pickInitialModel(speechModels);
   const otherModels = speechModels.filter((model) => model.id !== primaryModel?.id);
+  const otherGroups = groupModelsByProvider(otherModels);
+  const otherModelCount = otherModels.length;
   const renderModelCard = (model: ModelInfoResponse) => {
     const summary = summarizeModelDownloads(downloads, model.id, model.size_bytes);
     const isThisDownloading =
@@ -369,8 +404,27 @@ function ModelStep({ selectedModelId, onSelect, onStateChange, baseUrl }: ModelS
         key={model.id}
         model={model}
         isSelected={selectedModelId === model.id}
-        isRecommended={model.id === PREFERRED_ONBOARDING_MODEL_ID || model.tags.includes("recommended")}
+        isRecommended={
+          model.id === PREFERRED_ONBOARDING_MODEL_ID || model.tags.includes("recommended")
+        }
         isDownloading={isThisDownloading}
+        progress={summary.progress}
+        downloadedBytes={summary.downloadedBytes}
+        totalBytes={summary.totalBytes}
+        downloadError={summary.error}
+        onSelect={() => selectModel(model, true)}
+      />
+    );
+  };
+  const renderCompactRow = (model: ModelInfoResponse) => {
+    const summary = summarizeModelDownloads(downloads, model.id, model.size_bytes);
+    const isDownloading = summary.active || (isDownloadPending && downloadVariables === model.id);
+    return (
+      <CompactModelRow
+        key={model.id}
+        model={model}
+        isSelected={selectedModelId === model.id}
+        isDownloading={isDownloading}
         progress={summary.progress}
         downloadedBytes={summary.downloadedBytes}
         totalBytes={summary.totalBytes}
@@ -381,39 +435,103 @@ function ModelStep({ selectedModelId, onSelect, onStateChange, baseUrl }: ModelS
   };
 
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">
-        Choose a speech model. Start with Phonon 2.5 English. It downloads from the official
-        source, verifies its files, and loads before you continue. You can switch later in Models.
-      </p>
+    <div className="space-y-5">
+      <div className="space-y-1.5">
+        <p className="text-sm leading-6 text-muted-foreground">
+          Start with Phonon 2.5 English. It is the fastest setup and the only model downloaded
+          automatically. You can choose another provider below or switch later in Models.
+        </p>
+      </div>
 
-      {primaryModel && <div className="space-y-2">{renderModelCard(primaryModel)}</div>}
-
-      {otherModels.length > 0 && (
-        <div className="space-y-3">
-          <button
-            type="button"
-            className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            aria-expanded={showOtherModels || selectedModelId !== primaryModel?.id}
-            onClick={() => setShowOtherModels((open) => !open)}
-          >
-            <ChevronRight
-              className={`h-3.5 w-3.5 transition-transform ${showOtherModels || selectedModelId !== primaryModel?.id ? "rotate-90" : ""}`}
-            />
-            Choose a different speech model
-          </button>
-          {(showOtherModels || selectedModelId !== primaryModel?.id) && (
-            <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
-              {otherModels.map(renderModelCard)}
-            </div>
-          )}
-        </div>
+      {primaryModel && (
+        <section aria-label="Default speech model" className="space-y-2">
+          <div className="flex items-center justify-between px-1">
+            <h3 className="section-label !mb-0">DEFAULT SPEECH MODEL</h3>
+            <span className="text-[10px] font-medium text-[#64b5ff]">Selected automatically</span>
+          </div>
+          <div className="rounded-[16px] border border-[#0A84FF]/25 bg-[#0A84FF]/[0.055] p-1.5">
+            {renderModelCard(primaryModel)}
+          </div>
+        </section>
       )}
 
-      <p className="text-[11px] leading-5 text-muted-foreground">
-        Kokoro voice, Local Polish, and other optional models are downloaded later only when you
-        choose them. The installer contains no speech or voice model weights.
-      </p>
+      {otherModelCount > 0 && (
+        <section
+          aria-labelledby="other-speech-models-heading"
+          className="overflow-hidden rounded-[16px] border border-white/[0.075] bg-white/[0.025]"
+        >
+          <div className="flex items-start justify-between gap-3 border-b border-white/[0.065] px-3.5 py-3">
+            <div className="min-w-0">
+              <h3
+                id="other-speech-models-heading"
+                className="text-[12.5px] font-semibold text-zinc-100"
+              >
+                Other providers and models
+              </h3>
+              <p className="mt-0.5 text-[10.5px] leading-4 text-zinc-500">
+                Optional. Download only the model you want to use.
+              </p>
+            </div>
+            <span className="shrink-0 rounded-full bg-white/[0.055] px-2 py-1 text-[10px] tabular-nums text-zinc-500">
+              {otherModelCount} {otherModelCount === 1 ? "model" : "models"}
+            </span>
+          </div>
+
+          <div>
+            {otherGroups.map((group) => {
+              const isTelegram = group.provider === "Telegram";
+              const ordered = isTelegram ? featuredTinyAsrPacks(group.models) : group.models;
+              const visible =
+                isTelegram && !showAllTinyAsr ? ordered.slice(0, TINYASR_PREVIEW_COUNT) : ordered;
+              const canExpand = isTelegram && group.models.length > TINYASR_PREVIEW_COUNT;
+              return (
+                <section
+                  key={group.provider}
+                  aria-label={`${group.provider} models`}
+                  className="border-b border-white/[0.055] p-2.5 last:border-b-0"
+                >
+                  <div className="mb-2 flex items-center gap-2 px-1">
+                    <ModelMark engine={group.models[0]?.engine ?? ""} size="sm" />
+                    <div className="min-w-0 flex-1">
+                      <h4 className="truncate text-[11.5px] font-semibold text-zinc-200">
+                        {group.provider}
+                      </h4>
+                      <p className="truncate text-[9.5px] text-zinc-500">
+                        {providerSummary(group.models)}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid gap-1.5 sm:grid-cols-2">{visible.map(renderCompactRow)}</div>
+                  {canExpand && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllTinyAsr((open) => !open)}
+                      className="mt-2 inline-flex items-center gap-1 rounded-md px-1 py-1 text-[10px] font-medium text-[#64b5ff] transition-colors hover:text-[#9cccff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      aria-expanded={showAllTinyAsr}
+                    >
+                      <ChevronRight
+                        className={`h-3 w-3 transition-transform ${showAllTinyAsr ? "rotate-90" : ""}`}
+                        aria-hidden="true"
+                      />
+                      {showAllTinyAsr
+                        ? "Show fewer TinyASR packs"
+                        : `Show all ${group.models.length} TinyASR packs`}
+                    </button>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      <div className="flex items-start gap-2.5 rounded-[12px] border border-white/[0.065] bg-white/[0.02] px-3 py-2.5">
+        <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#64b5ff]" aria-hidden="true" />
+        <p className="text-[10.5px] leading-4 text-zinc-500">
+          Kokoro voice, Local Polish, and other optional models are downloaded later only when you
+          choose them. The installer contains no speech or voice model weights.
+        </p>
+      </div>
     </div>
   );
 }
@@ -445,8 +563,10 @@ function ModelCard({
   const compatibility = model.compatibility;
   const isUnsupported = compatibility?.level === "unsupported";
   const isLimited = compatibility?.level === "limited";
-  const sizeMb = model.size_bytes > 0 ? `${Math.round(model.size_bytes / 1_048_576)} MB` : null;
   const isFailed = !isInstalled && !isDownloading && downloadError !== null;
+  const languageSummary = formatLanguageSummary(model);
+  const sizeLabel = formatModelSize(model.size_bytes);
+  const metadata = [languageSummary, sizeLabel].filter(Boolean).join(" · ");
 
   return (
     <button
@@ -454,7 +574,7 @@ function ModelCard({
       onClick={onSelect}
       disabled={isUnsupported}
       className={[
-        "w-full rounded-lg border p-3 text-left transition-colors",
+        "w-full rounded-[12px] border p-3 text-left transition-colors",
         "focus-visible:ring-2 focus-visible:ring-accent outline-none",
         isUnsupported
           ? "border-border bg-surface opacity-50 cursor-not-allowed"
@@ -465,61 +585,68 @@ function ModelCard({
       aria-pressed={isUnsupported ? undefined : isSelected}
     >
       <div className="flex items-start justify-between gap-3">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <p className="font-medium text-foreground text-sm truncate">{model.name}</p>
-            {isRecommended && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-semibold text-accent">
-                <Star className="h-2.5 w-2.5" aria-hidden />
-                Recommended
-              </span>
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <ModelMark engine={model.engine} size="md" active={isSelected} />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <p className="truncate text-[13px] font-semibold text-foreground">{model.name}</p>
+              {isRecommended && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[9.5px] font-semibold text-accent">
+                  <Star className="h-2.5 w-2.5" aria-hidden />
+                  Recommended
+                </span>
+              )}
+              {isLimited && (
+                <Badge variant="warning" className="text-[9.5px]">
+                  <AlertTriangle className="mr-1 h-2.5 w-2.5" aria-hidden />
+                  Limited
+                </Badge>
+              )}
+            </div>
+            {metadata && (
+              <p className="mt-0.5 truncate text-[10.5px] text-muted-foreground">{metadata}</p>
             )}
-            {isLimited && (
-              <Badge variant="warning" className="text-[10px]">
-                <AlertTriangle className="mr-1 h-2.5 w-2.5" aria-hidden />
-                Limited
-              </Badge>
+            {model.description && (
+              <p className="mt-1 line-clamp-2 text-[11px] leading-4 text-muted-foreground">
+                {model.description}
+              </p>
+            )}
+            {isUnsupported && (
+              <p className="mt-1 text-[11px] text-destructive">
+                {compatibility.summary}
+                {compatibility.reasons.length > 0 ? ` · ${compatibility.reasons[0]}` : ""}
+              </p>
             )}
           </div>
-          {model.description && (
-            <p className="mt-0.5 text-xs text-muted-foreground line-clamp-1">{model.description}</p>
-          )}
-          {isUnsupported && (
-            <p className="mt-1 text-[11px] text-destructive">
-              {compatibility.summary}
-              {compatibility.reasons.length > 0 ? ` · ${compatibility.reasons[0]}` : ""}
-            </p>
-          )}
         </div>
 
         <div className="flex flex-col items-end gap-1 shrink-0">
-          {sizeMb && <span className="text-[11px] text-muted-foreground">{sizeMb}</span>}
           {isUnsupported ? (
-            <Badge variant="destructive" className="text-xs">
+            <Badge variant="destructive" className="text-[10px]">
               Not compatible
             </Badge>
           ) : isDownloading ? (
-            <Badge variant="secondary" className="flex items-center gap-1 text-xs">
+            <Badge variant="secondary" className="flex items-center gap-1 text-[10px]">
               <Spinner size={10} />
               Downloading {Math.round(progress)}%
             </Badge>
           ) : isFailed ? (
-            <Badge variant="destructive" className="text-xs">
+            <Badge variant="destructive" className="text-[10px]">
               Download failed
             </Badge>
           ) : isInstalled ? (
             isSelected ? (
-              <Badge variant="default" className="text-xs bg-accent text-white">
+              <Badge variant="default" className="text-[10px] bg-accent text-white">
                 <CheckCircle className="mr-1 h-3 w-3" />
                 Selected and verified
               </Badge>
             ) : (
-              <Badge variant="secondary" className="text-xs">
+              <Badge variant="secondary" className="text-[10px]">
                 Downloaded and verified
               </Badge>
             )
           ) : (
-            <Badge variant="outline" className="text-xs">
+            <Badge variant="outline" className="text-[10px]">
               Not downloaded
             </Badge>
           )}
@@ -539,6 +666,105 @@ function ModelCard({
         <p className="mt-2 text-[11px] text-destructive">
           Download failed{downloadError ? `: ${downloadError}` : ""} - click to retry.
         </p>
+      )}
+    </button>
+  );
+}
+
+interface CompactModelRowProps {
+  readonly model: ModelInfoResponse;
+  readonly isSelected: boolean;
+  readonly isDownloading: boolean;
+  readonly progress: number;
+  readonly downloadedBytes: number;
+  readonly totalBytes: number;
+  readonly downloadError: string | null;
+  readonly onSelect: () => void;
+}
+
+function CompactModelRow({
+  model,
+  isSelected,
+  isDownloading,
+  progress,
+  downloadedBytes,
+  totalBytes,
+  downloadError,
+  onSelect,
+}: CompactModelRowProps) {
+  const compatibility = model.compatibility;
+  const isUnsupported = compatibility?.level === "unsupported";
+  const isFailed = !model.is_installed && !isDownloading && downloadError !== null;
+  const languageSummary = formatLanguageSummary(model);
+  const sizeLabel = formatModelSize(model.size_bytes);
+  const detail = [languageSummary, sizeLabel].filter(Boolean).join(" · ");
+  const status = isUnsupported
+    ? "Not compatible"
+    : isDownloading
+      ? `${Math.round(progress)}%`
+      : isFailed
+        ? "Retry"
+        : model.is_installed
+          ? isSelected
+            ? "Selected"
+            : "Ready"
+          : "Download";
+
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      disabled={isUnsupported}
+      aria-pressed={isUnsupported ? undefined : isSelected}
+      className={[
+        "min-w-0 rounded-[10px] border px-2.5 py-2 text-left transition-colors",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+        isUnsupported
+          ? "cursor-not-allowed border-border bg-surface opacity-45"
+          : isSelected
+            ? "border-accent/70 bg-accent/[0.09]"
+            : "border-white/[0.065] bg-black/10 hover:border-accent/40 hover:bg-white/[0.035]",
+      ].join(" ")}
+    >
+      <span className="flex min-w-0 items-start justify-between gap-2">
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[11px] font-medium text-zinc-200">{model.name}</span>
+          {detail && (
+            <span className="mt-0.5 block truncate text-[9.5px] text-zinc-500">{detail}</span>
+          )}
+        </span>
+        <span
+          className={[
+            "shrink-0 rounded px-1.5 py-0.5 text-[9px] font-medium",
+            isUnsupported
+              ? "bg-[#FF453A]/10 text-[#ff6961]"
+              : isDownloading || isSelected
+                ? "bg-[#0A84FF]/15 text-[#64b5ff]"
+                : isFailed
+                  ? "bg-[#FF453A]/10 text-[#ff6961]"
+                  : "bg-white/[0.055] text-zinc-400",
+          ].join(" ")}
+        >
+          {isDownloading && <Spinner size={9} className="mr-1 inline-block" aria-hidden="true" />}
+          {status}
+        </span>
+      </span>
+      {isDownloading && (
+        <span className="mt-1.5 block">
+          <Progress
+            value={progress}
+            aria-label={`${model.name} download progress`}
+            className="h-1"
+          />
+          <span className="mt-1 block text-[9px] text-zinc-500">
+            {Math.round(downloadedBytes / 1_048_576)} MB of {Math.round(totalBytes / 1_048_576)} MB
+          </span>
+        </span>
+      )}
+      {isFailed && isSelected && (
+        <span className="mt-1 block text-[9.5px] leading-4 text-[#ff6961]">
+          {downloadError ? `Download failed: ${downloadError}` : "Download failed. Click to retry."}
+        </span>
       )}
     </button>
   );
@@ -572,9 +798,12 @@ function TestStep({ hotkey }: TestStepProps) {
 
   const handleCopy = useCallback(() => {
     if (!transcript) return;
-    void navigator.clipboard.writeText(transcript).then(() => {
-      notify.success("Copied", "Transcript copied to clipboard");
-    }).catch(() => notify.error("Could not copy the transcript"));
+    void navigator.clipboard
+      .writeText(transcript)
+      .then(() => {
+        notify.success("Copied", "Transcript copied to clipboard");
+      })
+      .catch(() => notify.error("Could not copy the transcript"));
   }, [transcript]);
 
   const stateLabel =
@@ -596,7 +825,9 @@ function TestStep({ hotkey }: TestStepProps) {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        {hotkey ? "Hold the shortcut, speak, then release." : "Use the microphone button to start and stop recording."}
+        {hotkey
+          ? "Hold the shortcut, speak, then release."
+          : "Use the microphone button to start and stop recording."}
       </p>
 
       {/* Hotkey + status */}
@@ -606,9 +837,15 @@ function TestStep({ hotkey }: TestStepProps) {
           <span className="text-sm text-muted-foreground">{stateLabel}</span>
         </div>
         <div className="flex items-center gap-2">
-          <Button size="sm" disabled={pending || recordingState === "processing"} onClick={() => {
-            void toggleRecording(backendUrl).catch((err: unknown) => notify.error("Recording failed", String(err)));
-          }}>
+          <Button
+            size="sm"
+            disabled={pending || recordingState === "processing"}
+            onClick={() => {
+              void toggleRecording(backendUrl).catch((err: unknown) =>
+                notify.error("Recording failed", String(err)),
+              );
+            }}
+          >
             <Mic className="h-3.5 w-3.5" />
             {recordingState === "recording" ? "Stop" : "Record"}
           </Button>
@@ -651,9 +888,8 @@ function TestStep({ hotkey }: TestStepProps) {
         <Radio className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
         <p className="text-xs text-muted-foreground leading-relaxed">
           A <span className="text-foreground font-medium">floating indicator</span> sits in the
-          corner of your screen at all times.{" "}
-          A green ring shows recording. A blue arc shows transcription in progress.
-          You can reposition or reopen it from Settings.
+          corner of your screen at all times. A green ring shows recording. A blue arc shows
+          transcription in progress. You can reposition or reopen it from Settings.
         </p>
       </div>
     </div>
@@ -692,8 +928,7 @@ export function Onboarding() {
     queryFn: () => fetchSettings(baseUrl),
   });
 
-  const hotkey =
-    settings ? settings.hotkeys.record_combination : (isMacOS() ? "alt" : "ctrl+space");
+  const hotkey = settings ? settings.hotkeys.record_combination : isMacOS() ? "alt" : "ctrl+space";
 
   const saveMicDevice = useMutation({
     mutationFn: () => patchSettings({ audio: { device_id: selectedDevice } }, baseUrl),
@@ -805,55 +1040,66 @@ export function Onboarding() {
 
   return (
     <div className="flex h-screen w-screen overflow-y-auto glass-shell p-5">
-      <div className="m-auto w-full max-w-xl">
-
+      <div className="m-auto w-full max-w-2xl">
         {/* Step indicators - hidden on welcome */}
         {!isWelcome && (
-            <div className="mb-3">
-              {/* Progress bar */}
-              <div className="mb-3 h-1 w-full rounded-full bg-border overflow-hidden">
-                <div className="h-full rounded-full bg-[#0A84FF] transition-[width]" style={{ width: `${progressPct}%` }} />
-              </div>
-
-              {/* Step pill row */}
-              <div className="flex items-center justify-center gap-2">
-                {STEPS.map(({ id, label, icon: Icon }) => {
-                  const done = step > id;
-                  const active = step === id;
-                  return (
-                    <div key={id} className="flex items-center gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <div
-                          className={[
-                            "flex h-6 w-6 items-center justify-center rounded-full border text-[10px] font-semibold transition-all duration-300",
-                            done
-                              ? "border-accent bg-accent text-white"
-                              : active
-                                ? "border-accent text-accent bg-accent/10"
-                                : "border-border text-muted-foreground",
-                          ].join(" ")}
-                          aria-current={active ? "step" : undefined}
-                        >
-                          {done ? <CheckCircle className="h-3.5 w-3.5" /> : <Icon className="h-3 w-3" />}
-                        </div>
-                        <span
-                          className={[
-                            "text-xs transition-colors duration-200",
-                            active ? "text-foreground font-medium" : "text-muted-foreground",
-                          ].join(" ")}
-                        >
-                          {label}
-                        </span>
-                      </div>
-                      {id < (STEPS[STEPS.length - 1]?.id ?? -1) && (
-                        <div className={["h-px w-6 transition-colors duration-300", done ? "bg-accent" : "bg-border"].join(" ")} />
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+          <div className="mb-3">
+            {/* Progress bar */}
+            <div className="mb-3 h-1 w-full rounded-full bg-border overflow-hidden">
+              <div
+                className="h-full rounded-full bg-[#0A84FF] transition-[width]"
+                style={{ width: `${progressPct}%` }}
+              />
             </div>
-          )}
+
+            {/* Step pill row */}
+            <div className="flex items-center justify-center gap-2">
+              {STEPS.map(({ id, label, icon: Icon }) => {
+                const done = step > id;
+                const active = step === id;
+                return (
+                  <div key={id} className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <div
+                        className={[
+                          "flex h-6 w-6 items-center justify-center rounded-full border text-[10px] font-semibold transition-all duration-300",
+                          done
+                            ? "border-accent bg-accent text-white"
+                            : active
+                              ? "border-accent text-accent bg-accent/10"
+                              : "border-border text-muted-foreground",
+                        ].join(" ")}
+                        aria-current={active ? "step" : undefined}
+                      >
+                        {done ? (
+                          <CheckCircle className="h-3.5 w-3.5" />
+                        ) : (
+                          <Icon className="h-3 w-3" />
+                        )}
+                      </div>
+                      <span
+                        className={[
+                          "text-xs transition-colors duration-200",
+                          active ? "text-foreground font-medium" : "text-muted-foreground",
+                        ].join(" ")}
+                      >
+                        {label}
+                      </span>
+                    </div>
+                    {id < (STEPS[STEPS.length - 1]?.id ?? -1) && (
+                      <div
+                        className={[
+                          "h-px w-6 transition-colors duration-300",
+                          done ? "bg-accent" : "bg-border",
+                        ].join(" ")}
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Card */}
         <Card className="glass-panel rounded-[22px]">
@@ -882,28 +1128,28 @@ export function Onboarding() {
 
           <CardContent className={isWelcome ? "pt-6" : "pb-4"}>
             <div key={step}>
-                {step === 0 && <WelcomeStep />}
-                {step === 1 && (
-                  <>
-                    <MicStep
-                      selectedDevice={selectedDevice}
-                      onSelect={setSelectedDevice}
-                      baseUrl={baseUrl}
-                    />
-                    <div className="mt-3">
-                      <MacPermissionsCard compact />
-                    </div>
-                  </>
-                )}
-                {step === 2 && (
-                  <ModelStep
-                    selectedModelId={selectedModelId}
-                    onSelect={handleSelectModel}
-                    onStateChange={handleModelStateChange}
+              {step === 0 && <WelcomeStep />}
+              {step === 1 && (
+                <>
+                  <MicStep
+                    selectedDevice={selectedDevice}
+                    onSelect={setSelectedDevice}
                     baseUrl={baseUrl}
                   />
-                )}
-                {step === 3 && <TestStep hotkey={hotkey} />}
+                  <div className="mt-3">
+                    <MacPermissionsCard compact />
+                  </div>
+                </>
+              )}
+              {step === 2 && (
+                <ModelStep
+                  selectedModelId={selectedModelId}
+                  onSelect={handleSelectModel}
+                  onStateChange={handleModelStateChange}
+                  baseUrl={baseUrl}
+                />
+              )}
+              {step === 3 && <TestStep hotkey={hotkey} />}
             </div>
           </CardContent>
         </Card>
@@ -927,7 +1173,9 @@ export function Onboarding() {
             {step > 0 && step < 3 && (
               <button
                 type="button"
-                onClick={() => completeOnboarding.mutate(undefined, { onSuccess: () => navigate("dashboard") })}
+                onClick={() =>
+                  completeOnboarding.mutate(undefined, { onSuccess: () => navigate("dashboard") })
+                }
                 disabled={isBusy}
                 className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
               >
@@ -937,7 +1185,9 @@ export function Onboarding() {
           </div>
 
           <Button
-            onClick={() => { void handleNext(); }}
+            onClick={() => {
+              void handleNext();
+            }}
             disabled={!canAdvance() || isBusy}
             className="min-w-32 gap-1 rounded-xl bg-[#0A84FF] text-[#0B1203] hover:bg-[#409CFF]"
             aria-label={step === 3 ? "Finish onboarding" : "Continue"}
@@ -969,4 +1219,3 @@ export function Onboarding() {
     </div>
   );
 }
-

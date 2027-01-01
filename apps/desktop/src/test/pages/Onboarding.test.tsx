@@ -151,7 +151,7 @@ async function goToModelStep(): Promise<void> {
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
   await screen.findByText(/select an input device/i);
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-  await screen.findByText(/choose a speech model/i);
+  await screen.findByText(/start with phonon 2\.5 english/i);
 }
 
 beforeEach(() => {
@@ -175,10 +175,7 @@ describe("Onboarding - loadModel mutation", () => {
   it("loads the selected model via postSpeechLoad", async () => {
     render(<Onboarding />);
     await captureLoadModelOptions().mutationFn("base");
-    expect(mockPostSpeechLoad).toHaveBeenCalledWith(
-      { model_id: "base" },
-      "http://127.0.0.1:8741",
-    );
+    expect(mockPostSpeechLoad).toHaveBeenCalledWith({ model_id: "base" }, "http://127.0.0.1:8741");
   });
 
   it("invalidates speech-status on success", () => {
@@ -222,12 +219,7 @@ describe("Onboarding - model step", () => {
         "true",
       );
     });
-    expect(screen.queryByRole("button", { name: /tiny/i })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /choose a different speech model/i }));
-    expect(screen.getByRole("button", { name: /tiny/i })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
+    expect(screen.getByRole("button", { name: /tiny/i })).toHaveAttribute("aria-pressed", "false");
   });
 
   it("prefers Phonon 2.5 English during onboarding", async () => {
@@ -264,6 +256,7 @@ describe("Onboarding - model step", () => {
     await waitFor(() => {
       expect(mutate).toHaveBeenCalledWith("phonon-2.5-en", expect.anything());
     });
+    expect(mutate).toHaveBeenCalledTimes(1);
   });
 
   it("falls back to the first installed model when none is the default", async () => {
@@ -279,7 +272,6 @@ describe("Onboarding - model step", () => {
         "true",
       );
     });
-    fireEvent.click(screen.getByRole("button", { name: /choose a different speech model/i }));
     expect(screen.getByRole("button", { name: /charlie/i })).toHaveAttribute(
       "aria-pressed",
       "false",
@@ -356,10 +348,7 @@ describe("Onboarding - on-demand model download", () => {
     mockModels([makeModel({ is_installed: true, is_default: true })]);
     await goToModelStep();
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /base/i })).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
+      expect(screen.getByRole("button", { name: /base/i })).toHaveAttribute("aria-pressed", "true");
     });
     expect(mutate).not.toHaveBeenCalled();
   });
@@ -370,10 +359,7 @@ describe("Onboarding - on-demand model download", () => {
     ]);
     await goToModelStep();
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /base/i })).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
+      expect(screen.getByRole("button", { name: /base/i })).toHaveAttribute("aria-pressed", "true");
     });
     expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
     expect(screen.getByText("Not downloaded")).toBeInTheDocument();
@@ -398,12 +384,8 @@ describe("Onboarding - on-demand model download", () => {
     ]);
     await goToModelStep();
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /tiny/i })).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
+      expect(screen.getByRole("button", { name: /tiny/i })).toHaveAttribute("aria-pressed", "true");
     });
-    fireEvent.click(screen.getByRole("button", { name: /choose a different speech model/i }));
     const phononCard = screen.getByRole("button", { name: /phonon-2/i });
     expect(phononCard).toBeDisabled();
     expect(screen.getByText("Not compatible")).toBeInTheDocument();
@@ -411,9 +393,7 @@ describe("Onboarding - on-demand model download", () => {
 
   it("shows download progress for the selected model", async () => {
     mockModels(
-      [
-        makeModel({ id: "whisper-base", name: "Base", is_installed: false, is_default: true }),
-      ],
+      [makeModel({ id: "whisper-base", name: "Base", is_installed: false, is_default: true })],
       null,
       [makeDownloadJob({ downloaded_bytes: 74_000_000, total_bytes: 148_000_000 })],
     );
@@ -442,20 +422,87 @@ describe("Onboarding - on-demand model download", () => {
     );
     await goToModelStep();
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /tiny/i })).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
+      expect(screen.getByRole("button", { name: /tiny/i })).toHaveAttribute("aria-pressed", "true");
     });
-    fireEvent.click(screen.getByRole("button", { name: /choose a different speech model/i }));
     fireEvent.click(screen.getByRole("button", { name: /base/i }));
     await waitFor(() => {
       expect(mockCancelDownload).toHaveBeenCalledWith("job-tiny", "http://127.0.0.1:8741");
     });
-    expect(screen.getByRole("button", { name: /base/i })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.getByRole("button", { name: /base/i })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("lists every speech provider with logos and expands all TinyASR packs", async () => {
+    mockModels([
+      makeModel({
+        id: "phonon-2.5-en",
+        name: "Phonon 2.5 English",
+        engine: "phonon",
+        model_type: "phonon",
+        is_default: true,
+      }),
+      makeModel({
+        id: "phonon-nano",
+        name: "Phonon Nano",
+        engine: "phonon",
+        model_type: "phonon",
+      }),
+      makeModel({
+        id: "tinyasr-en-ru-uk",
+        name: "TinyASR English, Russian & Ukrainian",
+        engine: "tinyasr",
+        model_type: "tinyasr",
+      }),
+      makeModel({
+        id: "tinyasr-en-es-it-pt",
+        name: "TinyASR Spanish, Italian & Portuguese",
+        engine: "tinyasr",
+        model_type: "tinyasr",
+      }),
+      makeModel({
+        id: "tinyasr-fr-de",
+        name: "TinyASR French & German",
+        engine: "tinyasr",
+        model_type: "tinyasr",
+      }),
+      makeModel({
+        id: "tinyasr-hi-mr-ur",
+        name: "TinyASR Hindi, Marathi & Urdu",
+        engine: "tinyasr",
+        model_type: "tinyasr",
+      }),
+      makeModel({
+        id: "tinyasr-zh",
+        name: "TinyASR Chinese",
+        engine: "tinyasr",
+        model_type: "tinyasr",
+      }),
+      makeModel({
+        id: "tinyasr-ar",
+        name: "TinyASR Arabic",
+        engine: "tinyasr",
+        model_type: "tinyasr",
+      }),
+      makeModel({
+        id: "tinyasr-ja",
+        name: "TinyASR Japanese",
+        engine: "tinyasr",
+        model_type: "tinyasr",
+        languages: ["ja"],
+      }),
+      makeModel({ id: "whisper-base", name: "Whisper Base", engine: "whisper" }),
+    ]);
+    await goToModelStep();
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Fermion Research" })).toBeInTheDocument();
+    });
+    expect(screen.getByRole("heading", { name: "Telegram" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "OpenAI Whisper" })).toBeInTheDocument();
+    expect(screen.queryByText("TinyASR Japanese")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show all 7 TinyASR packs" }));
+
+    expect(screen.getByText("TinyASR Japanese")).toBeInTheDocument();
   });
 
   it("download mutation calls downloadModel and reports failures", async () => {
@@ -468,10 +515,7 @@ describe("Onboarding - on-demand model download", () => {
       onError: (err: Error) => void;
     };
     await downloadOptions.mutationFn("whisper-base");
-    expect(mockDownloadModel).toHaveBeenCalledWith(
-      "whisper-base",
-      "http://127.0.0.1:8741",
-    );
+    expect(mockDownloadModel).toHaveBeenCalledWith("whisper-base", "http://127.0.0.1:8741");
     downloadOptions.onError(new Error("disk full"));
     expect(mockNotifyError).toHaveBeenCalledWith("Could not download model", "disk full");
   });
