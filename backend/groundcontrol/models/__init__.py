@@ -64,6 +64,7 @@ from groundcontrol.models._engines import (
 )
 from groundcontrol.models._types import (
     ENGINE_PHONON,
+    ENGINE_TINYASR,
     ENGINE_VOICE,
     ENGINE_WHISPER,
     CompatibilityLevel,
@@ -80,6 +81,7 @@ __all__ = [
     "DEFAULT_SPEECH_MODEL_ID",
     "ENGINE_LLAMA_CPP",
     "ENGINE_PHONON",
+    "ENGINE_TINYASR",
     "ENGINE_VOICE",
     "ENGINE_WHISPER",
     "FALLBACK_SPEECH_MODEL_ID",

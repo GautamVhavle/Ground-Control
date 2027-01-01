@@ -77,11 +77,16 @@ VOICE_VOICES_FILE: Final = "voices-v1.0.bin"
 VOICE_WORKER_DIR_NAME: Final = "voice-worker"
 VOICE_WORKER_BASENAME: Final = "ground-control-voice-worker"
 VOICE_WORKER_MODULE: Final = "groundcontrol_voice_worker"
+TINYASR_WORKER_DIR_NAME: Final = "tinyasr-worker"
+TINYASR_WORKER_BASENAME: Final = "ground-control-tinyasr-worker"
+TINYASR_WORKER_MODULE: Final = "groundcontrol_tinyasr_worker"
+TINYASR_NATIVE_LIBRARY_NAME: Final = "libtinyasr.dylib"
 DEV_VENV_NAME: Final = ".venv"
 
 _EXE_SUFFIX: Final = ".exe" if sys.platform == "win32" else ""
 PHONON_WORKER_EXE_NAME: Final = f"{PHONON_WORKER_BASENAME}{_EXE_SUFFIX}"
 VOICE_WORKER_EXE_NAME: Final = f"{VOICE_WORKER_BASENAME}{_EXE_SUFFIX}"
+TINYASR_WORKER_EXE_NAME: Final = f"{TINYASR_WORKER_BASENAME}{_EXE_SUFFIX}"
 
 
 def _is_windows() -> bool:
@@ -465,6 +470,46 @@ def resolve_voice_worker_command() -> list[str] | None:
     if not dev_python.is_file():
         return None
     return [str(dev_python), "-m", VOICE_WORKER_MODULE]
+
+
+def resolve_tinyasr_native_library() -> Path | None:
+    """Return the built TinyASR dynamic library, or ``None`` when it is absent."""
+    if not _is_macos():
+        return None
+    override = os.environ.get("GROUNDCONTROL_TINYASR_LIBRARY", "").strip()
+    if override:
+        candidate = Path(override).expanduser()
+        return candidate if candidate.is_file() else None
+    if is_frozen():
+        for root in _frozen_resource_roots():
+            for candidate in (
+                root / TINYASR_WORKER_DIR_NAME / "_internal" / TINYASR_NATIVE_LIBRARY_NAME,
+                root / TINYASR_WORKER_DIR_NAME / TINYASR_NATIVE_LIBRARY_NAME,
+            ):
+                if candidate.is_file():
+                    return candidate
+        return None
+    candidate = (
+        _repo_root() / "native" / "tinyasr" / "target" / "release" / TINYASR_NATIVE_LIBRARY_NAME
+    )
+    return candidate if candidate.is_file() else None
+
+
+def resolve_tinyasr_worker_command() -> list[str] | None:
+    """Return the command for the isolated TinyASR worker, or ``None`` when unavailable.
+
+    Production uses the bundled ``tinyasr-worker`` folder. Development uses the main
+    ``.venv`` Python module and requires the locally built ``libtinyasr.dylib``.
+    """
+    if is_frozen():
+        worker_exe = _find_frozen_worker(TINYASR_WORKER_DIR_NAME, TINYASR_WORKER_EXE_NAME)
+        return [str(worker_exe)] if worker_exe is not None else None
+    if not _is_macos():
+        return None
+    dev_python = _venv_python(_repo_root() / DEV_VENV_NAME)
+    if not dev_python.is_file() or resolve_tinyasr_native_library() is None:
+        return None
+    return [str(dev_python), "-m", TINYASR_WORKER_MODULE]
 
 
 def resolve_config_dir() -> Path:

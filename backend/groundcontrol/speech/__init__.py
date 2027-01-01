@@ -105,6 +105,7 @@ def _build_routing_engine() -> RoutingSpeechEngine:
     from groundcontrol.config.settings import get_settings
     from groundcontrol.models import (
         ENGINE_PHONON,
+        ENGINE_TINYASR,
         ENGINE_WHISPER,
         get_model_registry,
         normalize_speech_model_id,
@@ -116,12 +117,23 @@ def _build_routing_engine() -> RoutingSpeechEngine:
         build_worker_env,
         default_phonon_threads,
     )
+    from groundcontrol.speech._tinyasr import (
+        TinyAsrEngine,
+        build_tinyasr_worker_env,
+        default_tinyasr_threads,
+    )
     from groundcontrol.speech._types import PhononUnavailableError
     from groundcontrol.speech._whisper import WhisperEngine
-    from groundcontrol.system.paths import resolve_cache_dir, resolve_phonon_worker_command
+    from groundcontrol.system.paths import (
+        resolve_cache_dir,
+        resolve_phonon_worker_command,
+        resolve_tinyasr_native_library,
+        resolve_tinyasr_worker_command,
+    )
 
     cfg = get_settings()
     phonon_threads = default_phonon_threads()
+    tinyasr_threads = default_tinyasr_threads()
 
     def phonon_transport() -> WorkerTransport:
         command = resolve_phonon_worker_command()
@@ -131,6 +143,19 @@ def _build_routing_engine() -> RoutingSpeechEngine:
         return SubprocessWorkerTransport(command, env)
 
     def phonon_model_dir(model_id: str) -> Path | None:
+        info = get_model_registry().get_model(model_id)
+        if info is None or not info.is_installed or not info.path:
+            return None
+        return Path(info.path)
+
+    def tinyasr_transport() -> WorkerTransport:
+        command = resolve_tinyasr_worker_command()
+        if command is None:
+            raise PhononUnavailableError("The TinyASR worker is not installed")
+        env = build_tinyasr_worker_env(library_path=resolve_tinyasr_native_library())
+        return SubprocessWorkerTransport(command, env)
+
+    def tinyasr_model_dir(model_id: str) -> Path | None:
         info = get_model_registry().get_model(model_id)
         if info is None or not info.is_installed or not info.path:
             return None
@@ -156,6 +181,11 @@ def _build_routing_engine() -> RoutingSpeechEngine:
                 transport_factory=phonon_transport,
                 model_dir_resolver=phonon_model_dir,
                 threads=phonon_threads,
+            ),
+            ENGINE_TINYASR: TinyAsrEngine(
+                transport_factory=tinyasr_transport,
+                model_dir_resolver=tinyasr_model_dir,
+                threads=tinyasr_threads,
             ),
         },
         engine_for,
