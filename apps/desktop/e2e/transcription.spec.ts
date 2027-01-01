@@ -3,12 +3,7 @@
  */
 
 import { test, expect } from "@playwright/test";
-import {
-  MOCK_LLM_STATUS,
-  MOCK_WHISPER_BASE_MODEL,
-  mockBackend,
-  navigateTo,
-} from "./helpers";
+import { MOCK_LLM_STATUS, MOCK_WHISPER_BASE_MODEL, mockBackend, navigateTo } from "./helpers";
 
 const MOCK_LLM_STATUS_READY = {
   ...MOCK_LLM_STATUS,
@@ -55,7 +50,9 @@ test.describe("AI provider", () => {
   });
 
   test("toggling the provider posts to the backend", async ({ page }) => {
-    await mockBackend(page);
+    await mockBackend(page, {
+      "/api/llm/status": { ...MOCK_LLM_STATUS_READY, llm_enabled: false },
+    });
     await page.route("**/api/llm/toggle", (route) =>
       route.fulfill({
         status: 200,
@@ -108,7 +105,9 @@ test.describe("AI provider", () => {
     await run.click();
 
     const request = await generated;
-    expect(request.postDataJSON()).toMatchObject({ prompt: expect.stringContaining("hello world") });
+    expect(request.postDataJSON()).toMatchObject({
+      prompt: expect.stringContaining("hello world"),
+    });
     await expect(page.getByText("Hello, world.")).toBeVisible();
   });
 

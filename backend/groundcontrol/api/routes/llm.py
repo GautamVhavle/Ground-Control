@@ -14,6 +14,7 @@ from fastapi import APIRouter, HTTPException, Request
 from loguru import logger
 from pydantic import BaseModel, Field
 
+from groundcontrol import __version__
 from groundcontrol.api.models import (
     DetectedProvidersResponse,
     LLMGenerateRequest,
@@ -201,11 +202,43 @@ async def list_provider_models(body: ProviderModelsRequest) -> ProviderModelsRes
     cfg = get_settings().llm
     provider_id = body.provider_id
     base = (body.api_base_url or "").rstrip("/")
-    api_key = body.api_key if body.api_key is not None else (cfg.api_key or "")
+    api_key = (body.api_key if body.api_key is not None else (cfg.api_key or "")).strip()
+    data: object = {}
 
     if provider_id == "opencode_go":
+        if not api_key:
+            raise HTTPException(
+                status_code=400,
+                detail="OpenCode Go: enter your Go API key before fetching models.",
+            )
         url = "https://opencode.ai/inference/go/v1/models"
-        headers = {"User-Agent": "GroundControl/1.2.0"}
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "User-Agent": f"GroundControl/{__version__}",
+        }
+        try:
+            async with httpx.AsyncClient(timeout=12.0) as client:
+                usage = await client.get(
+                    "https://opencode.ai/inference/go/v1/usage", headers=headers
+                )
+                if usage.status_code in {401, 403}:
+                    raise HTTPException(
+                        status_code=401,
+                        detail=(
+                            "OpenCode Go rejected the API key. Use your personal or "
+                            "service-account key from opencode.ai/console/go#api."
+                        ),
+                    )
+                usage.raise_for_status()
+                response = await client.get(url, headers=headers)
+                response.raise_for_status()
+                data = response.json()
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise HTTPException(
+                status_code=502, detail=f"Could not fetch provider models: {exc}"
+            ) from exc
     elif provider_id == "anthropic":
         root = base or "https://api.anthropic.com"
         url = f"{root}/v1/models?limit=1000"
@@ -218,16 +251,16 @@ async def list_provider_models(body: ProviderModelsRequest) -> ProviderModelsRes
         root = base or cfg.api_base_url or ""
         url = f"{_openai_api_root(root)}/models"
         headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
-
-    try:
-        async with httpx.AsyncClient(timeout=12.0) as client:
-            response = await client.get(url, headers=headers)
-            response.raise_for_status()
-            data = response.json()
-    except Exception as exc:
-        raise HTTPException(
-            status_code=502, detail=f"Could not fetch provider models: {exc}"
-        ) from exc
+    if provider_id != "opencode_go":
+        try:
+            async with httpx.AsyncClient(timeout=12.0) as client:
+                response = await client.get(url, headers=headers)
+                response.raise_for_status()
+                data = response.json()
+        except Exception as exc:
+            raise HTTPException(
+                status_code=502, detail=f"Could not fetch provider models: {exc}"
+            ) from exc
 
     raw_models = data.get("data") if isinstance(data, dict) else None
     if raw_models is None and isinstance(data, dict):

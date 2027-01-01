@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 from loguru import logger
 
+from groundcontrol import __version__
 from groundcontrol.llm._chat import (
     flatten_messages,
     has_images,
@@ -366,7 +367,7 @@ class OpenAICompatibleProvider(_HTTPClientProvider):
         """Probe the ``/v1/models`` endpoint to verify connectivity.
 
         Raises:
-            LLMError: If the server cannot be reached.
+            LLMError: If the server cannot be reached or rejects authentication.
         """
         try:
             resp = self._get_client().get(
@@ -374,9 +375,12 @@ class OpenAICompatibleProvider(_HTTPClientProvider):
                 headers=self._headers(),
                 timeout=_PROBE_TIMEOUT,
             )
-            # 401/403 still means the server is reachable
-            if resp.status_code not in {200, 401, 403, 404}:
-                resp.raise_for_status()
+            if resp.status_code in {401, 403}:
+                raise LLMError(
+                    f"{self.metadata().display_name}: authentication failed "
+                    f"(HTTP {resp.status_code}). Check the API key in AI Providers."
+                )
+            resp.raise_for_status()
         except LLMError:
             self._close_client()
             raise
@@ -446,6 +450,11 @@ class OpenAICompatibleProvider(_HTTPClientProvider):
             raise
         except Exception as exc:
             status = getattr(getattr(exc, "response", None), "status_code", None)
+            if status in {401, 403}:
+                raise LLMError(
+                    f"{self.metadata().display_name}: authentication failed "
+                    f"(HTTP {status}). Check the API key in AI Providers and test the connection."
+                ) from exc
             if reasoning_effort is not None and status in {400, 422}:
                 # Older compatible servers reject reasoning_effort. Retry once with the
                 # standard payload so a provider rollout cannot break cloud polish.
@@ -542,6 +551,7 @@ class OpenCodeGoProvider(OpenAICompatibleProvider):
 
     BASE_URL: Final = "https://opencode.ai/inference/go/openai/v1"
     USAGE_URL: Final = "https://opencode.ai/inference/go/v1/usage"
+    MODELS_URL: Final = "https://opencode.ai/inference/go/v1/models"
 
     def __init__(
         self,
@@ -552,15 +562,26 @@ class OpenCodeGoProvider(OpenAICompatibleProvider):
         transport: httpx.BaseTransport | None = None,
     ) -> None:
         super().__init__(
-            self.BASE_URL, model, api_key=api_key, timeout=timeout, transport=transport
+            self.BASE_URL,
+            model.strip(),
+            api_key=api_key.strip() or None,
+            timeout=timeout,
+            transport=transport,
         )
         self._session_id = session_id or str(uuid.uuid4())
 
     def _headers(self) -> dict[str, str]:
+        if not self._api_key:
+            raise LLMError(
+                "OpenCode Go: enter your Go API key from opencode.ai/console/go#api "
+                "before connecting."
+            )
+        if not self._model:
+            raise LLMError("OpenCode Go: choose a model from the live catalog before connecting.")
         headers = super()._headers()
         headers.update(
             {
-                "User-Agent": "GroundControl/1.2.0",
+                "User-Agent": f"GroundControl/{__version__}",
                 "x-opencode-session": self._session_id,
             }
         )
@@ -568,16 +589,45 @@ class OpenCodeGoProvider(OpenAICompatibleProvider):
 
     def initialize(self) -> None:
         if not self._api_key:
-            raise LLMError("OpenCode Go: an API key from opencode.ai/console is required")
+            raise LLMError(
+                "OpenCode Go: enter your Go API key from opencode.ai/console/go#api "
+                "before connecting."
+            )
+        if not self._model:
+            raise LLMError("OpenCode Go: choose a model from the live catalog before connecting.")
         try:
-            response = self._get_client().get(
+            client = self._get_client()
+            response = client.get(
                 self.USAGE_URL,
                 headers=self._headers(),
                 timeout=_PROBE_TIMEOUT,
             )
             if response.status_code in {401, 403}:
-                raise LLMError("OpenCode Go rejected the API key")
+                raise LLMError(
+                    "OpenCode Go rejected the API key. Use a personal or service-account key "
+                    "from opencode.ai/console/go#api."
+                )
             response.raise_for_status()
+            catalog_response = client.get(
+                self.MODELS_URL,
+                headers=self._headers(),
+                timeout=_PROBE_TIMEOUT,
+            )
+            catalog_response.raise_for_status()
+            catalog = catalog_response.json()
+            items = catalog.get("data") if isinstance(catalog, dict) else None
+            available = {
+                str(item.get("id") or "")
+                for item in (items if isinstance(items, list) else [])
+                if isinstance(item, dict)
+                and str(item.get("id") or "")
+                and item.get("type") in (None, "chat", "language")
+            }
+            if self._model not in available:
+                raise LLMError(
+                    f"OpenCode Go: model '{self._model}' is not available for chat. "
+                    "Fetch models and choose another."
+                )
         except LLMError:
             self._close_client()
             raise
@@ -1079,9 +1129,13 @@ class AzureOpenAIProvider(_HTTPClientProvider):
                 headers=self._headers(),
                 timeout=_PROBE_TIMEOUT,
             )
-            # 200 = working, 401/403 = auth issue but reachable,
-            # 429 = rate limited but reachable
-            if resp.status_code not in {200, 401, 403, 429}:
+            if resp.status_code in {401, 403}:
+                raise LLMError(
+                    "Azure OpenAI: authentication failed "
+                    f"(HTTP {resp.status_code}). Check the endpoint, API key and deployment."
+                )
+            # 200 = working, 429 = rate limited but reachable
+            if resp.status_code not in {200, 429}:
                 resp.raise_for_status()
         except LLMError:
             self._close_client()
