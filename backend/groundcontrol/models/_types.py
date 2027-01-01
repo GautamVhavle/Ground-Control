@@ -42,6 +42,7 @@ class ModelType(StrEnum):
 
     WHISPER = "whisper"
     PHONON = "phonon"
+    TINYASR = "tinyasr"
     VOICE = "voice"
     CORRECTION = "correction"
     GGUF = "gguf"
@@ -53,6 +54,9 @@ ENGINE_WHISPER: Final[str] = ModelType.WHISPER.value
 
 ENGINE_PHONON: Final[str] = ModelType.PHONON.value
 """Engine identifier for Phonon-2 models."""
+
+ENGINE_TINYASR: Final[str] = ModelType.TINYASR.value
+"""Engine identifier for Telegram TinyASR INT4 packs."""
 
 ENGINE_VOICE: Final[str] = ModelType.VOICE.value
 """Engine identifier for the Kokoro text-to-speech model."""
@@ -120,6 +124,7 @@ class ModelInfo:
         checksum_sha256: SHA-256 hex digest of the model file if known.
         download_url: Remote URL to fetch the model from, if applicable.
         engine: Identifier of the engine that runs the model (empty for non-speech models).
+        provider: Human-readable model or runtime provider.
         languages: ISO 639-1 codes the model supports, or ``None`` when unrestricted/unknown.
         is_default: True for the model used when no model has been chosen yet.
     """
@@ -136,6 +141,7 @@ class ModelInfo:
     checksum_sha256: str | None = None
     download_url: str | None = None
     engine: str = ""
+    provider: str = ""
     languages: list[str] | None = None
     is_default: bool = False
 

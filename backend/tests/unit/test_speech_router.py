@@ -100,6 +100,21 @@ class _NoConfigureEngine(_FakeEngine):
     configure = None  # type: ignore[assignment]
 
 
+class _NoPolishEngine(_FakeEngine):
+    """Engine that exposes polish but has no hosted polish model, like TinyASR."""
+
+    def polish(
+        self,
+        messages: object,
+        *,
+        model_dir: object,
+        max_tokens: int = 192,
+        temperature: float = 0.0,
+    ) -> str | None:
+        _ = (messages, model_dir, max_tokens, temperature)
+        return None
+
+
 def _registry(model_id: str) -> str:
     if model_id.startswith("whisper-"):
         return "whisper"
@@ -124,6 +139,19 @@ def test_router_satisfies_the_speech_engine_protocol() -> None:
     router, _, _, _ = _make()
 
     assert isinstance(router, SpeechEngine)
+
+
+@pytest.mark.unit
+def test_polish_returns_none_when_active_engine_has_no_polish_model() -> None:
+    journal: list[str] = []
+    engine = _NoPolishEngine("tinyasr", journal, ["en"])
+    router = RoutingSpeechEngine(
+        {"tinyasr": cast("SpeechEngine", engine)}, lambda _model_id: "tinyasr"
+    )
+
+    router.load("tinyasr-en")
+
+    assert router.polish([{"role": "user", "content": "hello"}], model_dir="/tmp") is None
 
 
 @pytest.mark.unit

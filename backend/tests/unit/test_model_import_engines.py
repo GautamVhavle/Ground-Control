@@ -46,13 +46,21 @@ _PHONON1_TEST_LAYOUTS = (
 @pytest.mark.unit
 def test_engine_overview_covers_supported_runtimes() -> None:
     engines = {engine.id: engine for engine in list_engines()}
-    assert {"phonon", "whisper", "correction", "llama_cpp", "voice"} <= engines.keys()
+    assert {"phonon", "tinyasr", "whisper", "correction", "llama_cpp", "voice"} <= engines.keys()
     assert engines["phonon"].source_kind == "directory"
+    assert engines["tinyasr"].provider == "Telegram"
+    assert engines["tinyasr"].accelerators == ("CPU",)
+    assert engines["tinyasr"].requires_worker == "tinyasr"
+    assert ".tzf.gz" in engines["tinyasr"].formats[0]
     assert engines["llama_cpp"].source_kind == "file"
     assert "model.fermion" in engines["phonon"].formats[0]
     assert get_engine("missing") is None
     api_engines = list_model_engines()
     assert any(item.id == "llama_cpp" and item.importable for item in api_engines)
+    tiny = next(item for item in api_engines if item.id == "tinyasr")
+    assert tiny.provider == "Telegram"
+    assert tiny.accelerators == ["CPU"]
+    assert "CPU only" in tiny.hardware
 
 
 @pytest.mark.unit
@@ -134,6 +142,51 @@ def test_whisper_and_correction_directory_validation(tmp_path: Path) -> None:
     bad = _make_dir(tmp_path / "not-a-model", ("readme.txt",))
     with pytest.raises(ModelError, match=r"config\.json"):
         registry.import_model(str(bad), engine="whisper")
+
+
+@pytest.mark.unit
+def test_tinyasr_custom_import_links_compressed_pack_and_restores(tmp_path: Path) -> None:
+    managed = tmp_path / "managed"
+    registry = DefaultModelRegistry(managed)
+    source = _make_dir(
+        tmp_path / "renamed-by-user",
+        ("en-ru-uk.tzf.gz", "silero_vad.onnx.gz"),
+    )
+
+    info = registry.import_model(str(source), engine="tinyasr", name="My TinyASR Pack")
+
+    assert info.id == "tinyasr-en-ru-uk-custom"
+    assert info.model_type == ModelType.TINYASR
+    assert info.engine == "tinyasr"
+    assert info.provider == "Imported"
+    assert info.languages == ["en", "ru", "uk"]
+    assert Path(info.path) == source.resolve()
+    restored = DefaultModelRegistry(managed).get_model(info.id)
+    assert restored is not None
+    assert restored.name == "My TinyASR Pack"
+    assert restored.is_installed is True
+    registry.delete_model(info.id)
+    assert source.exists()
+
+
+@pytest.mark.unit
+def test_tinyasr_explicit_custom_id_and_invalid_folders(tmp_path: Path) -> None:
+    registry = DefaultModelRegistry(tmp_path / "managed")
+    source = _make_dir(tmp_path / "my-pack", ("custom-pack.tzf", "silero_vad.onnx"))
+    info = registry.import_model(str(source), engine="tinyasr", model_id="my-open-pack")
+    assert info.id == "my-open-pack"
+    assert info.languages is None
+
+    missing_vad = _make_dir(tmp_path / "missing-vad", ("pack.tzf",))
+    with pytest.raises(ModelError, match=r"silero_vad\.onnx"):
+        registry.import_model(str(missing_vad), engine="tinyasr")
+
+    many = _make_dir(
+        tmp_path / "many-packs",
+        ("en-ru-uk.tzf.gz", "fr-de.tzf.gz", "silero_vad.onnx.gz"),
+    )
+    with pytest.raises(ModelError, match="contains 2 speech packs"):
+        registry.import_model(str(many), engine="tinyasr")
 
 
 @pytest.mark.unit

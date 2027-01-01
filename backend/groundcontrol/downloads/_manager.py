@@ -264,6 +264,19 @@ class DefaultDownloadManager:
             return
 
         # ------------------------------------------------------------------
+        # Size verification
+        # ------------------------------------------------------------------
+        actual_size = dest.stat().st_size if dest.exists() else 0
+        if job.total_bytes > 0 and actual_size != job.total_bytes:
+            self._fail(
+                ctx,
+                f"Downloaded size mismatch - expected {job.total_bytes} bytes, got {actual_size}",
+            )
+            with contextlib.suppress(OSError):
+                dest.unlink(missing_ok=True)
+            return
+
+        # ------------------------------------------------------------------
         # Checksum verification
         # ------------------------------------------------------------------
         if job.checksum_sha256 and not self._verify_checksum(dest, job.checksum_sha256):

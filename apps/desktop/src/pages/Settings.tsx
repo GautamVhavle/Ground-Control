@@ -32,7 +32,14 @@ import { UpdateCard } from "@/components/updates/UpdateCard";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PageShell } from "@/components/layout/PageShell";
-import { RotateCcw, PictureInPicture2, Mic2, BrainCircuit, ChartNoAxesColumn, Code2 } from "lucide-react";
+import {
+  RotateCcw,
+  PictureInPicture2,
+  Mic2,
+  BrainCircuit,
+  ChartNoAxesColumn,
+  Code2,
+} from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { MacPermissionsCard } from "@/components/settings/MacPermissionsCard";
 import { isMacOS, keyDisplayLabel } from "@/lib/platform";
@@ -95,13 +102,7 @@ function keyboardEventToCombination(e: KeyboardEvent, allowBareOption = false): 
   const key = e.key.toLowerCase();
   if (["control", "shift", "alt", "meta"].includes(key)) {
     // On macOS, holding Option alone is a first-class press-and-hold binding.
-    if (
-      allowBareOption &&
-      key === "alt" &&
-      !e.ctrlKey &&
-      !e.shiftKey &&
-      !e.metaKey
-    ) {
+    if (allowBareOption && key === "alt" && !e.ctrlKey && !e.shiftKey && !e.metaKey) {
       return "alt";
     }
     return null;
@@ -346,7 +347,9 @@ export function Settings() {
             ) : (
               <span
                 className="font-mono text-xs"
-                aria-label={appVersion ? `Application version ${appVersion}` : "Application version"}
+                aria-label={
+                  appVersion ? `Application version ${appVersion}` : "Application version"
+                }
               >
                 {appVersion ? `v${appVersion}` : "v-"}
               </span>
@@ -364,8 +367,8 @@ export function Settings() {
       />
 
       <div className="flex flex-col gap-6">
-          <MacPermissionsCard />
-          <SettingsSection title="Application">
+        <MacPermissionsCard />
+        <SettingsSection title="Application">
           <Card>
             <CardContent className="divide-y divide-border px-4 py-0">
               <SettingRow
@@ -398,9 +401,9 @@ export function Settings() {
               </SettingRow>
             </CardContent>
           </Card>
-          </SettingsSection>
+        </SettingsSection>
 
-          <SettingsSection title="Dictation shortcuts">
+        <SettingsSection title="Dictation shortcuts">
           <Card>
             <CardContent className="divide-y divide-border px-4 py-0">
               <SettingRow
@@ -491,7 +494,7 @@ export function Settings() {
               </SettingRow>
             </CardContent>
           </Card>
-          </SettingsSection>
+        </SettingsSection>
 
         <SettingsSection
           title="Dictation"
@@ -504,6 +507,12 @@ export function Settings() {
                   <LanguagePicker
                     value={settings.speech.language}
                     onSelect={(code) => patch({ speech: { language: code } })}
+                    languages={speechStatus?.languages}
+                    allowAuto={
+                      !speechStatus?.is_loaded ||
+                      speechStatus.engine === "whisper" ||
+                      speechStatus.engine === "tinyasr"
+                    }
                   />
                 </SettingRow>
                 <LanguageSupportWarning status={speechStatus} className="pb-3" />
@@ -572,7 +581,7 @@ export function Settings() {
                         ? "Qwen fallback is ready because Apple Foundation Models was slow to respond. Apple retries automatically."
                         : correctionStatus?.state === "standby"
                           ? "Selected for dictation. It loads automatically when you return to dictation."
-                        : "Apple Foundation Models is eligible on this Mac and warming in the background."
+                          : "Apple Foundation Models is eligible on this Mac and warming in the background."
                     : (correctionStatus?.model_name ?? "Choose an installed model")
                 }
               >
@@ -632,7 +641,12 @@ export function Settings() {
             <p className="text-[11px] text-muted-foreground">
               Connect a provider to use Ask AI, Voice Agent and translation.
             </p>
-            <Button variant="outline" size="sm" className="rounded-lg" onClick={() => navigate("llms")}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="rounded-lg"
+              onClick={() => navigate("llms")}
+            >
               <BrainCircuit className="h-3.5 w-3.5" aria-hidden />
               AI Providers
             </Button>
@@ -745,11 +759,21 @@ export function Settings() {
             </CardContent>
           </Card>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <Button variant="outline" size="sm" className="justify-start rounded-lg" onClick={() => navigate("productivity")}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="justify-start rounded-lg"
+              onClick={() => navigate("productivity")}
+            >
               <ChartNoAxesColumn className="h-3.5 w-3.5" aria-hidden />
               Productivity
             </Button>
-            <Button variant="outline" size="sm" className="justify-start rounded-lg" onClick={() => navigate("developer")}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="justify-start rounded-lg"
+              onClick={() => navigate("developer")}
+            >
               <Code2 className="h-3.5 w-3.5" aria-hidden />
               Developer diagnostics
             </Button>
@@ -766,4 +790,3 @@ export function Settings() {
     </PageShell>
   );
 }
-

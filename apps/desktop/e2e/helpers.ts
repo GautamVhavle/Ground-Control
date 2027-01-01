@@ -103,6 +103,7 @@ export const MOCK_SPEECH_STATUS = {
   device: null,
   compute_type: null,
   is_loading: false,
+  selected_language: null,
 };
 
 export const MOCK_HISTORY_EMPTY = {
@@ -182,6 +183,7 @@ export const MOCK_WHISPER_BASE_MODEL = {
   name: "Whisper Base",
   model_type: "whisper",
   engine: "whisper",
+  provider: "OpenAI Whisper",
   path: "C:\\models\\base",
   size_bytes: 148_000_000,
   is_installed: true,
@@ -192,6 +194,23 @@ export const MOCK_WHISPER_BASE_MODEL = {
   languages: ["en"],
   is_default: false,
   compatibility: null,
+};
+
+export const MOCK_TINYASR_ENGINE = {
+  id: "tinyasr",
+  name: "TinyASR",
+  provider: "Telegram",
+  runtime: "Rust SIMD on CPU",
+  accelerators: ["CPU"],
+  hardware: "CPU only, SIMD optimized",
+  description: "Telegram TinyASR INT4 language packs.",
+  model_types: ["tinyasr"],
+  formats: ["TinyASR directory: one *.tzf or *.tzf.gz pack plus silero_vad.onnx(.gz)"],
+  source_kind: "directory",
+  importable: true,
+  downloadable: true,
+  requires_worker: "tinyasr",
+  available: true,
 };
 
 export const MOCK_LLM_STATUS = {
@@ -344,4 +363,3 @@ export async function mockBackend(
   await mockBackendWebSocket(page);
   await mockBackendRoutes(page, overrides);
 }
-

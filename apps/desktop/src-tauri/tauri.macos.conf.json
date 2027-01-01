@@ -63,6 +63,7 @@
     },
     "resources": [
       "phonon-worker",
+      "tinyasr-worker",
       "voice-worker",
       "apple-polish",
       "resources/THIRD_PARTY_NOTICES.txt"

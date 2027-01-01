@@ -39,11 +39,17 @@ from groundcontrol.models._catalog import (
     CatalogEntry,
     get_catalog_entry,
 )
-from groundcontrol.models._engines import ENGINE_LLAMA_CPP, get_engine
+from groundcontrol.models._engines import ENGINE_LLAMA_CPP, get_engine, provider_for_model
 from groundcontrol.models._phonon_profiles import detect_phonon_layout
+from groundcontrol.models._tinyasr_catalog import tinyasr_pack_languages
+from groundcontrol.models._tinyasr_profiles import (
+    detect_tinyasr_layout,
+    inspect_tinyasr_layout,
+)
 from groundcontrol.models._types import (
     ENGINE_CORRECTION,
     ENGINE_PHONON,
+    ENGINE_TINYASR,
     ENGINE_VOICE,
     ENGINE_WHISPER,
     ModelError,
@@ -183,15 +189,22 @@ class DefaultModelRegistry:
                 f"Engine {engine!r} does not support model type {chosen_type.value!r}. "
                 f"Supported: {supported}"
             )
-        derived_id = _derive_import_id(src, model_id)
+        tinyasr_layout = inspect_tinyasr_layout(src) if engine == ENGINE_TINYASR else None
+        id_source = Path(tinyasr_layout.pack_stem) if tinyasr_layout is not None else src
+        derived_id = _derive_import_id(id_source, model_id)
         if engine == ENGINE_WHISPER and not derived_id.startswith("whisper-"):
             derived_id = f"whisper-{derived_id}"[:64]
+        elif (
+            engine == ENGINE_TINYASR and model_id is None and not derived_id.startswith("tinyasr-")
+        ):
+            derived_id = f"tinyasr-{derived_id}"[:64]
         if not _MODEL_ID_RE.fullmatch(derived_id):
             raise ModelError(
                 "Model id must be 2-64 lowercase letters, digits, dots, underscores or hyphens"
             )
         derived_id = self._available_import_id(derived_id, explicit=model_id)
 
+        tags = ["imported", engine] + ([] if chosen_type.value == engine else [chosen_type.value])
         info = ModelInfo(
             id=derived_id,
             name=name or _human_name(src.stem),
@@ -200,9 +213,9 @@ class DefaultModelRegistry:
             size_bytes=_path_size(src),
             is_installed=True,
             description=f"Imported {spec.name} model from {src.name}",
-            tags=["imported", engine]
-            + ([] if chosen_type.value == engine else [chosen_type.value]),
+            tags=tags,
             engine=engine,
+            provider=provider_for_model(engine, tags),
             languages=_detect_import_languages(src, engine),
         )
         self._catalog[derived_id] = info
@@ -240,6 +253,7 @@ class DefaultModelRegistry:
             is_installed=True,
             description=f"Imported from {src.name}",
             tags=["imported", model_type.value],
+            provider="Imported",
         )
         self._catalog[derived_id] = info
         logger.info("Model imported and registered", model_id=derived_id, path=str(dest))
@@ -377,6 +391,7 @@ class DefaultModelRegistry:
                 tags=list(entry.tags),
                 download_url=_primary_download_url(entry),
                 engine=entry.engine,
+                provider=provider_for_model(entry.engine, entry.tags),
                 languages=None if entry.languages is None else list(entry.languages),
                 is_default=entry.id in (DEFAULT_SPEECH_MODEL_ID, DEFAULT_CORRECTION_MODEL_ID),
             )
@@ -403,6 +418,8 @@ class DefaultModelRegistry:
                 continue
             try:
                 model_type = ModelType(str(raw.get("model_type", "unknown")))
+                tags = [str(tag) for tag in raw.get("tags", []) if isinstance(tag, str)]
+                engine = str(raw.get("engine") or "")
                 info = ModelInfo(
                     id=str(raw["id"]),
                     name=str(raw.get("name") or raw["id"]),
@@ -410,8 +427,9 @@ class DefaultModelRegistry:
                     path=str(raw.get("path") or ""),
                     size_bytes=int(raw.get("size_bytes") or 0),
                     description=str(raw.get("description") or ""),
-                    tags=[str(tag) for tag in raw.get("tags", []) if isinstance(tag, str)],
-                    engine=str(raw.get("engine") or ""),
+                    tags=tags,
+                    engine=engine,
+                    provider=str(raw.get("provider") or provider_for_model(engine, tags)),
                     languages=raw.get("languages")
                     if isinstance(raw.get("languages"), list)
                     else None,
@@ -440,6 +458,7 @@ class DefaultModelRegistry:
                     "description": info.description,
                     "tags": list(info.tags),
                     "engine": info.engine,
+                    "provider": info.provider,
                     "languages": info.languages,
                 }
             )
@@ -532,6 +551,7 @@ def _validate_import_source(source: Path, engine: str) -> ModelType:
     if not source.is_dir():
         labels = {
             ENGINE_PHONON: "Phonon",
+            ENGINE_TINYASR: "TinyASR",
             ENGINE_WHISPER: "Whisper",
             ENGINE_CORRECTION: "Local Polish",
             ENGINE_VOICE: "Voice",
@@ -545,6 +565,12 @@ def _validate_import_source(source: Path, engine: str) -> ModelType:
                 "Phonon-1 model layout"
             )
         return ModelType.PHONON
+    if engine == ENGINE_TINYASR:
+        try:
+            inspect_tinyasr_layout(source)
+        except ValueError as exc:
+            raise ModelError(str(exc)) from exc
+        return ModelType.TINYASR
     if engine == ENGINE_WHISPER:
         if not (source / "config.json").is_file() or not (source / "model.bin").is_file():
             raise ModelError(
@@ -566,6 +592,12 @@ def _validate_import_source(source: Path, engine: str) -> ModelType:
 
 def _detect_import_languages(source: Path, engine: str) -> list[str] | None:
     """Read declared Phonon languages from config.json without executing model code."""
+    if engine == ENGINE_TINYASR:
+        layout = detect_tinyasr_layout(source)
+        if layout is None:
+            return None
+        languages = tinyasr_pack_languages(layout.pack.path.name)
+        return list(languages) if languages else None
     if engine != ENGINE_PHONON:
         return None
     layout = detect_phonon_layout(source)

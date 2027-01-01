@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, BinaryIO, Final, Protocol
+from typing import TYPE_CHECKING, Any, BinaryIO, Final, Protocol
 
 from loguru import logger
 
@@ -250,6 +250,11 @@ class WorkerServer:
         if threads < 0:
             raise _RequestError(ERR_BAD_REQUEST, "threads must not be negative")
 
+        previous = self._model
+        if previous is not None:
+            close = getattr(previous, "close", None)
+            if callable(close):
+                close()
         self._model = None
         started = time.perf_counter()
         model = self._loader(Path(model_dir), threads)
@@ -262,7 +267,7 @@ class WorkerServer:
         tier = packed.get("tier") if isinstance(packed, Mapping) else None  # pyright: ignore[reportUnknownVariableType, reportUnknownMemberType]
         runtime = info.get("runtime")
         logger.info("Speech model loaded", load_ms=load_ms, threads=threads)
-        return {
+        response: LoadResponse = {
             "ok": True,
             "load_ms": load_ms,
             "threads": reported_threads
@@ -271,6 +276,12 @@ class WorkerServer:
             "kernel_tier": tier if isinstance(tier, str) else _UNKNOWN,
             "runtime": runtime if isinstance(runtime, str) else _UNKNOWN,
         }
+        raw_languages = info.get("languages")
+        if isinstance(raw_languages, (list, tuple)) and all(
+            isinstance(item, str) for item in raw_languages
+        ):
+            response["languages"] = [str(item) for item in raw_languages]
+        return response
 
     def _transcribe(self, header: Mapping[str, object], payload: bytes) -> TranscribeResponse:
         model = self._model
@@ -290,7 +301,13 @@ class WorkerServer:
             raise _RequestError(ERR_BAD_REQUEST, str(exc)) from exc
 
         started = time.perf_counter()
-        transcript = model.transcribe_array_detailed(audio)
+        raw_language = header.get("language")
+        language = raw_language.strip() if isinstance(raw_language, str) else ""
+        if language and getattr(model, "supports_language", False):
+            model_with_language: Any = model
+            transcript = model_with_language.transcribe_array_detailed(audio, language=language)
+        else:
+            transcript = model.transcribe_array_detailed(audio)
         decode_ms = _elapsed_ms(started)
 
         words = [_timed_text(word) for word in transcript.words]
@@ -301,7 +318,7 @@ class WorkerServer:
             decode_ms=decode_ms,
             words=len(words),
         )
-        response = {
+        response: TranscribeResponse = {
             "ok": True,
             "request_id": request_id,
             "text": transcript.text,
@@ -311,6 +328,9 @@ class WorkerServer:
             "words": words,
             "truncated": bool(transcript.truncated),
         }
+        transcript_language = getattr(transcript, "language", None)
+        if isinstance(transcript_language, str) and transcript_language:
+            response["language"] = transcript_language
         # Drop the transcript and its decoder intermediates before clearing Metal's
         # reusable-buffer cache. Clearing while they are still referenced leaves most
         # of the first warm-up allocation resident until a later request.

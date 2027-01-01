@@ -135,6 +135,21 @@ The Phonon 2.5 speech engine runs in a separate worker process with its own virt
 
 The staged model and `.venv-phonon` are git-ignored. The fixture is synthetic (Windows SAPI) and committed.
 
+## TinyASR Development
+
+Telegram TinyASR runs in a separate `tinyasr-worker` process through a small typed `ctypes` wrapper around the pinned Apache-2.0 Rust runtime. The main sidecar and installer never contain TinyASR speech packs or helper weights.
+
+```bash
+bash scripts/macos/build-tinyasr.sh                       # Build libtinyasr.dylib
+bash scripts/macos/build-workers.sh --tinyasr-only        # Build and stage the frozen worker
+
+# Optional real-pack smoke test (no model files are committed)
+GROUNDCONTROL_TINYASR_SMOKE_MODEL_DIR=/path/to/one-pack \
+  bash scripts/macos/build-workers.sh --tinyasr-only
+```
+
+The runtime source is pinned in `native/tinyasr/` and the catalog is pinned in `backend/groundcontrol/models/_tinyasr_catalog.py`. Custom TinyASR imports accept one pack directory with `*.tzf` or `*.tzf.gz`, `silero_vad.onnx` or `.gz`, and optional `tinylid` and `tinypar` helpers. Multi-pack folders are rejected with an instruction to import one pack at a time. See [the TinyASR research note](research/tinyasr-engine.md) for upstream revisions, language counts and measured latency.
+
 ### Silent end-to-end simulation
 
 Use the offline simulator when you want to verify latency or paste without opening the microphone or

@@ -29,7 +29,7 @@ import sys
 import threading
 import time
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, BinaryIO, Final, Protocol, cast
+from typing import TYPE_CHECKING, BinaryIO, ClassVar, Final, Protocol, cast
 
 import numpy as np
 import psutil
@@ -408,6 +408,16 @@ class PhononEngine:
     consecutive failure puts the engine in an error state until :meth:`load` is called again.
     """
 
+    ENGINE_ID: ClassVar[str] = ENGINE_PHONON
+    ENGINE_LABEL: ClassVar[str] = "Phonon-2"
+    ENGINE_CLIENT_NAME: ClassVar[str] = "PhononEngine"
+    SUPPORTED_MODEL_LABEL: ClassVar[str] = "Phonon"
+    WORKER_NAME: ClassVar[str] = "Phonon"
+    COMPUTE_TYPE: ClassVar[str] = PHONON_COMPUTE_TYPE
+    DEFAULT_MODEL_ID: ClassVar[str] = DEFAULT_SPEECH_MODEL_ID
+    DEFAULT_LANGUAGES: ClassVar[tuple[str, ...]] = PHONON_LANGUAGES
+    CLIENT_SUPPORTS_POLISH: ClassVar[bool] = True
+
     def __init__(
         self,
         transport_factory: Callable[[], WorkerTransport],
@@ -431,7 +441,8 @@ class PhononEngine:
         self._pending: WorkerTransport | None = None
         self._cancelled = False
         self._model_dir: Path | None = None
-        self._model_id = DEFAULT_SPEECH_MODEL_ID
+        self._model_id = self.DEFAULT_MODEL_ID
+        self._reported_languages: tuple[str, ...] = ()
         self._loading = False
         self._failures = 0
         self._error: str | None = None
@@ -493,13 +504,18 @@ class PhononEngine:
         """
         info = get_model_registry().get_model(model_id)
         entry = get_catalog_entry(model_id)
-        imported_phonon = (
-            info is not None and info.engine == ENGINE_PHONON and "imported" in info.tags
+        imported_self = (
+            info is not None and info.engine == self.ENGINE_ID and "imported" in info.tags
         )
-        if not imported_phonon and (entry is None or entry.engine != ENGINE_PHONON):
-            raise SpeechError(f"PhononEngine only supports Phonon models, got '{model_id}'")
+        if not imported_self and (entry is None or entry.engine != self.ENGINE_ID):
+            raise SpeechError(
+                f"{self.ENGINE_CLIENT_NAME} only supports {self.SUPPORTED_MODEL_LABEL} models, "
+                f"got '{model_id}'"
+            )
         if device not in ("auto", "cpu"):
-            raise SpeechError(f"Phonon-2 runs on the CPU only; device '{device}' is not supported")
+            raise SpeechError(
+                f"{self.ENGINE_LABEL} runs on the CPU only; device '{device}' is not supported"
+            )
         with self._state_lock:
             if self._loading:
                 raise SpeechError("A model load is already in progress")
@@ -515,12 +531,15 @@ class PhononEngine:
         """Resolve the model directory and start a fresh worker (caller holds the lock)."""
         model_dir = self._model_dir_resolver(model_id)
         if model_dir is None or not model_dir.is_dir():
-            raise PhononUnavailableError(f"The Phonon-2 model files were not found ({model_id})")
+            raise PhononUnavailableError(
+                f"The {self.ENGINE_LABEL} model files were not found ({model_id})"
+            )
         self._shutdown_worker()
         self._failures = 0
         self._error = None
         self._crash_reason = None
         self._model_dir = None
+        self._reported_languages = ()
         self._spawn_and_load(model_dir)
         self._model_id = model_id
         self._model_dir = model_dir
@@ -537,10 +556,12 @@ class PhononEngine:
         try:
             self._transcribe_impl(silence, SAMPLE_RATE, None)
         except SpeechError as exc:
-            logger.debug("Phonon-2 warm-up inference failed; continuing", error=str(exc))
+            logger.debug(
+                f"{self.ENGINE_LABEL} warm-up inference failed; continuing", error=str(exc)
+            )
             return
         logger.debug(
-            "Phonon-2 warm-up complete",
+            f"{self.ENGINE_LABEL} warm-up complete",
             elapsed_seconds=round(time.perf_counter() - start, 3),
         )
 
@@ -552,22 +573,24 @@ class PhononEngine:
         """Start a worker, run ``hello`` and ``load``; stop it again if anything fails."""
         with self._state_lock:
             if self._cancelled:
-                raise SpeechError("The Phonon-2 load was cancelled by an unload")
+                raise SpeechError(f"The {self.ENGINE_LABEL} load was cancelled by an unload")
             transport = self._transport_factory()
             transport.start()
             self._pending = transport
         logger.info(
-            f"Phonon worker started (pid {transport.pid}, threads {self._threads})",
+            f"{self.WORKER_NAME} worker started (pid {transport.pid}, threads {self._threads})",
             pid=transport.pid,
             threads=self._threads,
         )
         try:
             hello, _ = transport.request({"op": OP_HELLO}, b"", HELLO_TIMEOUT_SECONDS)
             if hello.get("ok") is not True:
-                raise PhononUnavailableError(_fail(hello, "The Phonon worker rejected hello"))
+                raise PhononUnavailableError(
+                    _fail(hello, f"The {self.WORKER_NAME} worker rejected hello")
+                )
             if hello.get("protocol") != PROTOCOL_VERSION:
                 raise PhononUnavailableError(
-                    f"Unsupported Phonon worker protocol {hello.get('protocol')!r}"
+                    f"Unsupported {self.WORKER_NAME} worker protocol {hello.get('protocol')!r}"
                 )
             loaded, _ = transport.request(
                 {"op": OP_LOAD, "model_dir": str(model_dir), "threads": self._threads},
@@ -576,12 +599,19 @@ class PhononEngine:
             )
             if loaded.get("ok") is not True:
                 raise PhononUnavailableError(
-                    f"Failed to load Phonon-2: {_fail(loaded, 'unknown error')}"
+                    f"Failed to load {self.ENGINE_LABEL}: {_fail(loaded, 'unknown error')}"
                 )
             self._load_ms = _int_field(loaded, "load_ms")
             self._effective_threads = _int_field(loaded, "threads")
             self._kernel_tier = _str_field(loaded, "kernel_tier")
             self._runtime = _str_field(loaded, "runtime")
+            raw_languages = loaded.get("languages")
+            if isinstance(raw_languages, list) and all(
+                isinstance(language, str) for language in raw_languages
+            ):
+                self._reported_languages = tuple(str(language) for language in raw_languages)
+            else:
+                self._reported_languages = ()
         except SpeechError:
             self._reap(transport)
             raise
@@ -604,8 +634,9 @@ class PhononEngine:
             self._failures = 0
             self._crash_reason = None
             self._cancelled = False
+            self._reported_languages = ()
             if self._transport is not None:
-                logger.info("Phonon-2 model unloading")
+                logger.info(f"{self.ENGINE_LABEL} model unloading")
             self._shutdown_worker()
 
     def _abort_load(self) -> None:
@@ -616,7 +647,7 @@ class PhononEngine:
             self._cancelled = True
             transport = self._pending or self._transport
         if transport is not None:
-            logger.info("Aborting the Phonon-2 load in progress")
+            logger.info(f"Aborting the {self.ENGINE_LABEL} load in progress")
             transport.stop()
 
     def _shutdown_worker(self) -> None:
@@ -629,14 +660,13 @@ class PhononEngine:
             try:
                 transport.request({"op": OP_SHUTDOWN}, b"", SHUTDOWN_TIMEOUT_SECONDS)
             except SpeechError:
-                logger.debug("Phonon worker did not acknowledge shutdown")
+                logger.debug(f"{self.WORKER_NAME} worker did not acknowledge shutdown")
         self._reap(transport)
 
-    @staticmethod
-    def _reap(transport: WorkerTransport) -> None:
+    def _reap(self, transport: WorkerTransport) -> None:
         """Stop *transport* and log the worker's exit code."""
         code = transport.stop()
-        logger.info(f"Phonon worker exited (code {code})", returncode=code)
+        logger.info(f"{self.WORKER_NAME} worker exited (code {code})", returncode=code)
 
     # ------------------------------------------------------------------
     # Inference
@@ -696,6 +726,8 @@ class PhononEngine:
                 "sample_rate": SAMPLE_RATE,
                 "samples": len(samples),
             }
+            if language_hint and language_hint.strip():
+                header["language"] = language_hint.strip()
             start = time.perf_counter()
             try:
                 response, _ = transport.request(header, payload, timeout)
@@ -727,8 +759,10 @@ class PhononEngine:
         model_dir: str | Path,
         max_tokens: int = 192,
         temperature: float = 0.0,
-    ) -> str:
+    ) -> str | None:
         """Run the on-device MLX polish model in the running worker and return its text."""
+        if not self.CLIENT_SUPPORTS_POLISH:
+            return None
         clean_messages = [
             {"role": str(message.get("role", "user")), "content": str(message.get("content", ""))}
             for message in messages
@@ -757,6 +791,8 @@ class PhononEngine:
 
     def polish_unload(self) -> None:
         """Release any MLX polish model held by the worker; best-effort."""
+        if not self.CLIENT_SUPPORTS_POLISH:
+            return
         with self._lock:
             transport = self._transport
             if transport is None or not transport.is_alive:
@@ -770,7 +806,7 @@ class PhononEngine:
         """Return a live transport, respawning a crashed worker once (caller holds the lock)."""
         if self._error is not None:
             raise SpeechError(
-                f"Phonon-2 is unavailable after repeated worker failures: {self._error}"
+                f"{self.ENGINE_LABEL} is unavailable after repeated worker failures: {self._error}"
             )
         model_dir = self._model_dir
         if model_dir is None:
@@ -782,7 +818,9 @@ class PhononEngine:
             except SpeechError as exc:
                 self._record_failure(str(exc))
                 raise
-            logger.info("Phonon worker restarted after crash", reason=self._crash_reason)
+            logger.info(
+                f"{self.WORKER_NAME} worker restarted after crash", reason=self._crash_reason
+            )
         return transport
 
     def _record_crash(self, transport: WorkerTransport, reason: str) -> None:
@@ -797,7 +835,7 @@ class PhononEngine:
         self._failures += 1
         if self._failures >= _MAX_CONSECUTIVE_FAILURES:
             self._error = reason
-            logger.error("Phonon-2 engine entered its error state", reason=reason)
+            logger.error(f"{self.ENGINE_LABEL} engine entered its error state", reason=reason)
 
     def _parse_transcription(
         self,
@@ -812,20 +850,26 @@ class PhononEngine:
         if response.get("ok") is not True:
             raise SpeechError(f"Transcription failed: {_fail(response, 'unknown error')}")
         if response.get("request_id") != request_id:
-            raise WorkerCrashedError("The Phonon worker answered a different request")
+            raise WorkerCrashedError(f"The {self.WORKER_NAME} worker answered a different request")
         words = [
             WordTimestamp(word=text, start=start, end=end, probability=_WORD_PROBABILITY)
             for text, start, end in _timed_items(response, "words")
         ]
         segments = [text for text, _start, _end in _timed_items(response, "segments")]
+        raw_language = response.get("language")
+        result_language = (
+            raw_language.strip()
+            if isinstance(raw_language, str) and raw_language.strip()
+            else self._result_language(language_hint)
+        )
         result = TranscriptionResult(
             text=_str_field(response, "text").strip(),
-            language=self._result_language(language_hint),
+            language=result_language,
             duration_seconds=duration_seconds,
             latency_seconds=latency,
             word_timestamps=words,
             model_id=self._model_id,
-            engine=ENGINE_PHONON,
+            engine=self.ENGINE_ID,
         )
         return result, segments
 
@@ -838,13 +882,15 @@ class PhononEngine:
         return list(self._supported_languages())
 
     def _supported_languages(self) -> tuple[str, ...]:
+        if self._reported_languages:
+            return self._reported_languages
         info = get_model_registry().get_model(self._model_id)
         if info is not None and info.languages:
             return tuple(info.languages)
         entry = get_catalog_entry(self._model_id)
         if entry is not None and entry.languages:
             return entry.languages
-        return PHONON_LANGUAGES
+        return self.DEFAULT_LANGUAGES
 
     def _result_language(self, hint: str | None) -> str:
         supported = self._supported_languages()
@@ -882,10 +928,10 @@ class PhononEngine:
         return ModelMetadata(
             model_size=self._model_id,
             device="metal" if uses_mlx else PHONON_DEVICE,
-            compute_type="bf16" if uses_mlx else PHONON_COMPUTE_TYPE,
+            compute_type="bf16" if uses_mlx else self.COMPUTE_TYPE,
             supported_languages=list(self._supported_languages()),
             model_id=self._model_id,
-            engine=ENGINE_PHONON,
+            engine=self.ENGINE_ID,
             display_name=display_name,
             threads=self._effective_threads,
         )

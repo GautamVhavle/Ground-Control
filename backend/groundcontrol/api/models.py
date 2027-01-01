@@ -136,6 +136,9 @@ class SpeechEngineStatus(BaseModel):
             "true for 'auto', when the model lists no languages, or when nothing is loaded"
         ),
     )
+    selected_language: str | None = Field(
+        default=None, description="Saved transcription language while a model is loaded"
+    )
 
 
 class LoadModelRequest(BaseModel):
@@ -199,6 +202,7 @@ class ModelInfoResponse(BaseModel):
     engine: str = Field(
         default="", description="Engine that runs the model (empty for non-speech models)"
     )
+    provider: str = Field(default="", description="Model or runtime provider")
     languages: list[str] | None = Field(
         default=None, description="ISO 639-1 codes supported, or null when unrestricted/unknown"
     )
@@ -228,6 +232,9 @@ class SystemCapabilitiesResponse(BaseModel):
     has_cuda_gpu: bool = Field(description="True when a CUDA-capable GPU is available")
     gpu_name: str | None = Field(default=None, description="Primary CUDA GPU name, when known")
     phonon_worker_available: bool = Field(description="True when the Phonon-2 worker is installed")
+    tinyasr_worker_available: bool = Field(
+        default=False, description="True when the TinyASR worker is installed"
+    )
     voice_worker_available: bool = Field(description="True when the voice worker is installed")
 
 
@@ -257,7 +264,10 @@ class EngineInfoResponse(BaseModel):
 
     id: str
     name: str
+    provider: str = ""
     runtime: str
+    accelerators: list[str] = Field(default_factory=list)
+    hardware: str = ""
     description: str
     model_types: list[str]
     formats: list[str]

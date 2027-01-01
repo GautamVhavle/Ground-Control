@@ -37,7 +37,7 @@ moves, check your microphone selection and [permissions](#permissions).
 | --- | --- |
 | Change the shortcut | Open **Settings → Dictation shortcuts** and change **Record hotkey**. |
 | Write in a different tone | Set up a local polish model in **AI Providers**, then select a tone under **Transformations**. Try [a custom mode](../README.md#custom-transformations) for a repeated format. |
-| Dictate in another language | Choose a multilingual Whisper model in **Models**. To change the output language too, configure an AI provider and choose a target under **Translation**. |
+| Dictate in another language | Choose a compact TinyASR pack for CPU-only recognition or a multilingual Whisper model in **Models**. To change the output language too, configure an AI provider and choose a target under **Translation**. |
 | Ask about a document | Configure an AI provider, activate **Ask AI**, copy a short passage and hold your dictation shortcut to ask a question. The answer goes into the active text field. Switch back to dictation when finished. |
 | Hear a reply | Configure an AI provider and download the Kokoro voice pack in **Models**. Hold <kbd>Option</kbd> + <kbd>Space</kbd> to ask. Change the voice, speed or answer length in **Voice Agent** settings. |
 | Recover a previous dictation | Open **History**, search for a word in a past dictation, then copy or favorite the result. |
@@ -108,7 +108,7 @@ stored by the macOS window session; use **Reopen Overlay** in Settings to restor
 | Logs | `~/Library/Logs/Ground Control/` |
 | Start on login | `~/Library/LaunchAgents/com.groundcontrol.app.plist` (label `com.groundcontrol.app`) |
 | Downloaded models | `~/Library/Caches/Ground Control/models/speech/` (on demand; no models inside the `.app`). Local Polish downloads live in `.../correction-qwen2.5-1.5b/` and `.../correction-qwen2.5-0.5b/`. |
-| Workers (inside the app) | `Ground Control.app/Contents/Resources/voice-worker`, `.../phonon-worker` |
+| Workers (inside the app) | `Ground Control.app/Contents/Resources/voice-worker`, `.../phonon-worker`, `.../tinyasr-worker` |
 
 Environment overrides `GROUNDCONTROL_LOCAL_APPDATA_DIR` and `GROUNDCONTROL_ROAMING_APPDATA_DIR` work on
 macOS exactly as on Windows. Development keeps the `<repo>/cache`, `<repo>/config` and
@@ -149,6 +149,7 @@ pnpm --filter @ground-control/desktop tauri dev
 | Component | Status on macOS |
 | --- | --- |
 | faster-whisper / CTranslate2 (Whisper tiny, base, small) | Supported, CPU `int8` (models downloaded on demand into `~/Library/Caches/Ground Control/models/speech/`) |
+| Telegram TinyASR | Supported in the isolated `tinyasr-worker`; Apache-2.0 Rust SIMD runtime on CPU only. All 37 official packs download on demand with pinned SHA-256 checks and unpack temporarily during load |
 | Silero VAD (ONNX) | Supported through `onnxruntime` |
 | Kokoro-82M TTS (Voice worker) | Supported; `espeakng-loader` ships `libespeak-ng.dylib` in the wheel |
 | Phonon 2.5 English / Phonon-2 worker (`fermion-research` + MLX) | Supported in the isolated `.venv-phonon`; Apple Silicon uses Metal through MLX, with the CPU engine as fallback |
@@ -160,6 +161,10 @@ Notes:
 
 - Whisper is CPU-only on macOS (`ctranslate2.get_cuda_device_count()` is 0). CTranslate2 may log a
   tip about its experimental MPS backend; Ground Control keeps the stable CPU path.
+- TinyASR uses the pinned `dkaraush/tinyasr` runtime and never runs on Metal or CUDA. A pack folder
+  contains one `.tzf` or `.tzf.gz` speech pack, `silero_vad.onnx` or `.gz`, and optional `tinylid`
+  language detection and `tinypar` paragraph helpers. The installer ships the worker only, never
+  TinyASR speech packs or helper weights.
 - `ground-control-phonon-worker.spec` keeps `torch/bin/torch_shm_manager` (torch locates it at import
   time), keeps `sympy`/`networkx`/`jinja2` (imported by torch.fx / torch.distributed), drops
   fermion's Linux/Windows kernel libraries, and copies every SHA-256-pinned fermion kernel
@@ -184,7 +189,7 @@ Notes:
 
 ```bash
 bash scripts/macos/build-sidecar.sh   # PyInstaller sidecar + _internal (no models bundled)
-bash scripts/macos/build-workers.sh   # Frozen voice-worker and phonon-worker (+ smoke tests)
+bash scripts/macos/build-workers.sh   # Frozen voice, phonon and TinyASR workers (+ smoke tests)
 bash scripts/macos/build-app.sh       # Tauri .app + .dmg (runs the above if missing)
 ```
 
@@ -194,12 +199,13 @@ bash scripts/macos/build-app.sh       # Tauri .app + .dmg (runs the above if mis
 | Sidecar runtime | `apps/desktop/src-tauri/_internal/` (no models bundled) |
 | Voice worker | `apps/desktop/src-tauri/voice-worker/` (includes `GPL-3.0.txt`, `NOTICE.txt`, `SOURCE-OFFER.txt`) |
 | Phonon worker | `apps/desktop/src-tauri/phonon-worker/` |
+| TinyASR worker | `apps/desktop/src-tauri/tinyasr-worker/` (Rust library, license and Python worker, no packs) |
 | App bundle | `apps/desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Ground Control.app` |
 | DMG | `apps/desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/GROUNDCONTROL_<version>_aarch64.dmg` |
 | Updater archive | `.../bundle/macos/Ground Control.app.tar.gz` (+ `.sig` when updater signing is configured) |
 
 How the bundle is laid out: Tauri's `tauri.macos.conf.json` copies `_internal/` into
-`Contents/Resources/_internal` (through `bundle.macOS.files`) and the two workers plus
+`Contents/Resources/_internal` (through `bundle.macOS.files`) and the workers plus
 `THIRD_PARTY_NOTICES.txt` into `Contents/Resources/`. `build-app.sh` then adds a
 `Contents/Frameworks -> Resources/_internal` symlink because PyInstaller's macOS bootloader
 looks for `libpython*.dylib` under `Contents/Frameworks` when the executable is inside an

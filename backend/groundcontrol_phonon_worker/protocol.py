@@ -68,6 +68,7 @@ class TranscribeRequest(TypedDict):
     sample_rate: int
     samples: int
     payload_bytes: int
+    language: NotRequired[str]
 
 
 class ShutdownRequest(TypedDict):
@@ -118,6 +119,7 @@ class LoadResponse(TypedDict):
     threads: int
     kernel_tier: str
     runtime: str
+    languages: NotRequired[list[str]]
 
 
 class TimedText(TypedDict):
@@ -139,6 +141,7 @@ class TranscribeResponse(TypedDict):
     segments: list[TimedText]
     words: list[TimedText]
     truncated: bool
+    language: NotRequired[str]
 
 
 class ShutdownResponse(TypedDict):

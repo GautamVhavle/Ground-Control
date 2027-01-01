@@ -253,7 +253,7 @@ export function DocsPage() {
                   and searchable history.
                 </p>
                 <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.12em] text-accent">
-                  Phonon · Whisper · Qwen · Apple FM · Kokoro
+                  Phonon · TinyASR · Whisper · Qwen · Apple FM · Kokoro
                 </p>
               </article>
               <article className={RESOURCE_CARD}>

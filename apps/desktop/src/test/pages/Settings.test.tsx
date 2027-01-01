@@ -72,8 +72,19 @@ vi.mock("@/stores/notifications", () => ({
 // ---------------------------------------------------------------------------
 
 const BASE_SETTINGS: SettingsResponse = {
-  general: { start_on_login: true, start_minimized: false, onboarding_completed: true, hourly_rate: 50 },
-  speech: { active_model_id: null, language: "en", vad_enabled: true, vad_sensitivity: 0.5, streaming_transcription: false },
+  general: {
+    start_on_login: true,
+    start_minimized: false,
+    onboarding_completed: true,
+    hourly_rate: 50,
+  },
+  speech: {
+    active_model_id: null,
+    language: "en",
+    vad_enabled: true,
+    vad_sensitivity: 0.5,
+    streaming_transcription: false,
+  },
   llm: {
     enabled: true,
     provider: "ollama",
@@ -280,7 +291,7 @@ describe("Settings - speech language warning", () => {
     render(<Settings />);
     openSpeechTab();
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Phonon-2 transcribes English only. Choose Whisper for other languages.",
+      "Phonon-2 supports English. Choose a matching language or another model.",
     );
   });
 
@@ -321,4 +332,3 @@ describe("Settings - speech language warning", () => {
     expect(invalidateQueries).not.toHaveBeenCalled();
   });
 });
-

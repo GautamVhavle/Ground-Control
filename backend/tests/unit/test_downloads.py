@@ -468,6 +468,28 @@ class TestDownloadManagerDoDownload:
         assert ctx.job.state == DownloadState.FAILED
         assert not dest.exists()
 
+    def test_size_mismatch_sets_failed_and_deletes_file(self, tmp_path: Path) -> None:
+        from groundcontrol.downloads._manager import DefaultDownloadManager, _JobContext
+
+        dest = tmp_path / "model.bin"
+        job = DownloadJob(
+            id="job-size",
+            url="http://example.com/model.bin",
+            destination=str(dest),
+            filename="model.bin",
+            total_bytes=10,
+        )
+        ctx = _JobContext(job, None)
+        mock_response = self._make_mock_response([b"data"], content_length="4")
+
+        with patch("httpx.stream", return_value=mock_response):
+            mgr = DefaultDownloadManager()
+            mgr._do_download(ctx)
+
+        assert ctx.job.state == DownloadState.FAILED
+        assert "size mismatch" in (ctx.job.error_message or "")
+        assert not dest.exists()
+
     def test_cancelled_before_start_skips_download(self, tmp_path: Path) -> None:
         from groundcontrol.downloads._manager import DefaultDownloadManager, _JobContext
 

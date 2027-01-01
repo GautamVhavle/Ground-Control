@@ -32,6 +32,7 @@ import sys
 from dataclasses import dataclass
 from typing import Final
 
+from groundcontrol.models._tinyasr_catalog import tinyasr_catalog_entries
 from groundcontrol.models._types import (
     ENGINE_CORRECTION,
     ENGINE_PHONON,
@@ -689,6 +690,8 @@ _CORRECTION_ENTRIES: Final[tuple[CatalogEntry, ...]] = (
     _mlx_correction_entries() if _IS_APPLE_SILICON else _gguf_correction_entries()
 )
 
+_TINYASR_ENTRIES: Final[tuple[CatalogEntry, ...]] = tinyasr_catalog_entries()
+
 
 MODEL_CATALOG: Final[tuple[CatalogEntry, ...]] = (
     CatalogEntry(
@@ -1059,6 +1062,7 @@ MODEL_CATALOG: Final[tuple[CatalogEntry, ...]] = (
         gpu_optional=True,
         repo_url=f"{_HF}/Systran/faster-whisper-large-v3",
     ),
+    *_TINYASR_ENTRIES,
     CatalogEntry(
         id=KOKORO_MODEL_ID,
         name="Kokoro-82M",
@@ -1090,7 +1094,9 @@ SPEECH_CATALOG: Final[tuple[CatalogEntry, ...]] = MODEL_CATALOG
 _CATALOG_BY_ID: Final[dict[str, CatalogEntry]] = {entry.id: entry for entry in MODEL_CATALOG}
 _CATALOG_IDS: Final = frozenset(_CATALOG_BY_ID)
 _SPEECH_MODEL_IDS: Final = frozenset(
-    entry.id for entry in MODEL_CATALOG if entry.model_type in (ModelType.WHISPER, ModelType.PHONON)
+    entry.id
+    for entry in MODEL_CATALOG
+    if entry.model_type in (ModelType.WHISPER, ModelType.PHONON, ModelType.TINYASR)
 )
 
 

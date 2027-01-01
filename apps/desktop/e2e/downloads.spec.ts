@@ -8,6 +8,7 @@
 import { test, expect } from "@playwright/test";
 import {
   MOCK_SPEECH_STATUS,
+  MOCK_TINYASR_ENGINE,
   MOCK_WHISPER_BASE_MODEL,
   mockBackend,
   navigateTo,
@@ -83,7 +84,9 @@ test.describe("Speech model storage and cards", () => {
 
     await expect(page.getByText("Active", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: `Unload ${MODEL_NAME}` })).toBeEnabled();
-    await expect(page.getByRole("button", { name: `Load ${MODEL_NAME}`, exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: `Load ${MODEL_NAME}`, exact: true })).toHaveCount(
+      0,
+    );
   });
 
   test("offers Download for a model that is not installed", async ({ page }) => {
@@ -94,9 +97,9 @@ test.describe("Speech model storage and cards", () => {
     await navigateTo(page, "Models");
 
     await expect(page.getByRole("button", { name: `Download ${MODEL_NAME}` })).toBeEnabled();
-    await expect(
-      page.getByRole("button", { name: `Load ${MODEL_NAME}`, exact: true }),
-    ).toHaveCount(0);
+    await expect(page.getByRole("button", { name: `Load ${MODEL_NAME}`, exact: true })).toHaveCount(
+      0,
+    );
   });
 
   test("shows an empty state when no models are registered", async ({ page }) => {
@@ -137,7 +140,16 @@ test.describe("Speech model storage and cards", () => {
     await expect(page.locator('img[data-model-logo="OpenAI Whisper"]')).toBeVisible();
     await expect(page.getByText("Phonon 2.5 Multilingual")).toBeVisible();
     await expect(page.getByText("Whisper Large v3 Turbo")).toBeVisible();
-    await expect(page.getByText("Recommended", { exact: true })).toHaveCount(2);
+    await expect(
+      page.locator('[data-model-id="phonon-2.5-multilingual"]').getByText("Recommended", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.locator('[data-model-id="whisper-large-v3-turbo"]').getByText("Recommended", {
+        exact: true,
+      }),
+    ).toBeVisible();
   });
 
   test("shows compatibility limits on a large model before download", async ({ page }) => {
@@ -193,11 +205,133 @@ test.describe("Speech model storage and cards", () => {
     await page.getByLabel("Imported model ID").fill("my-phonon-one");
     await page.getByRole("button", { name: "Link model" }).click();
 
-    await expect.poll(() => posted).toEqual({
-      source_path: "/Users/me/models/phonon-one",
-      engine: "phonon",
-      name: "My Phonon One",
-      model_id: "my-phonon-one",
+    await expect
+      .poll(() => posted)
+      .toEqual({
+        source_path: "/Users/me/models/phonon-one",
+        engine: "phonon",
+        name: "My Phonon One",
+        model_id: "my-phonon-one",
+      });
+  });
+
+  test("shows Telegram TinyASR packs with CPU metadata and provider mark", async ({ page }) => {
+    const pack = {
+      ...MOCK_WHISPER_BASE_MODEL,
+      id: "tinyasr-en-ru-uk",
+      name: "TinyASR English, Russian & Ukrainian",
+      model_type: "tinyasr",
+      engine: "tinyasr",
+      provider: "Telegram",
+      path: "/models/tinyasr-en-ru-uk",
+      size_bytes: 39_930_618,
+      is_installed: false,
+      description: "Telegram TinyASR INT4 pack for English, Russian & Ukrainian.",
+      tags: ["tinyasr", "telegram", "pack", "cpu", "multilingual"],
+      languages: ["en", "ru", "uk"],
+      compatibility: { level: "compatible", summary: "Compatible", reasons: [] },
+    };
+    await mockBackend(page, {
+      "/api/models": [pack],
+      "/api/models/engines": [MOCK_TINYASR_ENGINE],
     });
+    await page.goto("/");
+    await navigateTo(page, "Models");
+
+    await expect(page.locator('img[data-model-logo="Telegram"]').first()).toBeVisible();
+    await expect(page.getByText("CPU only, SIMD optimized").first()).toBeVisible();
+    await expect(page.getByText("English, Russian +1")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Download TinyASR English/ })).toBeEnabled();
+  });
+
+  test("filters TinyASR packs by language and keeps the model card readable", async ({ page }) => {
+    const hindi = {
+      ...MOCK_WHISPER_BASE_MODEL,
+      id: "tinyasr-hi-mr-ur",
+      name: "TinyASR Hindi, Marathi & Urdu",
+      model_type: "tinyasr",
+      engine: "tinyasr",
+      provider: "Telegram",
+      languages: ["hi", "hi-Deva", "mr", "mr-Deva", "ur"],
+      is_installed: false,
+      tags: ["tinyasr", "telegram", "pack", "cpu"],
+      size_bytes: 31_845_582,
+    };
+    const french = {
+      ...MOCK_WHISPER_BASE_MODEL,
+      id: "tinyasr-fr-de",
+      name: "TinyASR French & German",
+      model_type: "tinyasr",
+      engine: "tinyasr",
+      provider: "Telegram",
+      languages: ["fr", "de"],
+      is_installed: false,
+      tags: ["tinyasr", "telegram", "pack", "cpu"],
+      size_bytes: 32_274_593,
+    };
+    await mockBackend(page, {
+      "/api/models": [hindi, french],
+      "/api/models/engines": [MOCK_TINYASR_ENGINE],
+    });
+    await page.goto("/");
+    await navigateTo(page, "Models");
+
+    await page.getByLabel("Filter by language").selectOption("hi");
+    await expect(page.getByText("TinyASR Hindi, Marathi & Urdu")).toBeVisible();
+    await expect(page.getByText("TinyASR French & German")).toHaveCount(0);
+    await expect(page.getByText(/Showing 1 of 2/)).toBeVisible();
+    await page.getByRole("button", { name: "Reset" }).click();
+    await expect(page.getByText("TinyASR French & German")).toBeVisible();
+  });
+
+  test("expands the TinyASR pack shelf and supports custom TinyASR import", async ({ page }) => {
+    const packs = Array.from({ length: 7 }, (_, index) => ({
+      ...MOCK_WHISPER_BASE_MODEL,
+      id: index === 0 ? "tinyasr-en-ru-uk" : `tinyasr-pack-${index}`,
+      name: index === 0 ? "TinyASR English, Russian & Ukrainian" : `TinyASR Pack ${index}`,
+      model_type: "tinyasr",
+      engine: "tinyasr",
+      provider: "Telegram",
+      languages: ["en"],
+      is_installed: index === 0,
+      tags: ["tinyasr", "telegram", "pack", "cpu"],
+      size_bytes: 40_000_000 + index,
+    }));
+    let posted: unknown = null;
+    await mockBackend(page, {
+      "/api/models": packs,
+      "/api/models/engines": [MOCK_TINYASR_ENGINE],
+    });
+    await page.route("**/api/models/import", async (route) => {
+      posted = route.request().postDataJSON();
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ ...packs[0], id: "my-tinyasr", tags: ["imported", "tinyasr"] }),
+      });
+    });
+    await page.goto("/");
+    await navigateTo(page, "Models");
+
+    await expect(page.getByRole("button", { name: "Show all 7 TinyASR packs" })).toBeVisible();
+    await expect(page.getByText("TinyASR Pack 6")).toHaveCount(0);
+    await page.getByRole("button", { name: "Show all 7 TinyASR packs" }).click();
+    await expect(page.getByText("TinyASR Pack 6")).toBeVisible();
+
+    await page.getByRole("button", { name: "Import model" }).click();
+    await page.getByLabel("Import engine").selectOption("tinyasr");
+    await expect(page.getByText(/one \*\.tzf or \*\.tzf\.gz pack/)).toBeVisible();
+    await page.getByLabel("Model source path").fill("/Users/me/models/my-tinyasr");
+    await page.getByLabel("Imported model name").fill("My TinyASR");
+    await page.getByLabel("Imported model ID").fill("my-tinyasr");
+    await page.getByRole("button", { name: "Link model" }).click();
+    await expect
+      .poll(() => posted)
+      .toEqual({
+        source_path: "/Users/me/models/my-tinyasr",
+        engine: "tinyasr",
+        name: "My TinyASR",
+        model_id: "my-tinyasr",
+      });
   });
 });

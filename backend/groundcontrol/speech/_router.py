@@ -162,14 +162,13 @@ class RoutingSpeechEngine:
         polish = getattr(engine, "polish", None) if engine is not None else None
         if polish is None:
             return None
-        return str(
-            polish(
-                messages,
-                model_dir=model_dir,
-                max_tokens=max_tokens,
-                temperature=temperature,
-            )
+        result = polish(
+            messages,
+            model_dir=model_dir,
+            max_tokens=max_tokens,
+            temperature=temperature,
         )
+        return None if result is None else str(result)
 
     def polish_unload(self) -> None:
         """Ask the active engine to release any MLX polish model."""

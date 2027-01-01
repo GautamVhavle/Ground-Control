@@ -165,7 +165,7 @@ export const FAQ_ITEMS = [
   {
     question: "Can I dictate in another language?",
     answer:
-      "The default speech model is English. Choose a multilingual Whisper model for other languages; translating the result requires an AI model.",
+      "The default speech model is English. Choose a compact TinyASR pack or a multilingual Whisper model for other languages; translating the result requires an AI model.",
   },
   {
     question: "Can I find an earlier dictation?",

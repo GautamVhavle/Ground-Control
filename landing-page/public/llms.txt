@@ -2,7 +2,7 @@
 
 > Private, local-first dictation and voice for Apple silicon Mac.
 
-Ground Control is an open-source macOS app that turns speech into clean text in any application. Hold Option, speak naturally, release, and Ground Control pastes the result into the active app. Phonon 2.5 English is the default on-device speech model. Optional Whisper models add multilingual transcription. Model-backed Local Polish handles Default cleanup and tone transformations on device, with an optional Cloud Polish engine. An optional provider connection unlocks Ask AI, translation, and spoken Voice Agent answers.
+Ground Control is an open-source macOS app that turns speech into clean text in any application. Hold Option, speak naturally, release, and Ground Control pastes the result into the active app. Phonon 2.5 English is the default on-device speech model. Optional Telegram TinyASR packs add compact CPU-only multilingual transcription, and optional Whisper models add larger multilingual models. Model-backed Local Polish handles Default cleanup and tone transformations on device, with an optional Cloud Polish engine. An optional provider connection unlocks Ask AI, translation, and spoken Voice Agent answers.
 
 ## Primary links
 
@@ -25,12 +25,13 @@ Ground Control is an open-source macOS app that turns speech into clean text in 
 ## Product facts
 
 - Default speech model: Phonon 2.5 English, running locally through MLX on Apple silicon.
+- Optional TinyASR packs run on CPU through the Apache-2.0 Rust SIMD runtime and download only when chosen.
 - Core dictation works offline without an account.
 - Speech, dictated history, and local model inference stay on the Mac.
 - The app is MIT licensed and the source is public.
 - Optional cloud providers include OpenCode Go, OpenAI, Anthropic, Gemini, xAI, Groq, Mistral, DeepSeek, OpenRouter, Together, and Azure OpenAI.
 - Local providers include Ollama, LM Studio, llama.cpp, and importable local model engines.
-- The current public version is Ground Control 1.7.0.
-- Models includes 14 checksum-pinned local transcription choices across Phonon and Whisper, with official provider marks and by-reference custom imports.
+- The current public version is Ground Control 1.8.0.
+- Models includes 51 checksum-pinned local speech choices across Phonon, Telegram TinyASR and Whisper. The 37 TinyASR packs cover 74 language families, carry official provider marks and support by-reference custom imports.
 - Voice Agent keeps a chat-style conversation and can speak answers locally with Kokoro-82M.
 - The browser demo uses the open-source Phonon-2 Web WASM engine. Its 163 MB model downloads only after explicit consent, is cached in the browser, and transcribes audio on device.

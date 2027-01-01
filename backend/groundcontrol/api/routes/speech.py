@@ -155,6 +155,7 @@ def _build_status(
         engine=meta.engine or None,
         display_name=meta.display_name or None,
         languages=list(meta.supported_languages),
+        selected_language=language,
         fallback_from=None if coordinator is None else coordinator.fallback_from,
         language_supported=supported,
     )

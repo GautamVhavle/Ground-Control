@@ -222,6 +222,22 @@ class TestInstallFiles:
             assert job.checksum_sha256 == file.sha256
             assert Path(job.destination) == model_dir / "phonon-nano" / file.name
 
+    def test_tinyasr_pack_enqueues_four_pinned_files(self, tmp_path: Path) -> None:
+        model_dir = tmp_path / "models"
+        downloads = FakeDownloadManager()
+        installer = DefaultModelInstaller(_make_registry(model_dir), downloads)
+
+        jobs = installer.install("tinyasr-en-ru-uk")
+
+        entry = get_catalog_entry("tinyasr-en-ru-uk")
+        assert entry is not None
+        assert len(jobs) == len(entry.files) == 4
+        for job, file in zip(jobs, entry.files, strict=True):
+            assert job.url == file.url
+            assert job.checksum_sha256 == file.sha256
+            assert Path(job.destination) == model_dir / "tinyasr-en-ru-uk" / file.name
+            assert job.model_id == "tinyasr-en-ru-uk"
+
 
 class TestInstallArchive:
     def test_default_archive_dir_sits_beside_models_root(self, tmp_path: Path) -> None:

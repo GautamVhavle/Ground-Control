@@ -9,4 +9,8 @@ openai-whisper.svg
 Source: https://openai.com/favicon.svg
 Owner: OpenAI. Used to identify Whisper models.
 
-These marks identify the model families shown in Ground Control. Their use does not imply endorsement by Fermion Research or OpenAI.
+telegram.svg
+Source: https://telegram.org/img/t_logo.svg
+Owner: Telegram. Used to identify TinyASR models.
+
+These marks identify the model families shown in Ground Control. Their use does not imply endorsement by Fermion Research, OpenAI or Telegram.

@@ -41,6 +41,7 @@ def _profile(**overrides: object) -> SystemProfile:
         "has_cuda_gpu": False,
         "gpu_name": None,
         "phonon_worker_available": True,
+        "tinyasr_worker_available": True,
         "voice_worker_available": True,
     }
     values.update(overrides)
@@ -88,6 +89,20 @@ class TestCheckCompatibility:
         result = check_compatibility(_entry(KOKORO_MODEL_ID), profile)
         assert result.level == CompatibilityLevel.UNSUPPORTED
         assert any("voice worker" in reason for reason in result.reasons)
+
+    def test_tinyasr_requires_its_worker_on_apple_silicon(self) -> None:
+        entry = _entry("tinyasr-en-ru-uk")
+        compatible = check_compatibility(entry, _profile())
+        assert compatible.level == CompatibilityLevel.COMPATIBLE
+        missing = check_compatibility(entry, _profile(tinyasr_worker_available=False))
+        assert missing.level == CompatibilityLevel.UNSUPPORTED
+        assert any("TinyASR worker" in reason for reason in missing.reasons)
+
+    def test_tinyasr_is_macos_only_in_this_release(self) -> None:
+        entry = _entry("tinyasr-en-ru-uk")
+        result = check_compatibility(entry, _profile(platform="win32", arch="x64"))
+        assert result.level == CompatibilityLevel.UNSUPPORTED
+        assert any("operating system" in reason for reason in result.reasons)
 
     def test_missing_voice_worker_does_not_block_whisper(self) -> None:
         profile = _profile(voice_worker_available=False, phonon_worker_available=False)
@@ -146,6 +161,10 @@ class TestDetectSystemProfile:
             patch(
                 "groundcontrol.system.paths.resolve_phonon_worker_command", return_value=["phonon"]
             ),
+            patch(
+                "groundcontrol.system.paths.resolve_tinyasr_worker_command",
+                return_value=["tinyasr"],
+            ),
             patch("groundcontrol.system.paths.resolve_voice_worker_command", return_value=None),
         ):
             profile = detect_system_profile(tmp_path)
@@ -156,6 +175,7 @@ class TestDetectSystemProfile:
         assert profile.has_cuda_gpu is True
         assert profile.gpu_name == "RTX 4090"
         assert profile.phonon_worker_available is True
+        assert profile.tinyasr_worker_available is True
         assert profile.voice_worker_available is False
 
     def test_failures_degrade_to_unknown_values(self) -> None:
@@ -185,6 +205,7 @@ class TestDetectSystemProfile:
         assert profile.has_cuda_gpu is False
         assert profile.gpu_name is None
         assert profile.phonon_worker_available is False
+        assert profile.tinyasr_worker_available is False
         assert profile.voice_worker_available is False
 
 

@@ -6,6 +6,7 @@ set -euo pipefail
 DRY_RUN=0
 for arg in "$@"; do
   case "$arg" in
+    --) ;;
     --dry-run) DRY_RUN=1 ;;
     -h|--help)
       echo "Usage: scripts/macos/clean-local-build.sh [--dry-run]"
@@ -27,10 +28,12 @@ PATHS=(
   "apps/desktop/src-tauri/_internal"
   "apps/desktop/src-tauri/binaries"
   "apps/desktop/src-tauri/phonon-worker"
+  "apps/desktop/src-tauri/tinyasr-worker"
   "apps/desktop/src-tauri/voice-worker"
   "apps/desktop/src-tauri/apple-polish/ground-control-apple-polish"
   "backend/build"
   "backend/dist"
+  "native/tinyasr/target"
   "apps/desktop/test-results"
   "apps/desktop/playwright-report"
   "temp"

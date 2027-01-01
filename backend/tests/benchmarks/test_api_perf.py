@@ -91,7 +91,7 @@ def bench_app(bench_settings: Settings, bench_db_manager: DatabaseManager) -> Fa
     return app
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 async def bench_client(bench_app: FastAPI) -> AsyncGenerator[AsyncClient, None]:
     async with AsyncClient(
         transport=ASGITransport(app=bench_app), base_url="http://testclient"

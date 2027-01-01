@@ -132,6 +132,7 @@ def test_capabilities_endpoint_maps_profile(tmp_path) -> None:
         has_cuda_gpu=False,
         gpu_name=None,
         phonon_worker_available=True,
+        tinyasr_worker_available=True,
         voice_worker_available=False,
     )
     with (
@@ -145,6 +146,7 @@ def test_capabilities_endpoint_maps_profile(tmp_path) -> None:
     assert result.arch == "arm64"
     assert result.ram_total_mb == 16_384
     assert result.phonon_worker_available is True
+    assert result.tinyasr_worker_available is True
     assert result.voice_worker_available is False
 
 

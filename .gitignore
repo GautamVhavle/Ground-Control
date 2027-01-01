@@ -133,12 +133,18 @@ graphify-out/.graphify_*
 # ---------------------------------------------------------------------------
 backend/_bundled_models/
 apps/desktop/src-tauri/phonon-worker/
+apps/desktop/src-tauri/tinyasr-worker/
 apps/desktop/src-tauri/voice-worker/
 apps/desktop/src-tauri/apple-polish/ground-control-apple-polish
 apps/desktop/src-tauri/icons/*.icns.bak
 *.gguf
 *.safetensors
 *.onnx
+*.tzf
+*.tzf.gz
+*.tpar
+*.tpar.gz
+tinylid.bin
 *.mlmodel
 *.mlmodelc/
 *.mlpackage/
