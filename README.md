@@ -38,7 +38,7 @@ The first model download needs a connection. After setup, dictation works offlin
 
 ## What is inside
 
-**[New in 1.8](CHANGELOG.md)** · Telegram TinyASR joins Phonon and Whisper with 37 checksum-pinned CPU packs, plus a rebuilt Models dashboard for engines, languages, hardware and custom imports.
+**[New in 1.8.1](CHANGELOG.md)** · OpenCode Go setup now verifies the API key and selected model before connecting, and onboarding shows every speech provider in one organized list with logos. TinyASR and its 37 CPU packs arrived in 1.8.
 
 | What you want to do           | How it works                                                                                                                                                                              |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

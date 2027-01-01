@@ -31,7 +31,8 @@ Ground Control is an open-source macOS app that turns speech into clean text in 
 - The app is MIT licensed and the source is public.
 - Optional cloud providers include OpenCode Go, OpenAI, Anthropic, Gemini, xAI, Groq, Mistral, DeepSeek, OpenRouter, Together, and Azure OpenAI.
 - Local providers include Ollama, LM Studio, llama.cpp, and importable local model engines.
-- The current public version is Ground Control 1.8.0.
+- The current public version is Ground Control 1.8.1.
+- OpenCode Go setup validates the API key and selected catalog model before marking the provider connected.
 - Models includes 51 checksum-pinned local speech choices across Phonon, Telegram TinyASR and Whisper. The 37 TinyASR packs cover 74 language families, carry official provider marks and support by-reference custom imports.
 - Voice Agent keeps a chat-style conversation and can speak answers locally with Kokoro-82M.
 - The browser demo uses the open-source Phonon-2 Web WASM engine. Its 163 MB model downloads only after explicit consent, is cached in the browser, and transcribes audio on device.

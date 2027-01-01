@@ -1,56 +1,56 @@
-# Graph Report - BLIMITLESS  (2027-01-01)
+# Graph Report - BLIMITLESS  (2027-01-02)
 
 ## Corpus Check
-- 739 files · ~922,338 words
+- 739 files · ~925,101 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 88 file(s) not represented in the graph (top: .csv 38, (none) 25, .bmp 4)
 
 ## Summary
-- 15205 nodes · 35744 edges · 640 communities (440 shown, 200 thin omitted)
-- Extraction: 93% EXTRACTED · 7% INFERRED · 0% AMBIGUOUS · INFERRED: 2585 edges (avg confidence: 0.89)
+- 15247 nodes · 35834 edges · 624 communities (436 shown, 188 thin omitted)
+- Extraction: 93% EXTRACTED · 7% INFERRED · 0% AMBIGUOUS · INFERRED: 2605 edges (avg confidence: 0.88)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `3468b707`
+- Built from commit: `b1db39d5`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - search
 - VoiceAgent.test.tsx
-- _infer_chinese_lang
-- models/__init__.py
+- test_chinese_script_locale.py
+- check_compatibility
 - api.ts
-- http.ts
+- Onboarding.tsx
 - disk.py
 - useConnectionStore
 - DefaultModelRegistry
 - VadError
-- AnthropicProvider
+- AzureOpenAIProvider
 - OllamaProvider
 - pkg/phonon_wasm.js
-- pathlib
+- validate_data.py
 - .__init__
 - system.py
 - _make_capture
 - ModelMetadata
 - Harness
-- _runner.py
+- clipboard.py
 - SQLiteTranscriptRepository
 - write_frame
 - test_voice_engine_client.py
 - .generate
-- test_service.py
+- ModelType
 - updater.rs
 - pkg-relaxed/phonon_wasm.js
-- Onboarding.test.tsx
-- PynputHotkeyManager
+- history.py
+- .parse
 - test_settings.py
 - lib.rs
 - test_paths.py
 - staging.rs
 - kernels.rs
-- _save_modes
+- llm.py
 - get_settings
 - PhononEngine
 - VoiceEvent
@@ -59,20 +59,20 @@
 - server.cjs
 - test_system_routes.py
 - test_voice_worker_output.py
-- speech/__init__.py
+- test_tinyasr_engine.py
 - SpeechError
 - FakeVoiceAgent
 - updater.ts
 - design_system.py
 - test_startup_registration.py
-- hotkeys.py
+- ModelWarmupCoordinator
 - test_connection_manager.py
-- _make_engine
+- test_local_corrections.py
 - unit/test_api.py
 - io
 - CapturedContext
 - permissions.rs
-- typing
+- app.py
 - modelCatalog.ts
 - SubprocessVoiceEngine
 - groundcontrol_voice_worker/server.py
@@ -94,7 +94,7 @@
 - _make_provider
 - FakePasteboard
 - App.tsx
-- get_model_registry
+- ModelRegistry
 - VadError
 - test_recording_controller.py
 - ui/index.ts
@@ -106,57 +106,57 @@
 - prepare_image
 - dependencies
 - .__init__
-- .__init__
+- DownloadJob
 - _clipboard_macos.py
-- demo/VoiceOrb.tsx
+- whisper_quantization_wer.py
 - PipelineSession
 - devDependencies
 - OverlayMenu.test.tsx
 - system/__init__.py
 - deploy
 - DefaultRecordingController
-- voice/__init__.py
+- typing
 - package.json
 - helpers.ts
 - .snapshot
 - R
 - test_phonon_worker_server.py
 - test_bootstrap_logging.py
-- _make_client
+- DownloadState
 - LlamaCppProvider
 - test_sentence_chunker.py
 - starter_motion/package.json
-- WorkerServer
+- OverlayIndicator.test.tsx
 - cn
-- get_device_manager
+- Session<'m>
 - test_phonon_archive.py
 - test_speech_router.py
-- TestAdapter
-- HotkeyError
+- LLMProvider
+- database/__init__.py
 - MotionAnimationGenerator
 - tauri.conf.json
 - DownloadJob
 - TranscriptCreateData
 - rest-api-template.py
-- SubprocessWorkerTransport
-- split_values
+- About.tsx
+- test_phonon_worker_real.py
 - numpy
 - BrowserDemoPage.tsx
 - ContextSnapshotStore
 - FakePlayer
-- _pynput.py
+- TestPromptAndSanitizer
 - landing/index.ts
 - Sidebar.tsx
 - speech.py
 - groundcontrol_phonon_worker/__main__.py
 - VadError
 - model.rs
-- voice_agent/_service.py
+- CorrectionRuntime
 - test-upgrade-matrix.ps1
-- FakeUser32
+- notifications.ts
 - prepare_phonon_model_dir
 - ._status
-- TestPynputHotkeyWorker
+- Dashboard.test.tsx
 - VadError
 - src/ffi.rs
 - normalise_for_speech
@@ -170,7 +170,7 @@
 - SQLiteAgentTurnRepository
 - SpeechModels.tsx
 - lib.sh
-- .parse
+- LLMMode
 - create_provider
 - main.swift
 - StreamingPlayer
@@ -180,31 +180,31 @@
 - subprocess
 - LLMProviderMetadata
 - Model
-- landingContent.ts
+- ModesSlide.tsx
 - ContextSnapshotStore
-- _PeakRssSampler
-- check_compatibility
+- get_correction_runtime
+- LocalCorrectionService
 - integration/test_api.py
 - par.rs
-- stores/voiceAgent.ts
-- read_stored_weight_dtype
-- _pynput_key_to_token
-- test_design_system_mode.py
+- test_gpu.py
+- _tone
+- _RecordingTransport
+- design_system.py
 - .from_source
-- platform.ts
+- Path
 - test_llm_chat_stream.py
 - ui/index.ts
-- AudioDevice
-- test_gpu.py
+- AudioCaptureEngine
+- gpu.py
 - tinypar.rs
-- Quant
+- system/__init__.py
 - _build_recording_controller
 - compilerOptions
 - desktop/package.json
 - compilerOptions
-- test_local_corrections.py
+- _apple.py
 - phonon-worker.js
-- FakeChatProvider
+- .__init__
 - attributes
 - compilerOptions
 - hotkeys.rs
@@ -213,10 +213,10 @@
 - FakeStream
 - components.json
 - .__init__
-- patch_settings_endpoint
+- RecordingController
 - manifest.json
 - release.ps1
-- get_speech_engine
+- test_provider_models_route_fetches_and_filters_opencode_catalog
 - Recorder
 - body
 - CatalogRefreshTest
@@ -230,7 +230,7 @@
 - macOS
 - HeroExample.tsx
 - desktop/vitest.config.ts
-- App.jsx
+- ref_framer_motion
 - policy.rs
 - native_paste.rs
 - helper.js
@@ -248,11 +248,11 @@
 - core.py
 - voice_agent/_service.py
 - _EmptyClipboard
-- DefaultDownloadManager
-- context/__init__.py
+- .__init__
+- _build_recording_controller
 - stop-server.sh
-- test_relevance_evaluator.py
-- time
+- unittest
+- .__init__
 - scripts
 - PipelineVisualization.tsx
 - default.json
@@ -280,8 +280,8 @@
 - build-sidecar.ps1
 - landing-page/package.json
 - tinyasr/src/lib.rs
-- _make_translation_pipeline
-- OpenAICompatibleProvider
+- _runner.py
+- LLMError
 - build_readme_hero.py
 - interface
 - interface
@@ -289,7 +289,7 @@
 - hitl-loop.template.sh
 - interface
 - interface
-- VadMonitor
+- audio.py
 - interface
 - check-toolchain.sh
 - fetch-kokoro-model.sh
@@ -298,23 +298,23 @@
 - TokenCliTest
 - argparse
 - .__init__
-- context.rs
+- _default_modes
 - _pasteboard
-- downloads.py
-- main
+- test_sentence_ends_are_boundaries
+- ensure_all_dirs
 - landing-page/tsconfig.json
 - handleUpgrade
-- DownloadJob
-- format_ascii_box
+- test_llm_modes.py
+- refresh_gpu_info
 - _DeltaPublisher
 - pnpm-workspace.yaml
 - groundcontrol_phonon_worker/server.py
-- VoiceActivityDetector
+- Review Focus
 - TestDownloadJobProgress
-- groundcontrol_tinyasr_worker/__main__.py
+- .__init__
 - renderBranding
 - tailwind.config.ts
-- FakeClipboardReader
+- FakeStream
 - _domain_keywords
 - lid/ffi.rs
 - create_app
@@ -330,24 +330,24 @@
 - _FakeClock
 - TinyAsrNative
 - TestStyleTaxonomy
-- _fake_registry
-- LocalCorrectionService
+- _Recorder
+- build_messages
 - test_claim_protocol_streams_redirects_stdout
 - SettingsRepository
 - _run_tool
 - F32Ext
-- Settings
+- .__init__
 - _make_repo
 - _row_identities
 - collections_abc
 - SettingsHolder
 - TestAmbientMotionPresets
-- .__init__
+- SentenceChunker
 - _speech.py
 - Security Policy
 - jsdom@^31.3.0
 - read_rows
-- SentenceChunker
+- ._next_cut
 - TestMetricMath
 - TestImeGuidance
 - TestFixtureValidation
@@ -365,7 +365,7 @@
 - UI SDK
 - React Composition Patterns
 - 5. Re-render Optimization
-- test_skill_script_paths.py
+- _venv_python
 - Ground Control Code Signing Guide
 - Detta, Gluon-2 and Local Polish Research
 - Diagnosing Bugs
@@ -382,7 +382,7 @@
 - Customization & Theming
 - Common Rules for Professional UI + Pre-Delivery Checklist
 - Quick Reference
-- start_mic_test
+- _CountingManager
 - _DeltaPublisher
 - Executing Plans
 - Component Composition
@@ -396,7 +396,7 @@
 - 6. Rendering Performance
 - Writing Plans
 - FakeNative
-- TokenCliTest
+- Initial Setup
 - Apple Foundation Models vs Qwen2.5 for Ground Control Polish
 - Review Focus
 - Dictation Reliability, Single-Page Settings, and Apple Intelligence Plan
@@ -417,7 +417,7 @@
 - Sections
 - Verification Before Completion
 - test_tinyasr_profiles.py
-- TestStackFlagWithDesignSystem
+- RtlCliTest
 - Ground Control - Claude Code Development Guide
 - Process Architecture
 - Design Engineering
@@ -433,9 +433,9 @@
 - Patterns
 - Foundations
 - Forms & Inputs
-- lifespan
+- ExitReason
 - _appkit
-- _FakeClock
+- test_vad_monitor.py
 - Transcription<'m>
 - Performance Optimization
 - 1. Eliminating Waterfalls
@@ -452,13 +452,13 @@
 - Transition Options
 - Sections
 - Ground Control brand assets
-- test_audio_devices.py
-- FakeSession
+- AudioDevice
+- AudioBuffer
 - pool.rs
-- ChatLLMProvider
+- make_tinyasr_loader
 - UI Conventions
 - Quick Reference: Commands
-- TestChineseTypographySelection
+- _extract_gzip
 - CSS Transform Mastery
 - The Sonner Principles (Building Loved Components)
 - Spring Animations
@@ -492,7 +492,7 @@
 - server-hoist-static-io.md
 - no_std_runtime.rs
 - _restore_loguru
-- Building for Production
+- add_mock
 - Architecture
 - Project Structure Conventions
 - Dependency Injection
@@ -579,48 +579,32 @@
 - server-serialization.md
 - vercel-react-best-practices/rules/_template.md
 - tinyasr.h
-- FakeTransport
-- History.test.tsx
-- _require_sounddevice
-- _memory.py
+- test_sidecar_server_does_not_reraise_shutdown_signal
+- globals@^17.15.1
+- AgentTurnRepository
 - Review Focus
 - test_observability.py
 - gemm.rs
-- [1.4.0] - 2026-12-31
-- vad.rs
+- @testing-library/react@^16.3.3
+- @types/react-dom@^19.3.0
 - _float_pointer
 - test_markup_only_chunk_is_dropped
 - _no_data_dir_overrides
 - TestTranscriptPageTotalPages
-- ._verify_checksum
-- ._audio_callback
-- _hotkey_start
-- _validate_stored_section
-- FakeVadMonitor
+- vitest@^5.1.2
+- SounddeviceCaptureEngine
 - clean-local-build.sh
-- CatalogSummaryLineEndingsTest
-- 0001_initial.py
-- 0002_drop_logs_table.py
-- 0003_transcript_stt_latency.py
-- 0004_agent_turns.py
-- SettingsHolder
-- TestTextLayoutDataContracts
 - MockIntersectionObserver
-- log_lines
-- ExportFormat
-- _find_current_log
-- log_messages
-- eslint-plugin-react-refresh@^0.5.8
-- vite@^8.4.6
-- @vitejs/plugin-react@^6.4.0
+- make_harness
+- api/models.py
 - tinyasr
 
 ## God Nodes (most connected - your core abstractions)
 1. `SQLiteTranscriptRepository` - 120 edges
 2. `Settings` - 109 edges
 3. `cn()` - 102 edges
-4. `CapturedContext` - 95 edges
-5. `get_settings()` - 95 edges
+4. `get_settings()` - 95 edges
+5. `CapturedContext` - 95 edges
 6. `useConnectionStore` - 82 edges
 7. `SpeechError` - 80 edges
 8. `request()` - 76 edges
@@ -628,96 +612,92 @@
 10. `override_settings()` - 70 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Frontend Architecture` --references--> `WebSocketClient`  [INFERRED]
-  docs/ARCHITECTURE.md → apps/desktop/src/services/websocket.ts
-- `Changed` --references--> `RecordingController`  [INFERRED]
-  CHANGELOG.md → backend/groundcontrol/recording/_types.py
-- `Silent end-to-end simulation` --references--> `DefaultTranscriptionPipeline`  [INFERRED]
-  docs/DEVELOPMENT.md → backend/groundcontrol/pipeline/_runner.py
-- `SOLID Principles - Applied` --references--> `SpeechEngine`  [INFERRED]
-  CLAUDE.md → backend/groundcontrol/speech/_types.py
-- `Architecture` --references--> `SpeechEngine`  [INFERRED]
-  docs/PRODUCTION_READINESS_REVIEW.md → backend/groundcontrol/speech/_types.py
+- `Phase 6: Shared page shell, Translation repair, and Settings organization` --references--> `PageShell()`  [INFERRED]
+  docs/superpowers/plans/2026-12-30-production-updates-polish-ui.md → apps/desktop/src/components/layout/PageShell.tsx
+- `Type scale` --references--> `cn()`  [INFERRED]
+  .github/skills/shadcn/design-system.md → apps/desktop/src/lib/utils.ts
+- `Use cn() for conditional classes` --references--> `cn()`  [INFERRED]
+  .github/skills/shadcn/rules/styling.md → apps/desktop/src/lib/utils.ts
+- `Styling & Tailwind → [styling.md](./rules/styling.md)` --references--> `cn()`  [INFERRED]
+  .github/skills/shadcn/SKILL.md → apps/desktop/src/lib/utils.ts
+- `Auto-update and shutdown` --references--> `UpdateInfo`  [INFERRED]
+  docs/ARCHITECTURE.md → apps/desktop/src/services/updater.ts
 
 ## Import Cycles
-- 1-file cycle: `native/tinyasr/src/lib.rs -> native/tinyasr/src/lib.rs`
 - 1-file cycle: `native/tinyasr/src/compat.rs -> native/tinyasr/src/compat.rs`
+- 1-file cycle: `native/tinyasr/src/lib.rs -> native/tinyasr/src/lib.rs`
 - 1-file cycle: `native/tinyasr/src/pool.rs -> native/tinyasr/src/pool.rs`
-- 2-file cycle: `native/tinyasr/src/lib.rs -> native/tinyasr/src/session.rs -> native/tinyasr/src/lib.rs`
-- 2-file cycle: `native/tinyasr/src/file.rs -> native/tinyasr/src/lib.rs -> native/tinyasr/src/file.rs`
 - 2-file cycle: `apps/desktop/src-tauri/src/lib.rs -> apps/desktop/src-tauri/src/sidecar.rs -> apps/desktop/src-tauri/src/lib.rs`
 - 2-file cycle: `native/tinyasr/src/context.rs -> native/tinyasr/src/lib.rs -> native/tinyasr/src/context.rs`
-- 3-file cycle: `native/tinyasr/src/lib.rs -> native/tinyasr/src/session.rs -> native/tinyasr/src/model.rs -> native/tinyasr/src/lib.rs`
+- 2-file cycle: `native/tinyasr/src/lib.rs -> native/tinyasr/src/session.rs -> native/tinyasr/src/lib.rs`
+- 2-file cycle: `native/tinyasr/src/file.rs -> native/tinyasr/src/lib.rs -> native/tinyasr/src/file.rs`
 - 3-file cycle: `native/tinyasr/src/file.rs -> native/tinyasr/src/model.rs -> native/tinyasr/src/lib.rs -> native/tinyasr/src/file.rs`
-- 3-file cycle: `native/tinyasr/src/kernels.rs -> native/tinyasr/src/lib.rs -> native/tinyasr/src/vad.rs -> native/tinyasr/src/kernels.rs`
+- 3-file cycle: `native/tinyasr/src/lib.rs -> native/tinyasr/src/session.rs -> native/tinyasr/src/model.rs -> native/tinyasr/src/lib.rs`
 - 3-file cycle: `native/tinyasr/src/file.rs -> native/tinyasr/src/session.rs -> native/tinyasr/src/lib.rs -> native/tinyasr/src/file.rs`
 - 3-file cycle: `native/tinyasr/src/lib.rs -> native/tinyasr/src/session.rs -> native/tinyasr/src/text.rs -> native/tinyasr/src/lib.rs`
+- 3-file cycle: `native/tinyasr/src/kernels.rs -> native/tinyasr/src/lib.rs -> native/tinyasr/src/vad.rs -> native/tinyasr/src/kernels.rs`
 - 3-file cycle: `native/tinyasr/src/file.rs -> native/tinyasr/src/text.rs -> native/tinyasr/src/lib.rs -> native/tinyasr/src/file.rs`
-- 4-file cycle: `native/tinyasr/src/kernels.rs -> native/tinyasr/src/lib.rs -> native/tinyasr/src/session.rs -> native/tinyasr/src/model.rs -> native/tinyasr/src/kernels.rs`
 - 4-file cycle: `native/tinyasr/src/file.rs -> native/tinyasr/src/model.rs -> native/tinyasr/src/kernels.rs -> native/tinyasr/src/lib.rs -> native/tinyasr/src/file.rs`
-- 4-file cycle: `native/tinyasr/src/lib.rs -> native/tinyasr/src/session.rs -> native/tinyasr/src/text.rs -> native/tinyasr/src/model.rs -> native/tinyasr/src/lib.rs`
-- 4-file cycle: `native/tinyasr/src/file.rs -> native/tinyasr/src/text.rs -> native/tinyasr/src/model.rs -> native/tinyasr/src/lib.rs -> native/tinyasr/src/file.rs`
+- 4-file cycle: `native/tinyasr/src/kernels.rs -> native/tinyasr/src/lib.rs -> native/tinyasr/src/session.rs -> native/tinyasr/src/model.rs -> native/tinyasr/src/kernels.rs`
 - 4-file cycle: `native/tinyasr/src/file.rs -> native/tinyasr/src/session.rs -> native/tinyasr/src/model.rs -> native/tinyasr/src/lib.rs -> native/tinyasr/src/file.rs`
+- 4-file cycle: `native/tinyasr/src/file.rs -> native/tinyasr/src/text.rs -> native/tinyasr/src/model.rs -> native/tinyasr/src/lib.rs -> native/tinyasr/src/file.rs`
+- 4-file cycle: `native/tinyasr/src/lib.rs -> native/tinyasr/src/session.rs -> native/tinyasr/src/text.rs -> native/tinyasr/src/model.rs -> native/tinyasr/src/lib.rs`
+- 4-file cycle: `native/tinyasr/src/file.rs -> native/tinyasr/src/session.rs -> native/tinyasr/src/text.rs -> native/tinyasr/src/lib.rs -> native/tinyasr/src/file.rs`
 - 4-file cycle: `native/tinyasr/src/kernels.rs -> native/tinyasr/src/lib.rs -> native/tinyasr/src/session.rs -> native/tinyasr/src/vad.rs -> native/tinyasr/src/kernels.rs`
-- 4-file cycle: `native/tinyasr/src/file.rs -> native/tinyasr/src/vad.rs -> native/tinyasr/src/kernels.rs -> native/tinyasr/src/lib.rs -> native/tinyasr/src/file.rs`
 
-## Communities (640 total, 200 thin omitted)
+## Communities (624 total, 188 thin omitted)
 
 ### Community 0 - "search"
 Cohesion: 0.03
-Nodes (20): _exact_row_identity(), _normalize_rtl_level(), _row_identities(), _rtl_row_filter(), search(), _style_identity(), _style_search_destination(), read_ambient_rows() (+12 more)
+Nodes (20): _normalize_rtl_level(), _rtl_row_filter(), search(), _style_search_destination(), read_ambient_rows(), TestAmbientMotionPresets, TestTraditionalChineseAliases, TestSearchDomains (+12 more)
 
 ### Community 1 - "VoiceAgent.test.tsx"
 Cohesion: 0.02
-Nodes (111): ModeCardProps, ModeDialogProps, VoiceAgentCardProps, VoiceGroup, VoicePickerProps, BUILTIN_MODE_IDS, BUILTIN_MODES, SettingsActions (+103 more)
+Nodes (134): VoiceAgentCardProps, BUILTIN_MODES, fetchSystemCapabilities(), SettingsActions, SettingsState, SettingsStore, fetchAppleFoundationStatus, fetchCorrectionStatus (+126 more)
 
-### Community 2 - "_infer_chinese_lang"
-Cohesion: 0.25
-Nodes (3): _chinese_script(), _infer_chinese_lang(), TestChineseScriptInference
+### Community 2 - "test_chinese_script_locale.py"
+Cohesion: 0.15
+Nodes (4): _chinese_script(), _infer_chinese_lang(), TestChineseScriptInference, TestChineseTypographySelection
 
-### Community 3 - "models/__init__.py"
-Cohesion: 0.05
-Nodes (33): EngineInfoResponse, ModelCompatibilityResponse, ModelInfoResponse, _compat_response(), _compatibility_for(), get_model(), import_model(), _info_to_response() (+25 more)
+### Community 3 - "check_compatibility"
+Cohesion: 0.08
+Nodes (19): ModelDownloadResponse, _compatibility_for(), download_model(), _profile_for(), check_compatibility(), detect_system_profile(), _disk_requirement_mb(), _existing_dir() (+11 more)
 
 ### Community 4 - "api.ts"
-Cohesion: 0.02
-Nodes (127): VadMeter(), VadMeterProps, INVALIDATIONS, useWebSocketMessages(), INITIAL_AGENT_STATE, isCurrent(), reduceAgentEvent(), VoiceAgentActions (+119 more)
+Cohesion: 0.03
+Nodes (134): CHIP_TONE_CLASSES, ChipTone, describeError(), engineStateLabel(), engineStateTone(), formatKeycap(), shortenUrl(), splitHotkey() (+126 more)
 
-### Community 5 - "http.ts"
-Cohesion: 0.04
-Nodes (154): GithubMark(), PageHeader(), PageShell(), LocalPolishSelector(), LocalPolishSelectorProps, MacPermissionsCard(), Badge(), BadgeProps (+146 more)
+### Community 5 - "Onboarding.tsx"
+Cohesion: 0.05
+Nodes (122): LocalPolishSelector(), LocalPolishSelectorProps, ProductivityStats(), StatBox(), StatBoxProps, MacPermissionsCard(), permissions, Badge() (+114 more)
 
 ### Community 6 - "disk.py"
 Cohesion: 0.13
 Nodes (5): assert_sufficient_space(), check_free_space(), check_startup_space(), DiskSpaceInfo, InsufficientDiskSpaceError
 
 ### Community 7 - "useConnectionStore"
-Cohesion: 0.02
-Nodes (98): ConnectionStatus(), STATUS_CONFIG, OverlayConnection, OverlayIndicator(), handlePointerUp(), handleTap(), OverlayIndicatorProps, OverlayState (+90 more)
+Cohesion: 0.03
+Nodes (93): App(), VadMeter(), VadMeterProps, ConnectionStatus(), STATUS_CONFIG, ProductivityStatsProps, FADE_OUT_MS, SPLASH_MAX_MS (+85 more)
 
 ### Community 8 - "DefaultModelRegistry"
-Cohesion: 0.06
-Nodes (28): ImportModelRequest, provider_for_model(), set_model_registry(), DefaultModelRegistry, _derive_import_id(), _detect_import_languages(), _expected_sizes(), _human_name() (+20 more)
+Cohesion: 0.05
+Nodes (36): EngineInfoResponse, ImportModelRequest, ModelCompatibilityResponse, ModelInfoResponse, _compat_response(), delete_model(), disk_usage(), get_model() (+28 more)
 
 ### Community 9 - "VadError"
-Cohesion: 0.05
-Nodes (16): _exact_stack_identifier(), _legacy_successor_guidance(), _passes_threshold(), _query_coverage(), search_stack(), _suggest_terms(), _valid_max_results(), format_output() (+8 more)
-
-### Community 10 - "AnthropicProvider"
-Cohesion: 0.07
-Nodes (5): AnthropicProvider, AzureOpenAIProvider, _HTTPClientProvider, ChatMessage, test_anthropic_generate_and_stream_use_messages_api()
+Cohesion: 0.08
+Nodes (8): _exact_stack_identifier(), search_stack(), _valid_max_results(), TestDiagnosticsContracts, _rows(), TestNativeDesktopStackFreshness, _rows(), TestWebStackFreshness
 
 ### Community 11 - "OllamaProvider"
-Cohesion: 0.07
+Cohesion: 0.08
 Nodes (15): OllamaProvider, test_failed_http_initialization_closes_client(), test_ollama_reuses_client_and_closes_on_shutdown(), test_standalone_validate_does_not_retain_client(), test_base_provider_has_no_warm_url(), test_client_created_with_long_keepalive_expiry(), test_custom_provider_with_empty_url_does_not_warm(), test_http_providers_are_warmable() (+7 more)
 
 ### Community 12 - "pkg/phonon_wasm.js"
 Cohesion: 0.06
 Nodes (38): addToExternrefTable0(), debugString(), decodeText(), getArrayF32FromWasm0(), getArrayJsValueViewFromWasm0(), getArrayU32FromWasm0(), getArrayU8FromWasm0(), getDataViewMemory0() (+30 more)
 
-### Community 13 - "pathlib"
-Cohesion: 0.03
-Nodes (67): select_compute_type(), cuda_bin_dirs(), register_cuda_dll_dirs(), add_noise(), Clip, load_clips(), load_wav(), main() (+59 more)
+### Community 13 - "validate_data.py"
+Cohesion: 0.05
+Nodes (52): apply_decision_rules(), _object_without_duplicates(), parse_decision_rules(), _validate_action(), read_rows(), TestAccessibilityGuidance, TestChartsTypographyAndIcons, TestCurrentReactGuidance (+44 more)
 
 ### Community 14 - ".__init__"
 Cohesion: 0.06
@@ -725,211 +705,215 @@ Nodes (18): _whisper_size(), WhisperEngine, _make_ctranslate2(), _make_faster_wh
 
 ### Community 15 - "system.py"
 Cohesion: 0.04
-Nodes (48): ClipboardRestoreResponse, DiskInfoResponse, _get_platform_info(), _get_process_stats(), get_system_capabilities(), get_system_info(), get_system_permissions(), GpuDeviceResponse (+40 more)
+Nodes (45): ClipboardRestoreResponse, DiskInfoResponse, _get_platform_info(), _get_process_stats(), get_system_capabilities(), get_system_info(), get_system_permissions(), GpuDeviceResponse (+37 more)
 
 ### Community 16 - "_make_capture"
-Cohesion: 0.12
-Nodes (14): _deliver(), _make_capture(), _make_monitor(), _make_vad(), _silence(), TestVadMonitorErrors, TestVadMonitorLifecycle, TestVadMonitorOnChunk (+6 more)
+Cohesion: 0.17
+Nodes (8): _make_capture(), _make_monitor(), _make_vad(), _silence(), TestVadMonitorLifecycle, TestVadMonitorThreshold, TestVadMonitorThrottling, TestVadMonitorTick
 
 ### Community 17 - "ModelMetadata"
-Cohesion: 0.04
-Nodes (27): EventPublisher, ModelWarmupCoordinator, ModelLoadBusyError, ModelMetadata, _fake_registry(), _installed(), _make_client(), _make_engine() (+19 more)
+Cohesion: 0.05
+Nodes (25): EventPublisher, ModelMetadata, _fake_registry(), _installed(), _make_client(), _make_engine(), _registry_with(), _RouteEngine (+17 more)
 
 ### Community 18 - "Harness"
 Cohesion: 0.06
-Nodes (13): expected_chunks(), Harness, factory(), make_settings(), Script, TestContext, TestConversationAndStatus, TestFailures (+5 more)
+Nodes (14): expected_chunks(), Harness, factory(), make_settings(), Script, TestContext, TestConversationAndStatus, TestFailures (+6 more)
 
-### Community 19 - "_runner.py"
-Cohesion: 0.04
-Nodes (38): AudioBuffer, CorrectionProvider, DefaultTranscriptionPipeline, _emit_stage(), _ms(), _nonempty_text(), _restore_clipboard_snapshot(), on_segment() (+30 more)
+### Community 19 - "clipboard.py"
+Cohesion: 0.05
+Nodes (31): clear_clipboard_if_unchanged(), clipboard_sequence_number(), ClipboardError, copy_text(), defer_clipboard_restore(), fallback(), _INPUT, _INPUTUNION (+23 more)
 
 ### Community 20 - "SQLiteTranscriptRepository"
-Cohesion: 0.07
-Nodes (16): _build_filter_clauses(), _row_to_record(), SQLiteTranscriptRepository, TranscriptFilters, test_favorites_filter_latency(), _make_data(), TestTranscriptCreate, TestTranscriptCreateMany (+8 more)
+Cohesion: 0.08
+Nodes (13): SQLiteTranscriptRepository, TranscriptFilters, _make_data(), TestTranscriptCreate, TestTranscriptCreateMany, TestTranscriptDelete, TestTranscriptDeleteMany, TestTranscriptGet (+5 more)
 
 ### Community 21 - "write_frame"
-Cohesion: 0.06
-Nodes (20): ProtocolError, _read_exact(), read_frame(), write_frame(), _version(), _raw(), test_empty_payload_omits_payload_key(), test_explicit_zero_payload_bytes_is_accepted() (+12 more)
+Cohesion: 0.05
+Nodes (26): ProtocolError, _read_exact(), read_frame(), write_frame(), ErrorDetail, ErrorResponse, HelloRequest, LoadRequest (+18 more)
 
 ### Community 22 - "test_voice_engine_client.py"
 Cohesion: 0.05
-Nodes (50): FakeClock, FakeProcess, _frames(), harness(), Harness, check(), RecordingStdin, test_ensure_started_sends_hello_load_and_output() (+42 more)
+Nodes (43): FakeClock, FakeTransport, FakeTransportFactory, harness(), Harness, check(), log_messages(), test_create_voice_engine_returns_unstarted_subprocess_engine() (+35 more)
 
 ### Community 23 - ".generate"
-Cohesion: 0.03
-Nodes (21): _collect_dial_conflicts(), DesignSystemGenerator, _palette_is_dark(), _pattern_is_landing(), _relative_luminance(), _resolve_dial(), _style_is_blur_heavy(), apply_decision_rules() (+13 more)
+Cohesion: 0.04
+Nodes (13): _collect_dial_conflicts(), DesignSystemGenerator, _palette_is_dark(), _relative_luminance(), _style_is_blur_heavy(), TestReasoningMatch, read_rows(), TestReasoningContract (+5 more)
 
-### Community 24 - "test_service.py"
-Cohesion: 0.13
-Nodes (17): DefaultServiceManager, ServiceHealth, get_service_manager(), test_default_manager_satisfies_protocol(), test_get_service_manager_creates_default_on_first_call(), test_get_service_manager_returns_same_instance(), test_health_returns_service_health(), test_health_uptime_is_rounded_to_3dp() (+9 more)
+### Community 24 - "ModelType"
+Cohesion: 0.05
+Nodes (25): CatalogEntry, _gguf_correction_entries(), _mlx_correction_entries(), _mlx_model_files(), _whisper_files(), provider_for_model(), _after(), _after() (+17 more)
 
 ### Community 25 - "updater.rs"
 Cohesion: 0.04
-Nodes (70): Action, Check, Install, action_without_a_usable_out_file_is_ignored(), args(), check_data_overrides(), check_flag_with_out_file_is_a_check_request(), check_for_update() (+62 more)
+Nodes (71): Action, Check, Install, action_without_a_usable_out_file_is_ignored(), args(), check_data_overrides(), check_flag_with_out_file_is_a_check_request(), check_for_update() (+63 more)
 
 ### Community 26 - "pkg-relaxed/phonon_wasm.js"
 Cohesion: 0.06
 Nodes (38): addToExternrefTable0(), debugString(), decodeText(), getArrayF32FromWasm0(), getArrayJsValueViewFromWasm0(), getArrayU32FromWasm0(), getArrayU8FromWasm0(), getDataViewMemory0() (+30 more)
 
-### Community 27 - "Onboarding.test.tsx"
-Cohesion: 0.12
-Nodes (11): goToModelStep(), mockCancelDownload, mockDownloadModel, mockFetchDownloads, mockInvalidateQueries, mockNotifyError, mockNotifyInfo, mockPostSpeechLoad (+3 more)
+### Community 27 - "history.py"
+Cohesion: 0.07
+Nodes (22): ExportResponse, HistoryStatsResponse, ImportResponse, TranscriptDeleteManyRequest, TranscriptDeleteManyResponse, TranscriptPageResponse, TranscriptRecordResponse, TranscriptUpdateFavoriteRequest (+14 more)
 
-### Community 28 - "PynputHotkeyManager"
-Cohesion: 0.10
-Nodes (3): PynputHotkeyManager, TestPynputHotkeyManagerEvents, TestPynputHotkeyManagerStartStop
+### Community 28 - ".parse"
+Cohesion: 0.02
+Nodes (24): HotkeySettings, get_hotkey_manager(), set_hotkey_manager(), _check_protocol(), _modifier_map(), _pynput_key_to_token(), PynputHotkeyManager, _Registration (+16 more)
 
 ### Community 29 - "test_settings.py"
-Cohesion: 0.04
-Nodes (50): get_settings_dep(), AdvancedSettings, AudioSettings, ClipboardSettings, CorrectionSettings, _default_record_combination(), _default_voice_agent_combination(), DownloadsSettings (+42 more)
+Cohesion: 0.03
+Nodes (62): _get_db_path(), get_settings_endpoint(), patch_settings_endpoint(), _settings_to_response(), SettingsPatchRequest, SettingsResponse, _stop_capture_stream(), get_settings_dep() (+54 more)
 
 ### Community 30 - "lib.rs"
 Cohesion: 0.04
-Nodes (72): apply_floating_window(), AppState, attach_output_reader(), backend_binary_path(), BACKEND_PORT, BackendState, Failed, Restarting (+64 more)
+Nodes (68): apply_floating_window(), AppState, attach_output_reader(), backend_binary_path(), BACKEND_PORT, BackendState, Failed, Restarting (+60 more)
 
 ### Community 31 - "test_paths.py"
-Cohesion: 0.08
-Nodes (49): _absolute_dir_from_env(), _macos_home_library_dir(), resolve_bundled_model_roots(), resolve_config_dir(), resolve_db_path(), resolve_local_appdata_dir(), resolve_log_dir(), resolve_phonon_worker_command() (+41 more)
+Cohesion: 0.12
+Nodes (35): _macos_home_library_dir(), resolve_bundled_model_roots(), resolve_local_appdata_dir(), resolve_log_dir(), resolve_phonon_worker_command(), resolve_voice_model_files(), resolve_voice_worker_command(), _make_voice_model() (+27 more)
 
 ### Community 32 - "staging.rs"
 Cohesion: 0.09
-Nodes (27): APP_NAME, backup_before_update(), copies_database_and_manifest_without_models(), copy_if_exists(), data_roots(), DataRoots, DB_NAME, env_path() (+19 more)
+Nodes (26): APP_NAME, backup_before_update(), copies_database_and_manifest_without_models(), copy_if_exists(), data_roots(), DataRoots, DB_NAME, env_path() (+18 more)
 
 ### Community 33 - "kernels.rs"
 Cohesion: 0.03
-Nodes (88): absmax(), Act, act_avx(), act_avx512(), ActX, Blk, cpu_features(), Dot (+80 more)
+Nodes (114): a_w(), absmax(), Act, act_avx(), act_avx512(), ActX, blocked(), cpu_features() (+106 more)
 
-### Community 34 - "_save_modes"
-Cohesion: 0.12
-Nodes (10): LLMProviderStatusResponse, _build_status(), delete_mode(), get_llm_status(), initialize_llm(), _save_modes(), shutdown_llm(), toggle_favourite() (+2 more)
+### Community 34 - "llm.py"
+Cohesion: 0.10
+Nodes (15): LLMModesListResponse, LLMProviderStatusResponse, LLMToggleRequest, _build_status(), delete_mode(), get_llm_status(), initialize_llm(), list_modes() (+7 more)
 
 ### Community 35 - "get_settings"
-Cohesion: 0.06
-Nodes (18): _sorted_modes(), _sync_builtin_modes(), _default_modes(), get_settings(), LLMMode, _make_client(), _settings_with_modes(), TestCreateMode (+10 more)
+Cohesion: 0.09
+Nodes (10): _make_client(), _settings_with_modes(), TestCreateMode, TestDeleteMode, TestListModes, TestPipelineActiveModePrompt, TestSetActiveMode, TestToggleFavourite (+2 more)
 
 ### Community 36 - "PhononEngine"
 Cohesion: 0.03
-Nodes (12): _fail(), PhononEngine, WorkerTransport, factory(), _RecordingTransport, engine_and_transports(), factory(), Harness (+4 more)
+Nodes (26): _build_routing_engine(), phonon_transport(), tinyasr_transport(), build_worker_env(), _default_phonon_device(), default_phonon_threads(), _fail(), _float_field() (+18 more)
 
 ### Community 37 - "VoiceEvent"
-Cohesion: 0.05
-Nodes (21): MockVoiceEngine, SpokenChunk, VoiceEngineError, VoiceEvent, FlakyVoiceEngine, LoadingVoiceEngine, make_harness(), TestVoiceEvents (+13 more)
+Cohesion: 0.06
+Nodes (18): MockVoiceEngine, SpokenChunk, VoiceEvent, FlakyVoiceEngine, LoadingVoiceEngine, wait_until(), test_demo_fails_when_engine_not_ready(), test_demo_speaks_text_through_engine() (+10 more)
 
 ### Community 38 - "session.rs"
-Cohesion: 0.06
-Nodes (65): cat_char(), cut(), LEAD, LONG, MAX_CTX, LangInfo, Units, Char (+57 more)
+Cohesion: 0.07
+Nodes (53): cut(), LEAD, LONG, MAX_CTX, Units, Char, Khmer, Word (+45 more)
 
 ### Community 39 - "test_app_startup.py"
-Cohesion: 0.10
-Nodes (36): resolve_startup_model_id(), WebSocketMessageType, _BlockingEngine, _collect(), engine(), _recording_app(), _run_lifespan(), running_app() (+28 more)
+Cohesion: 0.05
+Nodes (53): lifespan(), _on_device_change(), _on_record_press(), _on_record_release(), _on_vad_result(), _persist_pipeline_result(), _publish_pipeline(), _publish_speech_event() (+45 more)
 
 ### Community 40 - "server.cjs"
 Cohesion: 0.08
 Nodes (22): RFC-6455, clients, CONTENT_DIR, crypto, debounceTimers, frameTemplate, fs, helperScript (+14 more)
 
 ### Community 41 - "test_system_routes.py"
-Cohesion: 0.08
-Nodes (20): _agent(), AgentStatusResponse, ask(), AskRequest, ConversationResponse, ConversationTurnResponse, get_conversation(), get_status() (+12 more)
+Cohesion: 0.03
+Nodes (27): _build_voice_agent(), _dispatch(), _llm(), _persist(), _agent(), AgentStatusResponse, ask(), AskRequest (+19 more)
 
 ### Community 42 - "test_voice_worker_output.py"
 Cohesion: 0.06
 Nodes (20): _device_arg(), DeviceError, null_stream_factory(), NullOutputStream, sounddevice_stream_factory(), OutputStreamLike, _FakeOutputStream, _FakeSoundDevice (+12 more)
 
-### Community 43 - "speech/__init__.py"
-Cohesion: 0.05
-Nodes (25): normalize_speech_model_id(), _build_routing_engine(), engine_for(), phonon_model_dir(), phonon_transport(), tinyasr_model_dir(), tinyasr_transport(), build_worker_env() (+17 more)
+### Community 43 - "test_tinyasr_engine.py"
+Cohesion: 0.13
+Nodes (9): build_tinyasr_worker_env(), default_tinyasr_threads(), TinyAsrEngine, _engine(), FakeTransport, test_default_threads_and_worker_environment(), test_paths_resolve_tinyasr_runtime_and_worker(), test_tinyasr_engine_loads_describes_and_transcribes() (+1 more)
 
 ### Community 44 - "SpeechError"
-Cohesion: 0.08
+Cohesion: 0.09
 Nodes (38): StartupTask, SpeechError, _Events, _FakeEngine, log_messages(), _make(), test_event_constants_match_websocket_message_types(), test_failing_fallback_ends_in_error_without_a_second_fallback() (+30 more)
 
 ### Community 45 - "FakeVoiceAgent"
-Cohesion: 0.07
-Nodes (16): agent(), _app(), bare_client(), client(), FakeVoiceAgent, repo(), restore_settings(), _settings() (+8 more)
+Cohesion: 0.06
+Nodes (16): agent(), _app(), bare_client(), client(), FakeVoiceAgent, memory(), repo(), _settings() (+8 more)
 
 ### Community 46 - "updater.ts"
-Cohesion: 0.03
-Nodes (74): App(), NotificationContainer(), NotificationToast(), NotificationToastProps, VARIANT_COLOR, VARIANT_ICON, percent(), UpdateBanner() (+66 more)
+Cohesion: 0.06
+Nodes (45): percent(), UpdateBanner(), UpdateBannerProps, UPDATE_CHECK_INTERVAL_MS, UPDATE_STARTUP_DELAY_MS, UpdateActions, UpdaterContext, useUpdateActions() (+37 more)
 
 ### Community 47 - "design_system.py"
-Cohesion: 0.02
-Nodes (66): reset_audio_singletons(), reset_database_manager_singleton(), reset_download_manager_singleton(), reset_hotkey_singleton(), reset_llm_provider_singleton(), reset_model_registry_singleton(), reset_pipeline_singleton(), reset_service_manager_singleton() (+58 more)
+Cohesion: 0.03
+Nodes (39): build_design_tokens(), _button_outline_text_color(), _contrast_ratio(), _css_font_family(), format_tokens_css(), generate_design_system(), resolve_preview_locale(), _root_block() (+31 more)
 
 ### Community 48 - "test_startup_registration.py"
 Cohesion: 0.09
 Nodes (35): _get_app_executable(), _is_macos(), is_start_on_login_enabled(), _is_windows(), _launch_agent_payload(), _launch_agent_plist_path(), _macos_bundle_executable(), _run_launchctl() (+27 more)
 
-### Community 49 - "hotkeys.py"
-Cohesion: 0.08
-Nodes (13): HotkeyListResponse, HotkeyRegistrationInfo, HotkeyReloadResponse, list_hotkeys(), _persist_binding(), reload_hotkeys(), remove_hotkey(), update_hotkey() (+5 more)
+### Community 49 - "ModelWarmupCoordinator"
+Cohesion: 0.06
+Nodes (3): ModelWarmupCoordinator, ModelLoadBusyError, ModelLoadState
 
 ### Community 50 - "test_connection_manager.py"
-Cohesion: 0.09
-Nodes (16): ConnectionManager, get_connection_manager(), websocket_endpoint(), _connect(), FakeSocket, _msg(), test_broadcast_from_thread_delivers_to_connected_clients(), test_broadcast_from_thread_skips_scheduling_without_connections() (+8 more)
+Cohesion: 0.10
+Nodes (15): ConnectionManager, get_connection_manager(), _connect(), FakeSocket, _msg(), test_broadcast_from_thread_delivers_to_connected_clients(), test_broadcast_from_thread_skips_scheduling_without_connections(), test_broadcast_without_connections_skips_serialisation() (+7 more)
+
+### Community 51 - "test_local_corrections.py"
+Cohesion: 0.08
+Nodes (15): build_cloud_messages(), build_translation_prompt(), cloud_output_budget(), cloud_timeout_budget(), _content_tokens(), _faithfulness_reason(), _has_correction_cue(), _lexically_related() (+7 more)
 
 ### Community 52 - "unit/test_api.py"
 Cohesion: 0.09
-Nodes (44): HealthStatus, app(), async_client(), test_audio_devices_uses_single_snapshot(), test_cors_allowed_origin(), test_cors_disallowed_origin(), test_cors_macos_tauri_origin_on_get(), test_cors_macos_tauri_origin_preflight() (+36 more)
+Nodes (43): HealthStatus, async_client(), test_audio_devices_uses_single_snapshot(), test_cors_allowed_origin(), test_cors_disallowed_origin(), test_cors_macos_tauri_origin_on_get(), test_cors_macos_tauri_origin_preflight(), test_docs_hidden_in_production() (+35 more)
 
 ### Community 53 - "io"
-Cohesion: 0.10
-Nodes (24): decode_audio(), encode_audio(), _raw_frame(), test_audio_round_trip_equality(), test_decode_audio_rejects_length_mismatch(), test_decode_audio_rejects_negative_samples(), test_encode_audio_converts_dtype_and_flattens(), test_frame_round_trip_with_payload() (+16 more)
+Cohesion: 0.06
+Nodes (32): decode_audio(), encode_audio(), _read_exact(), read_stored_weight_dtype(), _skip_string(), _raw_frame(), test_audio_round_trip_equality(), test_decode_audio_rejects_length_mismatch() (+24 more)
 
 ### Community 54 - "CapturedContext"
 Cohesion: 0.07
-Nodes (18): render_context_block(), CapturedContext, ask_ai_context_text(), build_ask_ai_messages(), build_ask_ai_prompt(), _BlockingCapturer, _doc(), _image() (+10 more)
+Nodes (17): render_context_block(), CapturedContext, ask_ai_context_text(), build_ask_ai_messages(), build_ask_ai_prompt(), _doc(), _image(), TestCapturedContext (+9 more)
 
 ### Community 55 - "permissions.rs"
 Cohesion: 0.07
 Nodes (44): mac_permission_status(), mac_permission_status_serializes_all_fields(), accessibility_trusted(), accessibility_without_prompt(), AV_AUTHORIZATION_STATUS_AUTHORIZED, AV_AUTHORIZATION_STATUS_DENIED, AV_AUTHORIZATION_STATUS_NOT_DETERMINED, AV_AUTHORIZATION_STATUS_RESTRICTED (+36 more)
 
-### Community 56 - "typing"
+### Community 56 - "app.py"
 Cohesion: 0.02
-Nodes (70): create_app(), _make_lifespan(), _shutdown_voice_agent(), AudioDeviceInfo, AudioDeviceListResponse, AudioOutputDeviceInfo, AudioOutputDeviceListResponse, DetectedProvidersResponse (+62 more)
+Nodes (57): create_app(), _make_lifespan(), _on_voice_agent_press(), _shutdown_voice_agent(), health(), HotkeyListResponse, HotkeyRegistrationInfo, HotkeyReloadResponse (+49 more)
 
 ### Community 57 - "modelCatalog.ts"
 Cohesion: 0.04
-Nodes (71): LanguagePicker(), LanguagePickerProps, EngineOverview(), EngineOverviewProps, ImportModelDialogProps, BadgePill(), BadgeTone, formatBytes() (+63 more)
+Nodes (93): LanguagePicker(), LanguagePickerProps, EngineOverview(), EngineOverviewProps, ImportModelDialogProps, BadgePill(), BadgeTone, formatBytes() (+85 more)
 
 ### Community 58 - "SubprocessVoiceEngine"
-Cohesion: 0.05
-Nodes (6): SubprocessVoiceEngine, VoiceTransport, main(), _Recorder, _speak_all(), _worker_rss_mb()
+Cohesion: 0.06
+Nodes (5): SubprocessVoiceEngine, VoiceTransport, main(), _speak_all(), _worker_rss_mb()
 
 ### Community 59 - "groundcontrol_voice_worker/server.py"
-Cohesion: 0.10
-Nodes (32): _bool(), _float(), HelloRequest, _int(), LoadRequest, _optional_str(), _parse_load(), parse_request() (+24 more)
+Cohesion: 0.07
+Nodes (35): _bool(), error_event(), _float(), HelloRequest, _int(), LoadRequest, _optional_str(), _parse_load() (+27 more)
 
 ### Community 60 - "_make_client"
-Cohesion: 0.12
-Nodes (13): _compatible_profile(), _make_client(), _make_download_job(), _make_mock_installer(), _make_mock_registry(), _make_model_info(), TestDeleteModel, TestDiskUsage (+5 more)
+Cohesion: 0.07
+Nodes (19): _make_client(), _make_mock_manager(), TestListHotkeys, TestReloadHotkeys, TestRemoveHotkey, TestUpdateHotkey, _compatible_profile(), _make_client() (+11 more)
 
 ### Community 61 - "mod.rs"
 Cohesion: 0.05
-Nodes (44): layer_norm_inplace(), allows(), base(), DEFAULT_GROUPS, dot(), embedded_groups_and_subtags(), f16_to_f32(), Fft400 (+36 more)
+Nodes (46): Weight, F32, I8, Int, allows(), base(), DEFAULT_GROUPS, dot() (+38 more)
 
 ### Community 62 - "resample"
-Cohesion: 0.10
-Nodes (10): _filter_bank(), resample(), _resample_av(), _resample_numpy(), _warn_av_unavailable(), _level_db(), _reset_warning_flag(), TestBackends (+2 more)
+Cohesion: 0.13
+Nodes (7): _filter_bank(), resample(), _resample_av(), _resample_numpy(), _warn_av_unavailable(), _reset_warning_flag(), TestPublicApi
 
 ### Community 63 - "Dashboard.tsx"
-Cohesion: 0.06
-Nodes (58): CHIP_TONE_CLASSES, ChipTone, describeError(), engineStateLabel(), engineStateTone(), formatKeycap(), shortenUrl(), splitHotkey() (+50 more)
+Cohesion: 0.07
+Nodes (55): PageHeader(), PageHeaderProps, LazyPageId, lazyPages, PAGE_LOADERS, PageModule, PageShell(), PageShellProps (+47 more)
 
 ### Community 64 - "_make_audio_buffer"
 Cohesion: 0.10
 Nodes (11): TestPipelineCorrectionRouting, _make_audio_buffer(), _make_pipeline(), _make_speech_engine(), _make_vad(), _silence(), TestPipelineAttribution, TestPipelineClipboardStage (+3 more)
 
 ### Community 65 - "Path"
-Cohesion: 0.07
-Nodes (14): _detect_model_type(), _install_entry(), _isolate_model_env(), _make_registry(), TestDefaultModelRegistryDeleteModel, TestDefaultModelRegistryDiskUsage, TestDefaultModelRegistryGetModel, TestDefaultModelRegistryImportModel (+6 more)
+Cohesion: 0.06
+Nodes (17): normalize_speech_model_id(), get_model_installer(), set_model_installer(), engine_for(), _install_entry(), _isolate_model_env(), _make_registry(), TestDefaultModelRegistryDeleteModel (+9 more)
 
 ### Community 66 - "ResourceShell.tsx"
-Cohesion: 0.06
-Nodes (61): AppWindow(), AppWindowProps, ContextChip(), Keycap(), OverlayPill(), OverlayState, PlaybackWidget(), TypingBox() (+53 more)
+Cohesion: 0.07
+Nodes (49): AppWindow(), AppWindowProps, Keycap(), KeycapProps, KeycapTone, SIZES, TONE_CLASS, BAR (+41 more)
 
 ### Community 67 - "extract_document"
-Cohesion: 0.09
-Nodes (11): decode_text(), _docx_text(), extract_document(), _pdf_text(), TestDecodeText, TestExtractDocx, TestExtractPdf, TestExtractText (+3 more)
+Cohesion: 0.11
+Nodes (9): decode_text(), extract_document(), TestDecodeText, TestExtractDocx, TestExtractPdf, TestExtractText, _write_blank_pdf(), _write_docx() (+1 more)
 
 ### Community 68 - "_FakeEngine"
 Cohesion: 0.04
@@ -944,8 +928,8 @@ Cohesion: 0.09
 Nodes (23): any_alive(), any_alive_ignores_empty_and_dead_pids(), Child, collect_descendants(), collect_descendants_handles_process_without_children(), collect_descendants_walks_children_before_reverse_signal_order(), Counters, failed_terminate_of_a_dead_process_is_tolerated() (+15 more)
 
 ### Community 71 - "_user"
-Cohesion: 0.13
-Nodes (12): _azure(), _chunk(), _ndjson(), _ollama(), _openai(), _Recorder, _sse(), TestAzureStream (+4 more)
+Cohesion: 0.12
+Nodes (13): _azure(), _chunk(), _ndjson(), _ollama(), _openai(), _Recorder, _sse(), TestAzureStream (+5 more)
 
 ### Community 72 - "test_voice_worker_server.py"
 Cohesion: 0.12
@@ -956,56 +940,52 @@ Cohesion: 0.05
 Nodes (48): concurrency, cancel-in-progress, group, run, name, runs-on, steps, jobs (+40 more)
 
 ### Community 74 - "animations.ts"
-Cohesion: 0.08
-Nodes (29): DayAtWorkSection(), HowItWorksSection(), STEPS, WAVE, ResultStat(), SavingsCalculator(), Row, ROWS (+21 more)
+Cohesion: 0.06
+Nodes (41): nextStepIndex(), Storyboard, StoryboardOptions, StoryStep, totalDuration(), useStoryboard(), AUDIENCE_STYLE, DayAtWorkSection() (+33 more)
 
 ### Community 75 - "_make_provider"
-Cohesion: 0.07
-Nodes (20): _init_llm(), as_chat_provider(), LMStudioProvider, as_chat_provider(), detect_available_providers(), get_llm_provider(), set_llm_provider(), LLMProvider (+12 more)
+Cohesion: 0.11
+Nodes (15): _init_llm(), detect_available_providers(), get_llm_provider(), set_llm_provider(), _make_client(), _make_provider(), TestDetectAvailableProviders, TestLlamaCppChatCompletion (+7 more)
 
 ### Community 76 - "FakePasteboard"
 Cohesion: 0.15
 Nodes (5): read_file_paths(), read_png_bytes(), read_text(), FakePasteboard, TestNSPasteboardBackend
 
 ### Community 77 - "App.tsx"
-Cohesion: 0.08
-Nodes (46): App(), BrowserDemoPage, ChangelogPage, CommunityPage, DocsPage, PAGE_META, PitchDeck, PrivacyPage (+38 more)
-
-### Community 78 - "get_model_registry"
-Cohesion: 0.07
-Nodes (11): ModelDownloadResponse, delete_model(), disk_usage(), download_model(), refresh_models(), get_model_installer(), get_model_registry(), set_model_installer() (+3 more)
+Cohesion: 0.10
+Nodes (40): App(), BrowserDemoPage, ChangelogPage, CommunityPage, DocsPage, PAGE_META, PitchDeck, PrivacyPage (+32 more)
 
 ### Community 79 - "VadError"
-Cohesion: 0.18
-Nodes (7): _loaded(), _make_backend(), _ramp(), _silence(), TestSileroDetect, TestSileroFilterSpeech, TestSpeechProbabilities
+Cohesion: 0.19
+Nodes (6): _loaded(), _make_backend(), _ramp(), _silence(), TestSileroFilterSpeech, TestSpeechProbabilities
 
 ### Community 80 - "test_recording_controller.py"
-Cohesion: 0.10
-Nodes (40): harness(), Harness, log_messages(), _record_with_context(), test_api_start_and_stop_publish_status_without_beeps(), test_before_start_hooks_run_in_order_and_failures_do_not_block(), test_cancel_discards_stream_and_publishes(), test_cancel_runs_hooks_even_when_idle() (+32 more)
+Cohesion: 0.08
+Nodes (41): FakeVadMonitor, harness(), Harness, log_messages(), _record_with_context(), test_api_start_and_stop_publish_status_without_beeps(), test_before_start_hooks_run_in_order_and_failures_do_not_block(), test_cancel_discards_stream_and_publishes() (+33 more)
 
 ### Community 81 - "ui/index.ts"
 Cohesion: 0.08
-Nodes (35): asset(), SLIDES, DeckFooter(), DeckFooterProps, DeckHeader(), DeckHeaderProps, NavButton(), LaserPointer() (+27 more)
+Nodes (36): asset(), DeckSlide, SLIDES, DeckFooter(), DeckFooterProps, DeckHeader(), DeckHeaderProps, NavButton() (+28 more)
 
 ### Community 82 - "test_voice_worker_engine.py"
-Cohesion: 0.12
-Nodes (16): KokoroSynth, SynthError, SynthLoadError, _Env, _FakeKokoro, _Level, _SessionOptions, test_load_all_graph_with_threads() (+8 more)
+Cohesion: 0.09
+Nodes (17): KokoroSynth, SynthError, Synthesizer, SynthLoadError, _Env, _FakeKokoro, _Level, _SessionOptions (+9 more)
 
 ### Community 83 - "test_phonon_engine.py"
-Cohesion: 0.06
-Nodes (79): PhononUnavailableError, WorkerCrashedError, _audio(), _crash(), _crash_on_transcribe(), FakeTransport, _HangingTransport, log_records() (+71 more)
+Cohesion: 0.05
+Nodes (82): WorkerCrashedError, _audio(), _crash(), _crash_on_transcribe(), FakeProcess, FakeTransport, _HangingTransport, Harness (+74 more)
 
 ### Community 84 - "zapformer.rs"
-Cohesion: 0.08
-Nodes (45): a_w(), blocked(), gemm(), gemm_attn_qk(), gemm_attn_wv(), pack_act(), path(), quant8() (+37 more)
+Cohesion: 0.10
+Nodes (23): logistic_neon(), sigmoid(), sigmoid_inplace(), SHAPE, copy(), add(), angular_freq_basis(), C3 (+15 more)
 
 ### Community 85 - "pkg-st/phonon_wasm.js"
 Cohesion: 0.08
 Nodes (35): addToExternrefTable0(), cachedTextDecoder, cachedTextEncoder, debugString(), decodeText(), getArrayF32FromWasm0(), getArrayJsValueViewFromWasm0(), getArrayU32FromWasm0() (+27 more)
 
 ### Community 86 - "ConversationMemory"
-Cohesion: 0.05
-Nodes (17): ImageAttachment, ConversationMemory, Clock, clock(), FakeAgentTurnRepository, image(), make_memory(), make_turn() (+9 more)
+Cohesion: 0.08
+Nodes (15): ConversationMemory, Clock, clock(), FakeAgentTurnRepository, image(), make_memory(), make_turn(), repo() (+7 more)
 
 ### Community 87 - "prepare_image"
 Cohesion: 0.13
@@ -1017,47 +997,47 @@ Nodes (37): dependencies, class-variance-authority@^0.7.1, clsx@^2.1.1, framer-m
 
 ### Community 89 - ".__init__"
 Cohesion: 0.07
-Nodes (11): SounddeviceCaptureEngine, _abort_and_close(), _inject_chunk(), _make_mock_stream(), TestCaptureCallbackRecovery, TestCaptureEngineDrain, TestCaptureEngineGain, TestCaptureEngineStart (+3 more)
+Nodes (9): _abort_and_close(), _inject_chunk(), _make_mock_stream(), TestCaptureCallbackRecovery, TestCaptureEngineDrain, TestCaptureEngineStart, TestCaptureEngineStop, TestChunkCallbacks (+1 more)
 
-### Community 90 - ".__init__"
-Cohesion: 0.17
-Nodes (3): TestDownloadManagerCancel, TestDownloadManagerEnqueue, TestDownloadManagerGetListJobs
+### Community 90 - "DownloadJob"
+Cohesion: 0.07
+Nodes (11): _check_protocol(), DefaultDownloadManager, _JobContext, DownloadJob, TestDownloadManagerCancel, TestDownloadManagerDoDownload, TestDownloadManagerEnqueue, TestDownloadManagerGetListJobs (+3 more)
 
 ### Community 91 - "_clipboard_macos.py"
 Cohesion: 0.09
 Nodes (10): is_macos(), _nsdata_to_bytes(), _paste_with_quartz(), _paths_from_pasteboard(), read_dib_bytes(), _remember_restored_snapshot(), _text_hash_sequence(), _tiff_to_png() (+2 more)
 
-### Community 92 - "demo/VoiceOrb.tsx"
-Cohesion: 0.15
-Nodes (15): ACTIONS, EYEBROW, PlaybackTone, PlaybackWidgetProps, clamp(), CORE_GRADIENT, coreMotion(), FADE (+7 more)
+### Community 92 - "whisper_quantization_wer.py"
+Cohesion: 0.08
+Nodes (15): select_compute_type(), register_cuda_dll_dirs(), add_noise(), Clip, load_clips(), load_wav(), main(), normalise() (+7 more)
 
 ### Community 93 - "PipelineSession"
-Cohesion: 0.20
-Nodes (19): AgentDispatch, PipelineSession, _buffer(), _result(), test_agent_turn_is_published_and_dispatched_without_persisting(), test_agent_turn_without_dispatch_is_skipped(), test_delivery_failure_still_persists(), test_no_speech_or_failure_publishes_terminal_message() (+11 more)
+Cohesion: 0.19
+Nodes (18): PipelineSession, _buffer(), _result(), test_agent_turn_is_published_and_dispatched_without_persisting(), test_agent_turn_without_dispatch_is_skipped(), test_delivery_failure_still_persists(), test_no_speech_or_failure_publishes_terminal_message(), test_payload_model_fields_fall_back_to_id_or_null() (+10 more)
 
 ### Community 94 - "devDependencies"
-Cohesion: 0.13
-Nodes (15): devDependencies, eslint@^10.17.0, @eslint/js@^10.0.1, globals@^17.15.1, @testing-library/dom@^10.4.2, @testing-library/react@^16.3.3, @types/react@^19.3.4, vitest@^5.1.2 (+7 more)
+Cohesion: 0.15
+Nodes (13): devDependencies, eslint@^10.17.0, eslint-plugin-react-hooks@^7.1.1, @testing-library/dom@^10.4.2, @types/react@^19.3.4, vite@^8.4.6, @vitejs/plugin-react@^6.4.0, eslint (+5 more)
 
 ### Community 95 - "OverlayMenu.test.tsx"
-Cohesion: 0.12
-Nodes (20): closeSelf(), CorrectionStatus, GENERAL_LLM_ONLY_MODES, LLMMode, MODE_ICONS, ModeItem(), ModeItemProps, OverlayMenu() (+12 more)
+Cohesion: 0.10
+Nodes (21): rootEl, closeSelf(), CorrectionStatus, GENERAL_LLM_ONLY_MODES, LLMMode, MODE_ICONS, ModeItem(), ModeItemProps (+13 more)
 
 ### Community 96 - "system/__init__.py"
-Cohesion: 0.11
-Nodes (5): PathResolver, resolve_cache_dir(), resolve_llm_models_dir(), resolve_speech_models_dir(), Auto-Update
+Cohesion: 0.12
+Nodes (4): PathResolver, resolve_llm_models_dir(), resolve_speech_models_dir(), Auto-Update
 
 ### Community 97 - "deploy"
 Cohesion: 0.05
 Nodes (37): defaults, name, runs-on, steps, concurrency, cancel-in-progress, group, run (+29 more)
 
 ### Community 98 - "DefaultRecordingController"
-Cohesion: 0.08
+Cohesion: 0.07
 Nodes (4): CaptureLike, DefaultRecordingController, VadMonitorLike, RecordingError
 
-### Community 99 - "voice/__init__.py"
-Cohesion: 0.12
-Nodes (15): GroundControlError, _build_voice(), get_voice(), is_known_voice(), lang_for_voice(), list_voices(), UnknownVoiceError, VoiceInfo (+7 more)
+### Community 99 - "typing"
+Cohesion: 0.02
+Nodes (57): ClipboardContextCapturer, ContextSnapshotStore, _docx_text(), _pdf_text(), ClipboardReader, ContextCapturer, ContextError, DocumentAttachment (+49 more)
 
 ### Community 100 - "package.json"
 Cohesion: 0.06
@@ -1068,136 +1048,140 @@ Cohesion: 0.09
 Nodes (30): NAV_LABELS, jsonResponse(), MOCK_APPLE_STATUS, MOCK_AUDIO_DEVICES, MOCK_CORRECTION_STATUS, MOCK_DISK_USAGE, MOCK_HEALTH, MOCK_HISTORY_EMPTY (+22 more)
 
 ### Community 102 - ".snapshot"
-Cohesion: 0.20
-Nodes (3): _dib(), _png(), TestClipboardContextCapturer
+Cohesion: 0.16
+Nodes (4): _dib(), FakeClipboardReader, _png(), TestClipboardContextCapturer
 
 ### Community 103 - "R"
-Cohesion: 0.08
-Nodes (23): cat2(), cat_idx(), Cursor, Cursor<'a>, Bytes, File, Data, F32 (+15 more)
+Cohesion: 0.07
+Nodes (31): cat2(), cat_idx(), Cursor, Cursor<'a>, Bytes, File, Data, F32 (+23 more)
 
 ### Community 104 - "test_phonon_worker_server.py"
-Cohesion: 0.08
-Nodes (41): _BrokenPipe, _error_of(), FakeLoader, FakeModel, FakeTranscript, _run(), test_broken_response_pipe_exits_one(), test_corrupt_stream_reports_protocol_error_and_exits_one() (+33 more)
+Cohesion: 0.14
+Nodes (30): _error_of(), FakeLoader, FakeModel, FakeTranscript, _run(), test_corrupt_stream_reports_protocol_error_and_exits_one(), test_eof_exits_zero(), test_exception_without_message_reports_type_name() (+22 more)
 
 ### Community 105 - "test_bootstrap_logging.py"
-Cohesion: 0.11
-Nodes (20): configure_logging(), _disable_tqdm_mp_lock(), _watch_parent_process(), add_mock(), _file_call(), test_console_level_follows_debug_flag(), test_cuda_registration_failure_logs_traceback_and_continues(), test_disable_tqdm_mp_lock_preseed_skips_process_lock() (+12 more)
+Cohesion: 0.16
+Nodes (17): configure_logging(), _disable_tqdm_mp_lock(), _file_call(), test_console_level_follows_debug_flag(), test_cuda_registration_failure_logs_traceback_and_continues(), test_disable_tqdm_mp_lock_preseed_skips_process_lock(), test_disable_tqdm_mp_lock_tolerates_missing_tqdm(), test_file_format_keeps_extra_fields() (+9 more)
 
-### Community 106 - "_make_client"
-Cohesion: 0.15
-Nodes (9): _make_client(), _make_job(), _make_mock_manager(), TestCancelDownload, TestGetDownload, TestListDownloads, TestPauseDownload, TestResumeDownload (+1 more)
+### Community 106 - "DownloadState"
+Cohesion: 0.06
+Nodes (25): DownloadJobResponse, StartDownloadRequest, cancel_download(), get_download(), _job_to_response(), list_downloads(), make_progress_callback(), _callback() (+17 more)
 
 ### Community 107 - "LlamaCppProvider"
-Cohesion: 0.08
-Nodes (7): LlamaCppProvider, _check_protocol(), _consume_and_cancel(), _FakeLlama, _llama_chunk(), TestLlamaCppStream, test_llama_cpp_provider_is_not_warmable()
+Cohesion: 0.09
+Nodes (5): LlamaCppProvider, _check_protocol(), _consume_and_cancel(), TestLlamaCppStream, test_llama_cpp_provider_is_not_warmable()
 
 ### Community 108 - "test_sentence_chunker.py"
-Cohesion: 0.08
-Nodes (19): _run(), test_closed_code_block_is_not_spoken(), test_comma_never_splits_a_sentence_within_max_chars(), test_custom_max_chars_caps_every_chunk(), test_delta_size_does_not_change_chunks(), test_delta_size_invariance_after_code_fence(), test_delta_size_invariance_with_late_clause_boundary(), test_each_complete_sentence_is_one_chunk() (+11 more)
+Cohesion: 0.11
+Nodes (13): _run(), test_comma_never_splits_a_sentence_within_max_chars(), test_custom_max_chars_caps_every_chunk(), test_delta_size_invariance_after_code_fence(), test_delta_size_invariance_with_late_clause_boundary(), test_each_complete_sentence_is_one_chunk(), test_inline_code_is_spoken(), test_long_text_without_punctuation_is_split_at_whitespace() (+5 more)
 
 ### Community 109 - "starter_motion/package.json"
 Cohesion: 0.10
 Nodes (24): dependencies, framer-motion@^11.15.0, react@^18.3.1, react-dom@^18.3.1, devDependencies, @types/react@^18.3.18, @types/react-dom@^18.3.5, vite@^6.0.11 (+16 more)
 
-### Community 110 - "WorkerServer"
-Cohesion: 0.10
-Nodes (4): Synthesizer, error_event(), WorkerServer, test_error_event_with_and_without_utterance()
+### Community 110 - "OverlayIndicator.test.tsx"
+Cohesion: 0.07
+Nodes (22): OverlayConnection, OverlayIndicator(), handlePointerUp(), handleTap(), OverlayIndicatorProps, OverlayState, stateTooltip(), BAR_FLOORS (+14 more)
 
 ### Community 111 - "cn"
-Cohesion: 0.05
-Nodes (94): PageErrorBoundaryProps, PageErrorBoundaryState, PageHeaderProps, PageShellProps, PageSpacing, PageWidth, SPACING_CLASS, WIDTH_CLASS (+86 more)
+Cohesion: 0.04
+Nodes (84): LocalLlmConfirmDialog(), LocalLlmConfirmDialogProps, DESCRIPTIONS, ICONS, ModeCard(), ModeCardProps, promptPreview(), truncate() (+76 more)
 
-### Community 113 - "get_device_manager"
-Cohesion: 0.13
-Nodes (7): _on_device_change(), _audio_busy(), get_capture_engine(), get_device_manager(), set_capture_engine(), set_device_manager(), TestAudioSingletons
+### Community 113 - "Session<'m>"
+Cohesion: 0.16
+Nodes (11): LangInfo, close(), closing_marks(), open_end(), sentence_cut(), Session<'m>, cap(), caps() (+3 more)
 
 ### Community 114 - "test_phonon_archive.py"
 Cohesion: 0.15
 Nodes (7): _join_byte_planes(), unpack_phonon_archive(), _encode_transform(), _manifest_row(), TestJoinBytePlanes, TestUnpackPhononArchive, _write_archive()
 
 ### Community 115 - "test_speech_router.py"
-Cohesion: 0.05
-Nodes (26): RoutingSpeechEngine, _FakeEngine, _make(), _NoConfigureEngine, _NoPolishEngine, _registry(), test_active_engine_that_lost_its_model_still_answers_with_its_own_error(), test_calls_are_delegated_to_the_active_engine() (+18 more)
+Cohesion: 0.04
+Nodes (28): RoutingSpeechEngine, SpeechEngine, TranscriptionResult, _FakeEngine, _make(), _NoConfigureEngine, _NoPolishEngine, _registry() (+20 more)
 
-### Community 117 - "HotkeyError"
-Cohesion: 0.18
-Nodes (7): HotkeyError, _make_client(), _make_mock_manager(), TestListHotkeys, TestReloadHotkeys, TestRemoveHotkey, TestUpdateHotkey
+### Community 116 - "LLMProvider"
+Cohesion: 0.06
+Nodes (8): as_chat_provider(), GenerateChatAdapter, as_chat_provider(), ChatLLMProvider, LLMProvider, WarmableLLMProvider, _FakeLlama, TestAdapter
+
+### Community 117 - "database/__init__.py"
+Cohesion: 0.08
+Nodes (8): _validate_schema(), _build_filter_clauses(), _row_to_record(), MigrationError, TranscriptRecord, ExportResult, _record_to_dict(), _to_json()
 
 ### Community 119 - "tauri.conf.json"
 Cohesion: 0.06
 Nodes (30): app, macOSPrivateApi, security, windows, build, beforeBuildCommand, beforeDevCommand, devUrl (+22 more)
 
 ### Community 120 - "DownloadJob"
-Cohesion: 0.08
-Nodes (16): get_catalog_entry(), DefaultModelInstaller, _after(), _after(), _sha256_file(), _verify_unpacked(), is_catalog_entry_installed(), ModelRegistry (+8 more)
+Cohesion: 0.16
+Nodes (11): get_catalog_entry(), DefaultModelInstaller, FakeDownloadManager, _make_entry(), _make_registry(), TestInstallArchive, bad_unpack(), TestInstallFiles (+3 more)
 
 ### Community 121 - "TranscriptCreateData"
-Cohesion: 0.05
-Nodes (15): _build_voice_agent(), _dispatch(), _llm(), _persist(), TranscriptCreateData, TranscriptRepository, import_transcripts(), _load_existing_keys() (+7 more)
+Cohesion: 0.07
+Nodes (6): TranscriptCreateData, TranscriptRepository, import_transcripts(), _load_existing_keys(), _parse_record(), TestImportTranscripts
 
 ### Community 122 - "rest-api-template.py"
 Cohesion: 0.11
 Nodes (15): create_user(), delete_user(), ErrorDetail, ErrorResponse, get_user(), http_exception_handler(), list_users(), PaginatedResponse (+7 more)
 
-### Community 123 - "SubprocessWorkerTransport"
-Cohesion: 0.08
-Nodes (4): _StreamClosed, SubprocessWorkerTransport, FakeProcess, test_transport_request_roundtrip_carries_payload()
+### Community 123 - "About.tsx"
+Cohesion: 0.10
+Nodes (22): GithubMark(), Separator, AppVersion, useAppVersion(), About(), CARD_VARIANTS, formatUptime(), LICENCE_ENTRIES (+14 more)
 
-### Community 124 - "split_values"
-Cohesion: 0.47
-Nodes (3): split_values(), style_identities(), TestStyleIdentityContract
+### Community 124 - "test_phonon_worker_real.py"
+Cohesion: 0.10
+Nodes (10): _engine_for(), _FakeWhisper, _read_wav(), test_real_worker_transcribes_fixture_and_unloads_cleanly(), test_switching_to_whisper_leaves_no_worker_process(), test_unload_during_load_kills_the_worker_and_fails_the_load(), _word_error_rate(), _words() (+2 more)
 
 ### Community 125 - "numpy"
-Cohesion: 0.10
-Nodes (28): resample_linear(), FakeClock, FakeFactory, FakeStream, _make(), _names(), _render(), test_close_errors_are_logged_not_raised() (+20 more)
+Cohesion: 0.22
+Nodes (23): FakeClock, _make(), _names(), _render(), test_empty_final_segment_finishes_without_start(), test_enqueue_resamples_to_stream_rate(), test_interrupted_utterance_is_not_cached_for_replay(), test_level_events_are_throttled_and_only_while_active() (+15 more)
 
 ### Community 126 - "BrowserDemoPage.tsx"
 Cohesion: 0.07
-Nodes (41): BAR_FLOORS, VoiceBars(), VoiceBarsMode, VoiceBarsProps, BACKEND_LABEL, BackendName, BrowserDemoPage(), DemoPhase (+33 more)
+Nodes (40): BAR_FLOORS, VoiceBars(), VoiceBarsMode, VoiceBarsProps, BACKEND_LABEL, BackendName, BrowserDemoPage(), DemoPhase (+32 more)
+
+### Community 127 - "ContextSnapshotStore"
+Cohesion: 0.16
+Nodes (4): _BlockingCapturer, _CountingCapturer, _FailingCapturer, TestContextSnapshotStore
 
 ### Community 128 - "FakePlayer"
 Cohesion: 0.13
 Nodes (5): Event, FakePlayer, Harness, _matches(), _parse()
 
-### Community 129 - "_pynput.py"
-Cohesion: 0.12
-Nodes (3): _check_protocol(), _modifier_map(), HotkeyManager
-
 ### Community 130 - "landing/index.ts"
-Cohesion: 0.10
-Nodes (34): CtaSection(), STEPS, DictateSection(), FAQSection(), Footer(), FooterLink(), OPEN_SOURCE_LINKS, PRODUCT_LINKS (+26 more)
+Cohesion: 0.07
+Nodes (52): CtaSection(), STEPS, destinationIcons, DictateSection(), FAQSection(), Footer(), FooterLink(), OPEN_SOURCE_LINKS (+44 more)
 
 ### Community 131 - "Sidebar.tsx"
-Cohesion: 0.08
-Nodes (30): Layout(), OnboardingLayout(), PageOutlet(), NavItem(), NavItemProps, PageErrorBoundary, getPageComponent(), isLazyPage() (+22 more)
+Cohesion: 0.04
+Nodes (55): Layout(), OnboardingLayout(), PageOutlet(), NavItem(), NavItemProps, PageErrorBoundary, PageErrorBoundaryProps, PageErrorBoundaryState (+47 more)
 
 ### Community 132 - "speech.py"
 Cohesion: 0.05
 Nodes (17): LoadModelRequest, SpeechEngineStatus, _base_language(), _build_status(), _get_coordinator(), get_speech_status(), _get_tracker(), _is_busy() (+9 more)
 
 ### Community 133 - "groundcontrol_phonon_worker/__main__.py"
-Cohesion: 0.09
-Nodes (13): claim_protocol_streams(), configure_logging(), import_fermion(), main(), make_fermion_loader(), load(), worker_version(), install_fast_packed_reader() (+5 more)
+Cohesion: 0.06
+Nodes (21): claim_protocol_streams(), configure_logging(), import_fermion(), main(), make_fermion_loader(), load(), worker_version(), install_fast_packed_reader() (+13 more)
 
 ### Community 134 - "VadError"
 Cohesion: 0.10
-Nodes (8): _check_sample_rate(), _pad_to_window(), _require_backend(), SileroVoiceActivityDetector, VadError, slow(), TestRealModel, TestSileroLifecycle
+Nodes (9): _check_sample_rate(), _pad_to_window(), _require_backend(), SileroVoiceActivityDetector, VadError, slow(), TestRealModel, TestSileroDetect (+1 more)
 
 ### Community 135 - "model.rs"
-Cohesion: 0.05
-Nodes (48): Linear, add(), AttnWeights, axpy(), BAD, beam_that_lost_most_text(), BiasNorm, bypass() (+40 more)
-
-### Community 136 - "voice_agent/_service.py"
 Cohesion: 0.07
-Nodes (8): _fmt(), _ms_between(), AgentQuestion, AgentStatus, AgentTurnMetrics, VoiceAgentError, VoiceAgentService, Voice Agent and Voice Worker
+Nodes (50): Linear, add(), add_rows(), AttnWeights, axpy(), BAD, beam_that_lost_most_text(), BiasNorm (+42 more)
+
+### Community 136 - "CorrectionRuntime"
+Cohesion: 0.12
+Nodes (3): CorrectionRuntime, _warm(), _service_kind()
 
 ### Community 137 - "test-upgrade-matrix.ps1"
 Cohesion: 0.11
 Nodes (15): Add-Check(), Get-Stamp(), Add-Check(), Add-InstalledChecks(), Add-Note(), Assert-IsolatedAppDataPaths(), Assert-MsiPair(), Get-MsiMetadata() (+7 more)
 
-### Community 138 - "FakeUser32"
-Cohesion: 0.15
-Nodes (7): clear_clipboard_if_unchanged(), clipboard(), FakeUser32, _force_win32(), TestClearClipboardIfUnchanged, TestDeferredClipboardRestore, user32()
+### Community 138 - "notifications.ts"
+Cohesion: 0.12
+Nodes (20): NotificationContainer(), NotificationToast(), NotificationToastProps, VARIANT_COLOR, VARIANT_ICON, Notification, NotificationsState, NotificationVariant (+12 more)
 
 ### Community 139 - "prepare_phonon_model_dir"
 Cohesion: 0.19
@@ -1207,16 +1191,20 @@ Nodes (11): _detect_five_value_layout(), detect_phonon_layout(), prepare_phonon_
 Cohesion: 0.05
 Nodes (38): API Keys, Authentication and Authorization, Batch Endpoints, Bearer Token, Bulk Operations, Cache Headers, Caching, Consistent Structure (+30 more)
 
+### Community 141 - "Dashboard.test.tsx"
+Cohesion: 0.09
+Nodes (19): startRecording(), stopRecording(), ProcessingStage, RecordingActions, RecordingState, RecordingStore, useRecordingStore, BASE_CORRECTION (+11 more)
+
 ### Community 142 - "VadError"
 Cohesion: 0.14
 Nodes (8): _collect_loaded_modules(), _collect_system_info(), install_global_handler(), _excepthook(), list_crash_reports(), _prune_old_reports(), write_crash_report(), resolve_crashes_dir()
 
 ### Community 143 - "src/ffi.rs"
 Cohesion: 0.08
-Nodes (45): CFile, CSession, esc(), events_json(), events_json_formats_floats_and_escapes(), lang_str(), ParallelFor, push_fixed() (+37 more)
+Nodes (43): CFile, CSession, esc(), events_json(), events_json_formats_floats_and_escapes(), lang_str(), ParallelFor, push_fixed() (+35 more)
 
 ### Community 144 - "normalise_for_speech"
-Cohesion: 0.12
+Cohesion: 0.11
 Nodes (10): normalise_for_speech(), strip_code_blocks(), test_fenced_code_is_removed_and_announced(), test_fenced_code_not_announced_when_disabled(), test_normalise_for_speech(), test_only_code_yields_only_placeholder(), test_placeholder_absent_without_code(), test_strip_code_blocks() (+2 more)
 
 ### Community 145 - "numpy"
@@ -1224,7 +1212,7 @@ Cohesion: 0.05
 Nodes (35): Adapters, App Constructor, Async Components, Best Practices, Components, Context (c), Custom Middleware, Environment (Cloudflare Workers) (+27 more)
 
 ### Community 147 - "PromptOptimizer"
-Cohesion: 0.11
+Cohesion: 0.12
 Nodes (4): main(), PromptOptimizer, process_test_case(), TestCase
 
 ### Community 148 - "BeamsBackground.test.tsx"
@@ -1237,11 +1225,11 @@ Nodes (24): compilerOptions, allowImportingTsExtensions, exactOptionalPropertyTy
 
 ### Community 150 - "paths.py"
 Cohesion: 0.11
-Nodes (15): _runtime_available(), _find_frozen_worker(), _frozen_resource_roots(), is_frozen(), _is_macos(), _is_windows(), _merge_moved_tree(), _migrate_legacy_macos_data() (+7 more)
+Nodes (15): _runtime_available(), _acquire_instance_lock(), _find_frozen_worker(), _frozen_resource_roots(), is_frozen(), _is_macos(), _merge_moved_tree(), _migrate_legacy_macos_data() (+7 more)
 
 ### Community 152 - "SQLiteAgentTurnRepository"
-Cohesion: 0.11
-Nodes (6): AgentTurn, AgentTurnCreate, _row_to_turn(), SQLiteAgentTurnRepository, TestSQLiteAgentTurnRepository, _turn()
+Cohesion: 0.10
+Nodes (8): AgentTurn, AgentTurnCreate, _row_to_turn(), SQLiteAgentTurnRepository, manager(), repo(), TestSQLiteAgentTurnRepository, _turn()
 
 ### Community 153 - "SpeechModels.tsx"
 Cohesion: 0.06
@@ -1251,9 +1239,9 @@ Nodes (34): 1. Input/Payload Pattern, 1. Non-Null Types, 2. Interfaces for Polym
 Cohesion: 0.06
 Nodes (56): concurrency, cancel-in-progress, group, APPLE_SIGNING_IDENTITY, ARTIFACT_DIR, DMG_PATH, GH_TOKEN, TAURI_SIGNING_PRIVATE_KEY (+48 more)
 
-### Community 155 - ".parse"
-Cohesion: 0.11
-Nodes (4): TestKeyCombinationConflicts, TestKeyCombinationEquality, TestKeyCombinationParse, TestPynputHotkeyManagerRegister
+### Community 155 - "LLMMode"
+Cohesion: 0.14
+Nodes (10): LLMModeResponse, create_mode(), _mode_to_response(), _save_modes(), set_active_mode(), toggle_favourite(), toggle_pin(), update_mode() (+2 more)
 
 ### Community 156 - "create_provider"
 Cohesion: 0.06
@@ -1264,8 +1252,8 @@ Cohesion: 0.25
 Nodes (10): availabilityStatus(), GroundControlApplePolish, osSupportsFoundationModels(), PolishRequest, PolishResponse, runPolish(), StatusPayload, writeJSON() (+2 more)
 
 ### Community 158 - "StreamingPlayer"
-Cohesion: 0.13
-Nodes (3): _Segment, StreamingPlayer, _UtteranceState
+Cohesion: 0.14
+Nodes (4): resample_linear(), _Segment, StreamingPlayer, _UtteranceState
 
 ### Community 159 - "Synthesizer"
 Cohesion: 0.06
@@ -1276,88 +1264,84 @@ Cohesion: 0.20
 Nodes (3): fake_pasteboard(), FakeAppKit, _reset_snapshot_cache()
 
 ### Community 161 - "recording.py"
-Cohesion: 0.12
-Nodes (7): cancel_recording(), _controller(), get_recording_status(), RecordingStatusResponse, start_recording(), stop_recording(), RecordingController
+Cohesion: 0.23
+Nodes (6): cancel_recording(), _controller(), get_recording_status(), RecordingStatusResponse, start_recording(), stop_recording()
 
 ### Community 162 - "subprocess"
-Cohesion: 0.08
-Nodes (29): _accent_bar(), _add_glow(), _branded_background(), build_icns(), build_installer_banners(), build_og_image(), _display_font(), _gradient_text_mask() (+21 more)
+Cohesion: 0.07
+Nodes (27): _accent_bar(), _add_glow(), _branded_background(), build_icns(), build_installer_banners(), build_og_image(), _display_font(), _gradient_text_mask() (+19 more)
 
 ### Community 163 - "LLMProviderMetadata"
-Cohesion: 0.05
-Nodes (7): LLMProviderMetadata, _GenerateOnly, TestLLMProviderMetadata, FakeChatProvider, Adding a New LLM Provider, Provider metadata, Steps
+Cohesion: 0.04
+Nodes (8): LLMProviderMetadata, _GenerateOnly, TestLLMProviderMetadata, FakeChatProvider, FakeChatProvider, Adding a New LLM Provider, Provider metadata, Steps
 
 ### Community 164 - "Model"
-Cohesion: 0.11
-Nodes (29): dec_conv_g4(), exp(), exp4(), fmadd(), gelu_inplace(), ln(), log_sum_exp(), neon_activations_and_softmax_match_scalar() (+21 more)
+Cohesion: 0.07
+Nodes (34): aho_corasick_complete_and_partial_refund(), bpe_filter_drops_common_single_piece_words(), BpeEncoder, BpeEncoder<'a>, clean_token(), context_never_panics_on_arbitrary_utf8_and_edge_cases(), ContextGraph, DEFAULT_CONTEXT_SCORE (+26 more)
 
-### Community 165 - "landingContent.ts"
-Cohesion: 0.09
-Nodes (29): destinationIcons, ASK_EXAMPLES, DestinationExample, DestinationId, DESTINATIONS, FAQ_ITEMS, HERO_EXAMPLE, OUTPUT_LANGUAGES (+21 more)
+### Community 165 - "ModesSlide.tsx"
+Cohesion: 0.16
+Nodes (16): WritingExample, KIND_COLOR, ModesSlide(), STEPS, AiMode, BASE, buildPipeline(), NodeKind (+8 more)
 
 ### Community 166 - "ContextSnapshotStore"
 Cohesion: 0.06
 Nodes (31): Accordion / collapse, Animation Recipes, Button press, Drag to dismiss, Drawer / sheet, Dropdown, popover, menu, select, Hold to confirm, Masking a crossfade that won't settle (+23 more)
 
-### Community 168 - "check_compatibility"
-Cohesion: 0.25
-Nodes (5): check_compatibility(), _disk_requirement_mb(), _entry(), _profile(), TestCheckCompatibility
+### Community 167 - "get_correction_runtime"
+Cohesion: 0.11
+Nodes (10): apple_foundation_status(), AppleFoundationStatusResponse, correction_status(), CorrectionProcessRequest, CorrectionProcessResponse, CorrectionStatusResponse, process_text(), _response_model() (+2 more)
 
 ### Community 169 - "integration/test_api.py"
-Cohesion: 0.11
-Nodes (41): client(), make_create_data(), repo(), test_delete_many_leaves_remaining_records(), test_delete_many_returns_deleted_count(), test_delete_transcript_not_found_returns_404(), test_delete_transcript_removes_from_list(), test_delete_transcript_returns_204() (+33 more)
+Cohesion: 0.13
+Nodes (39): client(), make_create_data(), test_delete_many_leaves_remaining_records(), test_delete_many_returns_deleted_count(), test_delete_transcript_not_found_returns_404(), test_delete_transcript_removes_from_list(), test_delete_transcript_returns_204(), test_delete_transcript_twice_returns_404() (+31 more)
 
 ### Community 170 - "par.rs"
-Cohesion: 0.10
+Cohesion: 0.09
 Nodes (26): cpu_list(), cpu_lists(), enter(), Exec, Host, Pool, host_parallel_for(), Job (+18 more)
 
-### Community 171 - "stores/voiceAgent.ts"
-Cohesion: 0.15
-Nodes (16): AnimatedOrb(), clampLevel(), CORE_GRADIENT, coreAnimation(), CoreVolume(), FADE, HALO_TINT, OrbLayerProps (+8 more)
+### Community 171 - "test_gpu.py"
+Cohesion: 0.26
+Nodes (15): detect_gpu(), _install_ctranslate2(), _smi(), test_malformed_nvidia_smi_lines_are_ignored(), test_missing_ctranslate2_falls_back_to_cpu(), test_multiple_devices_enriched_by_nvidia_smi(), test_never_imports_torch(), test_nvidia_smi_called_with_safe_arguments() (+7 more)
 
-### Community 172 - "read_stored_weight_dtype"
-Cohesion: 0.15
-Nodes (8): _read_exact(), read_stored_weight_dtype(), _skip_string(), _dir_with(), _model_bin(), _string(), TestReadStoredWeightDtype, TestSelectComputeType
+### Community 172 - "_tone"
+Cohesion: 0.27
+Nodes (3): _level_db(), TestBackends, _tone()
 
-### Community 174 - "test_design_system_mode.py"
-Cohesion: 0.06
-Nodes (16): _derive_light_palette(), _filter_anti_patterns_for_mode(), hex_to_ansi(), _is_negated_dark(), _light_mode_search_query(), _query_wants_dark(), _resolve_color_mode(), _select_palette_for_mode() (+8 more)
+### Community 174 - "design_system.py"
+Cohesion: 0.03
+Nodes (44): ansi_ljust(), _char_display_width(), _derive_dark_palette(), _derive_light_palette(), _detect_page_type(), display_width(), _filter_anti_patterns_for_mode(), _flatten_tokens() (+36 more)
 
 ### Community 175 - ".from_source"
 Cohesion: 0.12
 Nodes (7): FakeSource, Update, update_info_falls_back_to_releases_page_for_unsafe_version(), update_info_keeps_missing_notes_and_date_as_none(), update_info_maps_every_field(), update_info_serialises_with_snake_case_fields(), UpdateSource
 
-### Community 176 - "platform.ts"
-Cohesion: 0.06
-Nodes (39): permissions, shortcutErrorMessage(), shouldRequestNativePaste(), useDesktopEvents(), errorMessage(), MacPermissionStatus, PrivacyPane, useMacPermissions() (+31 more)
+### Community 176 - "Path"
+Cohesion: 0.16
+Nodes (12): Blk, Dot, Path, Dot, F32, Mmla, Neon, Scalar (+4 more)
 
 ### Community 177 - "test_llm_chat_stream.py"
-Cohesion: 0.08
-Nodes (18): adapt_openai_parameters(), _check_cancel(), classify_http_error(), _data_url(), flatten_messages(), has_images(), ollama_delta(), ollama_messages() (+10 more)
+Cohesion: 0.06
+Nodes (19): adapt_openai_parameters(), _check_cancel(), classify_http_error(), _data_url(), flatten_messages(), has_images(), ollama_delta(), ollama_messages() (+11 more)
 
 ### Community 178 - "ui/index.ts"
 Cohesion: 0.06
 Nodes (31): 1. PyInstaller Spec - Hidden Imports, 2. Database Migrations in Frozen Bundles, 3. Migration Errors Are Silent Before Logging Is Configured, 4. CORS Origins - Tauri 1 vs Tauri 2, 5. PyInstaller Output Layout - `_internal/` Subdirectory, 6. NSIS Compression Takes a Long Time, 7. Build Script - `-SkipSidecar` Flag, 8. Fresh Install vs Upgrade (+23 more)
 
-### Community 179 - "AudioDevice"
-Cohesion: 0.07
-Nodes (5): _build_device(), AudioCaptureEngine, AudioDevice, DeviceManager, _FakeQuery
-
-### Community 180 - "test_gpu.py"
-Cohesion: 0.07
-Nodes (32): _detect_fallback(), detect_gpu(), _detect_gpu_uncached(), _detect_via_ctranslate2(), GpuDevice, GpuInfo, _query_nvidia_smi(), refresh_gpu_info() (+24 more)
+### Community 180 - "gpu.py"
+Cohesion: 0.12
+Nodes (7): _detect_fallback(), _detect_gpu_uncached(), _detect_via_ctranslate2(), GpuDevice, GpuInfo, _query_nvidia_smi(), Task 1: Remove launch critical-path stalls
 
 ### Community 181 - "tinypar.rs"
 Cohesion: 0.07
-Nodes (33): cat3(), BALANCED_TAU_PP, D_MODEL, EMB_DIM, f16_to_f32(), FFN_DIM, find_json_f32(), find_json_str() (+25 more)
+Nodes (41): cat3(), Transcription, Word, BALANCED_TAU_PP, D_MODEL, EMB_DIM, f16_to_f32(), FFN_DIM (+33 more)
 
-### Community 182 - "Quant"
-Cohesion: 0.07
-Nodes (18): gemm_into(), gemm_rows(), Lay, Dot4, Pair, Packed, Panels, place() (+10 more)
+### Community 182 - "system/__init__.py"
+Cohesion: 0.14
+Nodes (12): _absolute_dir_from_env(), resolve_config_dir(), resolve_db_path(), resolve_roaming_appdata_dir(), test_relative_overrides_are_ignored_and_the_default_is_used(), test_resolve_db_path_dev_is_in_cache(), test_resolve_db_path_frozen_is_under_roaming(), test_resolve_db_path_frozen_macos_uses_application_support() (+4 more)
 
 ### Community 183 - "_build_recording_controller"
 Cohesion: 0.07
-Nodes (30): 1. Clone and install frontend dependencies, 2. Set up the Python environment, 3. Verify Rust is installed, About Python Package Dependencies, Adding shadcn/ui Components, Backend, Backend Module Layout, Backend Test Structure (+22 more)
+Nodes (29): Adding shadcn/ui Components, Backend, Backend Module Layout, Backend Test Structure, Building for Production, Check what's running on the backend port, Code Conventions, Code Quality (+21 more)
 
 ### Community 184 - "compilerOptions"
 Cohesion: 0.11
@@ -1371,13 +1355,17 @@ Nodes (44): devDependencies, eslint@^10.17.0, @eslint/js@^10.0.1, eslint-plugin-
 Cohesion: 0.11
 Nodes (17): compilerOptions, allowImportingTsExtensions, composite, emitDeclarationOnly, isolatedModules, lib, module, moduleDetection (+9 more)
 
-### Community 187 - "test_local_corrections.py"
-Cohesion: 0.03
-Nodes (33): AppleFoundationCorrectionService, AppleFoundationStatus, get_apple_foundation_status(), _macos_major_version(), _parse_status(), resolve_apple_polish_helper(), unavailable_status(), build_cloud_messages() (+25 more)
+### Community 187 - "_apple.py"
+Cohesion: 0.09
+Nodes (14): AppleFoundationCorrectionService, AppleFoundationStatus, get_apple_foundation_status(), _macos_major_version(), _parse_status(), resolve_apple_polish_helper(), unavailable_status(), _fake_helper() (+6 more)
 
 ### Community 188 - "phonon-worker.js"
 Cohesion: 0.16
 Nodes (16): autoSelect(), deviceSpecs(), fingerprint(), gpuCandidates(), LABEL, probeAudio(), boot(), busy (+8 more)
+
+### Community 189 - ".__init__"
+Cohesion: 0.15
+Nodes (4): StreamFactory, FakeFactory, test_close_errors_are_logged_not_raised(), test_open_close_and_reopen()
 
 ### Community 190 - "attributes"
 Cohesion: 0.12
@@ -1396,8 +1384,8 @@ Cohesion: 0.14
 Nodes (5): paste_text(), _completed(), TestPaste, TestToolFallback, fake_run()
 
 ### Community 194 - "main"
-Cohesion: 0.12
-Nodes (9): claim_protocol_streams(), configure_logging(), main(), player_factory(), parse_args(), StreamFactory, test_configure_logging_defaults_and_rejects_unknown(), test_configure_logging_writes_to_stderr_only() (+1 more)
+Cohesion: 0.09
+Nodes (11): claim_protocol_streams(), configure_logging(), main(), player_factory(), parse_args(), _version(), test_claim_protocol_streams_redirects_stdout(), test_configure_logging_defaults_and_rejects_unknown() (+3 more)
 
 ### Community 195 - "FakeStream"
 Cohesion: 0.07
@@ -1411,9 +1399,9 @@ Nodes (15): aliases, components, hooks, lib, ui, utils, rsc, $schema (+7 more)
 Cohesion: 0.07
 Nodes (28): 1. Semantic Similarity, 2. Diversity Sampling, 3. Difficulty-Based Selection, 4. Error-Based Selection, A/B Testing Example Sets, Adaptive Example Count, Advanced Techniques, Classification Template (+20 more)
 
-### Community 198 - "patch_settings_endpoint"
-Cohesion: 0.13
-Nodes (7): _get_db_path(), get_settings_endpoint(), patch_settings_endpoint(), _settings_to_response(), SettingsPatchRequest, SettingsResponse, _stop_capture_stream()
+### Community 198 - "RecordingController"
+Cohesion: 0.14
+Nodes (5): RecordingController, [1.2.0] - 2026-11-02, Added - Ground Control Voice Agent, Changed, Fixed
 
 ### Community 199 - "manifest.json"
 Cohesion: 0.12
@@ -1422,10 +1410,6 @@ Nodes (15): background_color, categories, description, dir, display, icons, id, 
 ### Community 200 - "release.ps1"
 Cohesion: 0.23
 Nodes (12): Get-ChangelogSection(), Get-InstallerName(), Get-JsonMember(), Get-UpdateManifestUrl(), New-UpdateManifest(), Test-UpdateManifest(), Assert-UpdaterConfig(), Get-Child() (+4 more)
-
-### Community 201 - "get_speech_engine"
-Cohesion: 0.15
-Nodes (5): list_languages(), configure_speech_engine(), get_speech_engine(), set_speech_engine(), TestSpeechSingletons
 
 ### Community 203 - "body"
 Cohesion: 0.15
@@ -1440,12 +1424,12 @@ Cohesion: 0.08
 Nodes (16): _compatible_container_reader(), compatible_reader(), _decode_five_value_raw(), install_fast_tdt_compat(), compatible_step(), read_container_packed(), decode(), _scalar_output() (+8 more)
 
 ### Community 207 - "compat.rs"
-Cohesion: 0.07
-Nodes (17): atanf(), ceil(), cos(), cosf(), exp(), f32, f64, F64Ext (+9 more)
+Cohesion: 0.06
+Nodes (18): atanf(), cat_char(), ceil(), cos(), cosf(), exp(), f32, f64 (+10 more)
 
 ### Community 208 - "create_provider"
 Cohesion: 0.09
-Nodes (4): CustomRESTProvider, create_provider(), TestCustomRESTStream, TestCreateProvider
+Nodes (5): CustomRESTProvider, LMStudioProvider, create_provider(), test_http_provider_reuses_client_and_closes_on_shutdown(), TestCreateProvider
 
 ### Community 210 - "handleRequest"
 Cohesion: 0.22
@@ -1460,12 +1444,12 @@ Cohesion: 0.15
 Nodes (12): app, windows, bundle, macOS, resources, targets, Resources/_internal, entitlements (+4 more)
 
 ### Community 213 - "HeroExample.tsx"
-Cohesion: 0.07
-Nodes (21): KeycapProps, KeycapTone, SIZES, TONE_CLASS, controls, Playback, useExamplePlayback(), load() (+13 more)
+Cohesion: 0.08
+Nodes (20): gsap@3.15.1, controls, HeroExample(), Playback, useExamplePlayback(), load(), sync(), update() (+12 more)
 
-### Community 215 - "App.jsx"
-Cohesion: 0.11
-Nodes (17): makeShine(), WordmarkFooter(), App(), DraggableBox(), HoverCard(), container, item, StaggerList() (+9 more)
+### Community 215 - "ref_framer_motion"
+Cohesion: 0.06
+Nodes (39): makeShine(), WordmarkFooter(), App(), DraggableBox(), HoverCard(), container, item, StaggerList() (+31 more)
 
 ### Community 216 - "policy.rs"
 Cohesion: 0.47
@@ -1484,16 +1468,16 @@ Cohesion: 0.11
 Nodes (21): ColorPair(), contrast(), luminance(), toHex(), toRgb(), defaultStates, previewState(), StateMatrix() (+13 more)
 
 ### Community 221 - "dependencies"
-Cohesion: 0.13
-Nodes (15): dependencies, framer-motion@^15.0.3, gsap@3.15.1, lucide-react@^1.96.0, react@^19.3.1, react-dom@^19.3.1, tailwindcss@^4.3.5, @tailwindcss/vite@^4.3.5 (+7 more)
+Cohesion: 0.15
+Nodes (13): dependencies, framer-motion@^15.0.3, lucide-react@^1.96.0, react@^19.3.1, react-dom@^19.3.1, tailwindcss@^4.3.5, @tailwindcss/vite@^4.3.5, framer-motion (+5 more)
 
 ### Community 222 - "PlayerLike"
-Cohesion: 0.08
+Cohesion: 0.07
 Nodes (4): PlayerLike, ScriptedInput, Step, _wait()
 
 ### Community 223 - "bench_speech_engines.py"
-Cohesion: 0.04
-Nodes (24): default_phonon_threads(), SpeechEngine, build_phonon_engine(), build_whisper_engine(), _engine_details(), EngineReport, _environment(), _format_optional() (+16 more)
+Cohesion: 0.07
+Nodes (12): build_whisper_engine(), _engine_details(), EngineReport, _environment(), _format_optional(), load_fixture(), main(), _PeakRssSampler (+4 more)
 
 ### Community 224 - "showcase-coverage.mjs"
 Cohesion: 0.17
@@ -1504,7 +1488,7 @@ Cohesion: 0.12
 Nodes (5): MlxPolisher, _FakeTokenizer, test_custom_prompt_without_input_shape_uses_full_prompt(), test_static_prefix_ends_immediately_before_the_transcript(), main()
 
 ### Community 227 - "test_audio_routes.py"
-Cohesion: 0.26
+Cohesion: 0.33
 Nodes (3): _make_client(), _make_device(), TestListAudioDevices
 
 ### Community 228 - "startServer"
@@ -1517,31 +1501,31 @@ Nodes (27): 1. Metadata Filtering, 2. Maximal Marginal Relevance (MMR), 3. Reran
 
 ### Community 231 - "core.py"
 Cohesion: 0.04
-Nodes (23): BM25, _contains_phrase(), detect_domain(), _domain_keywords(), _exact_match_diagnostic(), _file_signature(), _get_bm25(), _load_csv() (+15 more)
+Nodes (31): BM25, _contains_phrase(), detect_domain(), _domain_keywords(), _exact_match_diagnostic(), _exact_row_identity(), _file_signature(), _get_bm25() (+23 more)
 
 ### Community 232 - "voice_agent/_service.py"
-Cohesion: 0.06
-Nodes (4): DefaultVoiceAgentService, stream(), _Turn, VoiceEngine
+Cohesion: 0.05
+Nodes (5): DefaultVoiceAgentService, stream(), _fmt(), _ms_between(), _Turn
 
-### Community 234 - "DefaultDownloadManager"
-Cohesion: 0.11
-Nodes (8): set_download_manager(), _check_protocol(), DefaultDownloadManager, DownloadError, DownloadState, TestDownloadManagerPause, TestDownloadManagerResume, TestDownloadSingleton
+### Community 234 - ".__init__"
+Cohesion: 0.17
+Nodes (5): test_clause_boundary_preferred_over_word_boundary(), test_first_chunk_at_first_sentence_end_within_window(), test_first_chunk_emitted_before_target_is_reached(), test_flush_resets_code_flag(), test_text_without_whitespace_is_hard_split_at_max()
 
-### Community 235 - "context/__init__.py"
-Cohesion: 0.06
-Nodes (9): ClipboardContextCapturer, Win32ClipboardReader, ClipboardReader, ContextCapturer, ContextError, DocumentAttachment, _CountingCapturer, _FailingCapturer (+1 more)
+### Community 235 - "_build_recording_controller"
+Cohesion: 0.10
+Nodes (7): _build_recording_controller(), _barge_in(), _warm_models_for_recording(), _play_beep(), Win32ClipboardReader, get_runtime_warmup(), TestWin32ClipboardReader
 
 ### Community 236 - "stop-server.sh"
 Cohesion: 0.52
 Nodes (6): command_has_server_id(), command_line_for_pid(), is_brainstorm_server(), mark_stopped(), read_expected_server_id(), stop-server.sh script
 
-### Community 237 - "test_relevance_evaluator.py"
-Cohesion: 0.12
-Nodes (3): TestFixtureValidation, TestMetricMath, TestThresholdGate
+### Community 237 - "unittest"
+Cohesion: 0.06
+Nodes (9): CatalogSummaryLineEndingsTest, _load_generator(), TestStackFlagWithDesignSystem, TestFixtureValidation, TestMetricMath, TestThresholdGate, resolve(), shipped_invocations() (+1 more)
 
-### Community 238 - "time"
-Cohesion: 0.08
-Nodes (16): test_health_endpoint_latency(), test_history_empty_page_latency(), test_history_first_page_with_1k_rows(), test_history_get_by_id_latency(), test_history_search_with_1k_rows(), test_settings_endpoint_latency(), empty_repo(), _make_data() (+8 more)
+### Community 238 - ".__init__"
+Cohesion: 0.16
+Nodes (5): empty_repo(), _make_data(), perf_db(), test_bulk_delete_100_rows(), repo()
 
 ### Community 239 - "scripts"
 Cohesion: 0.29
@@ -1561,7 +1545,7 @@ Nodes (13): _audio(), _pipeline(), _speech(), test_ask_ai_llm_failure_falls_back
 
 ### Community 244 - "Ground Control Production Updates, Polish, and UI Consistency Implementation Plan"
 Cohesion: 0.14
-Nodes (13): Global Constraints, Ground Control Production Updates, Polish, and UI Consistency Implementation Plan, Phase 10: Verification, README showcase, PR, merge, and branch cleanup, Phase 1: Baseline, instrumentation, and isolated update harness, Phase 2: Staged download, verified install, backup, and relaunch, Phase 3: Background checks and one-click update surface, Phase 4: macOS release signing and updater manifest pipeline, Phase 5: Production update data safety and migration regression coverage (+5 more)
+Nodes (13): Global Constraints, Ground Control Production Updates, Polish, and UI Consistency Implementation Plan, Phase 10: Verification, README showcase, PR, merge, and branch cleanup, Phase 1: Baseline, instrumentation, and isolated update harness, Phase 2: Staged download, verified install, backup, and relaunch, Phase 4: macOS release signing and updater manifest pipeline, Phase 5: Production update data safety and migration regression coverage, Phase 6: Shared page shell, Translation repair, and Settings organization (+5 more)
 
 ### Community 245 - ".start"
 Cohesion: 0.10
@@ -1629,19 +1613,19 @@ Nodes (21): 1. In-process, 2. Local-substitutable, 3. Remote but owned (Ports & 
 
 ### Community 267 - "landing-page/package.json"
 Cohesion: 0.20
-Nodes (9): eslint-plugin-react-hooks@^7.1.1, @types/react-dom@^19.3.0, eslint-plugin-react-hooks, @types/react-dom, license, name, private, type (+1 more)
+Nodes (9): @eslint/js@^10.0.1, eslint-plugin-react-refresh@^0.5.8, @eslint/js, eslint-plugin-react-refresh, license, name, private, type (+1 more)
 
 ### Community 268 - "tinyasr/src/lib.rs"
-Cohesion: 0.12
-Nodes (20): DEFAULT_CONTEXT_SCORE, Transcription, DEFAULT_BEAM, Event, Commit, Eou, Partial, Replace (+12 more)
+Cohesion: 0.10
+Nodes (19): DEFAULT_BEAM, Event, Commit, Eou, Partial, Replace, exactly_one_language(), one_lang() (+11 more)
 
-### Community 269 - "_make_translation_pipeline"
-Cohesion: 0.25
-Nodes (3): _make_llm_provider(), _make_translation_pipeline(), TestPipelineTranslationStage
-
-### Community 270 - "OpenAICompatibleProvider"
+### Community 269 - "_runner.py"
 Cohesion: 0.06
-Nodes (12): _extract_json_path(), _openai_api_root(), _openai_message_text(), OpenAICompatibleProvider, OpenCodeGoProvider, test_generate_applies_per_request_timeout_without_changing_provider_default(), test_openai_api_root_does_not_duplicate_version(), test_openai_generate_messages_preserves_system_and_user_roles() (+4 more)
+Nodes (16): CorrectionProvider, DefaultTranscriptionPipeline, _emit_stage(), _ms(), _nonempty_text(), _restore_clipboard_snapshot(), AgentDispatch, on_segment() (+8 more)
+
+### Community 270 - "LLMError"
+Cohesion: 0.05
+Nodes (22): AnthropicProvider, _extract_json_path(), _HTTPClientProvider, _openai_api_root(), _openai_message_text(), OpenAICompatibleProvider, OpenCodeGoProvider, LLMError (+14 more)
 
 ### Community 271 - "build_readme_hero.py"
 Cohesion: 0.28
@@ -1671,6 +1655,10 @@ Nodes (3): interface, display_name, short_description
 Cohesion: 0.50
 Nodes (3): interface, display_name, short_description
 
+### Community 278 - "audio.py"
+Cohesion: 0.04
+Nodes (12): discard_mic_test_audio(), get_mic_test_audio(), _mic_test_chunk_callback(), MicTestAudioResponse, MicTestStatusResponse, start_mic_test(), stop_mic_test(), get_vad() (+4 more)
+
 ### Community 279 - "interface"
 Cohesion: 0.50
 Nodes (3): interface, display_name, short_description
@@ -1696,52 +1684,44 @@ Cohesion: 0.08
 Nodes (23): 1. Baseline Establishment, 2. Iterative Refinement Workflow, 3. A/B Testing Framework, Accuracy Improvement, Automated Evaluation, Best Practices, Categorizing Failures, Common Optimization Patterns (+15 more)
 
 ### Community 285 - "argparse"
-Cohesion: 0.06
-Nodes (17): main(), main(), AppleHelper, main(), messages_for(), summarize(), asset_name(), build_manifest() (+9 more)
+Cohesion: 0.05
+Nodes (24): _to_csv(), test_tauri_resource_lists_exclude_model_weights(), main(), format_output(), _require_design_system(), validate_args(), main(), AppleHelper (+16 more)
 
 ### Community 286 - ".__init__"
 Cohesion: 0.09
-Nodes (9): SounddeviceDeviceManager, _get_output_manager(), list_output_devices(), _make_audio_device(), TestDeviceHotPlugPolling, TestDeviceManagerGetDefaultDevice, TestDeviceManagerGetDeviceById, TestDeviceManagerListDevices (+1 more)
-
-### Community 287 - "context.rs"
-Cohesion: 0.14
-Nodes (16): aho_corasick_complete_and_partial_refund(), bpe_filter_drops_common_single_piece_words(), BpeEncoder, BpeEncoder<'a>, clean_token(), context_never_panics_on_arbitrary_utf8_and_edge_cases(), ContextGraph, dp_bpe_finds_minimum_piece_segmentation() (+8 more)
+Nodes (7): _make_audio_device(), TestDeviceHotPlugPolling, TestDeviceManagerGetDefaultDevice, TestDeviceManagerGetDeviceById, TestDeviceManagerListDevices, TestDeviceManagerMonitoring, _TickingClock
 
 ### Community 288 - "_pasteboard"
 Cohesion: 0.17
 Nodes (9): _pbpaste_text(), restore_clipboard(), snapshot_clipboard(), _FakeItem, _FakePasteboardWithItems, test_large_snapshot_is_not_retained_after_restore(), test_restored_snapshot_is_reused_until_clipboard_changes(), test_snapshot_and_restore_preserve_all_pasteboard_types() (+1 more)
 
-### Community 289 - "downloads.py"
-Cohesion: 0.14
-Nodes (12): DownloadJobResponse, StartDownloadRequest, cancel_download(), get_download(), _job_to_response(), list_downloads(), make_progress_callback(), _callback() (+4 more)
-
-### Community 290 - "main"
-Cohesion: 0.12
-Nodes (6): _acquire_instance_lock(), main(), _make_sidecar_server_class(), _release_instance_lock(), repair_invalid_voice_agent_mode(), ensure_all_dirs()
+### Community 289 - "test_sentence_ends_are_boundaries"
+Cohesion: 0.18
+Nodes (5): test_closed_code_block_is_not_spoken(), test_delta_size_does_not_change_chunks(), test_no_split_inside_tokens(), test_sentence_ends_are_boundaries(), test_unclosed_code_block_announced_at_flush()
 
 ### Community 295 - "handleUpgrade"
 Cohesion: 0.25
 Nodes (8): broadcast(), computeAcceptKey(), decodeFrame(), encodeFrame(), handleMessage(), handleUpgrade(), isAllowedWebSocketOrigin(), touchActivity()
 
-### Community 296 - "DownloadJob"
-Cohesion: 0.16
-Nodes (3): _JobContext, DownloadJob, TestDownloadManagerDoDownload
-
-### Community 297 - "format_ascii_box"
-Cohesion: 0.13
-Nodes (10): ansi_ljust(), display_width(), format_ascii_box(), add_wrapped(), wrap_text(), format_markdown(), _mode_support_labels(), section_header() (+2 more)
+### Community 297 - "refresh_gpu_info"
+Cohesion: 0.25
+Nodes (3): refresh_gpu_info(), _clear_gpu_cache(), test_macos_skips_ctranslate2_probe()
 
 ### Community 298 - "_DeltaPublisher"
 Cohesion: 0.09
 Nodes (22): API Design Checklist, Authentication & Authorization, Documentation, Documentation, Error Handling, Filtering & Sorting, GraphQL-Specific Checks, HTTP Methods (+14 more)
 
 ### Community 305 - "groundcontrol_phonon_worker/server.py"
-Cohesion: 0.07
-Nodes (21): ErrorDetail, ErrorResponse, HelloRequest, HelloResponse, LoadRequest, LoadResponse, PolishRequest, PolishResponse (+13 more)
-
-### Community 321 - "groundcontrol_tinyasr_worker/__main__.py"
 Cohesion: 0.12
-Nodes (6): claim_protocol_streams(), configure_logging(), main(), make_tinyasr_loader(), load(), worker_version()
+Nodes (9): HelloResponse, LoadResponse, TranscribeResponse, _clear_mlx_allocator_cache(), _elapsed_ms(), _error_response(), _int_field(), _RequestError (+1 more)
+
+### Community 306 - "Review Focus"
+Cohesion: 0.25
+Nodes (7): Global Constraints, Instant Launch, Phonon 2.5 English and Pixel-Glass Brand Implementation Plan, Review Focus, Task 3: Harden paste and hotkey verification, Task 4: Build the pixel-glass brand and quiet glass UI, Task 5: Package, install and prove the real macOS flow, Task 6: Keep knowledge and documentation current
+
+### Community 321 - ".__init__"
+Cohesion: 0.14
+Nodes (6): configure_logging(), main(), worker_version(), _BrokenPipe, test_broken_response_pipe_exits_one(), test_default_worker_version_is_unknown()
 
 ### Community 327 - "renderBranding"
 Cohesion: 0.40
@@ -1756,16 +1736,16 @@ Cohesion: 0.09
 Nodes (20): ADR Format, Numbering, Optional sections, Template, What qualifies, When a decision changes, When to offer an ADR, GLOSSARY.md Format (+12 more)
 
 ### Community 331 - "lid/ffi.rs"
-Cohesion: 0.16
-Nodes (19): Handle, layout(), predict(), tinylid_alloc(), tinylid_dealloc(), tinylid_detect(), tinylid_free(), tinylid_language() (+11 more)
+Cohesion: 0.15
+Nodes (20): Handle, layout(), predict(), tinylid_alloc(), tinylid_dealloc(), tinylid_detect(), tinylid_free(), tinylid_language() (+12 more)
 
 ### Community 332 - "create_app"
 Cohesion: 0.09
 Nodes (22): Adaptive Reasoning Depth, Advanced Patterns, Best Practices, Caching Reasoning Patterns, Chain-of-Thought Prompting, Code Debugging, Common Pitfalls, Core Techniques (+14 more)
 
 ### Community 333 - "DatabaseManager"
-Cohesion: 0.04
-Nodes (35): DatabaseManager, _applied_versions(), _backup_database(), _discover_migrations(), _ensure_migrations_table(), _Migration, MigrationRunner, _validate_schema() (+27 more)
+Cohesion: 0.03
+Nodes (37): DatabaseManager, get_database_manager(), up(), up(), up(), up(), _applied_versions(), _backup_database() (+29 more)
 
 ### Community 335 - "useSEO.ts"
 Cohesion: 0.60
@@ -1780,8 +1760,8 @@ Cohesion: 0.09
 Nodes (22): Advanced Features, Basic Template Structure, Best Practices, Classification Template, Common Template Patterns, Conditional Templates, Content Generation, Conversation Template (+14 more)
 
 ### Community 342 - "History.test.tsx"
-Cohesion: 0.09
-Nodes (22): [0.1.0] - 2026-07-04, [1.1.0] - 2026-10-31, [1.2.0] - 2026-11-02, [1.3.0] - 2026-12-30, [1.3.1] - 2026-12-30, [1.3.2] - 2026-12-30, [1.3.3] - 2026-12-30, Added (+14 more)
+Cohesion: 0.08
+Nodes (23): [0.1.0] - 2026-07-04, [1.1.0] - 2026-10-31, [1.3.0] - 2026-12-30, [1.3.1] - 2026-12-30, [1.3.2] - 2026-12-30, [1.3.3] - 2026-12-30, [1.4.0] - 2026-12-31, Added (+15 more)
 
 ### Community 345 - "_FakeClock"
 Cohesion: 0.09
@@ -1795,13 +1775,9 @@ Nodes (4): _byte_pointer(), _decode_error(), TinyAsrNative, TinyAsrNativeError
 Cohesion: 0.09
 Nodes (21): 10. Status bar color doesn't match, 11. Right in Chrome, wrong on phone, 1. Hover state stuck after tap, 2. Gray/blue flash on tap, 3. Layout has the wrong height, 4. Page zooms into the input, 5. Tap feels laggy, 6. Pull-to-refresh hijacks scroll (+13 more)
 
-### Community 348 - "_fake_registry"
-Cohesion: 0.11
-Nodes (3): _Registration, KeyCombination, TestKeyCombinationToString
-
-### Community 349 - "LocalCorrectionService"
-Cohesion: 0.07
-Nodes (5): LocalCorrectionService, MlxCorrectionService, TestLocalCorrectionService, TestMlxCorrectionService, Task 5: Local correction runtime, settings and pipeline routing
+### Community 349 - "build_messages"
+Cohesion: 0.09
+Nodes (4): build_messages(), MlxCorrectionService, _model_file(), TestMlxCorrectionService
 
 ### Community 350 - "test_claim_protocol_streams_redirects_stdout"
 Cohesion: 0.10
@@ -1819,20 +1795,20 @@ Nodes (21): Contents, Coverage check, Dark mode, Design Systems from DESIGN.md, 
 Cohesion: 0.11
 Nodes (8): F32Ext, BINS, Fbank, FFT, LEN, Mel, mel_scale(), SHIFT
 
-### Community 354 - "Settings"
-Cohesion: 0.05
-Nodes (19): apple_foundation_status(), AppleFoundationStatusResponse, correction_status(), CorrectionProcessRequest, CorrectionProcessResponse, CorrectionStatusResponse, process_text(), _response_model() (+11 more)
+### Community 354 - ".__init__"
+Cohesion: 0.15
+Nodes (3): set_correction_runtime(), TestCorrectionRoutes, TestCorrectionRuntime
 
 ### Community 355 - "_make_repo"
-Cohesion: 0.06
-Nodes (25): DatabaseError, MigrationError, TranscriptPage, TranscriptRecord, TranscriptStats, export_transcripts(), ExportResult, _record_to_dict() (+17 more)
+Cohesion: 0.10
+Nodes (17): TranscriptStats, export_transcripts(), _history_app(), _make_page(), _make_record(), _make_repo(), TestExportTranscripts, TestHistoryDeleteManyRoute (+9 more)
 
 ### Community 356 - "_row_identities"
 Cohesion: 0.10
 Nodes (21): Architecture, Communication, Data Flow, Desktop Shell Build, Distribution Model, File Structure, Frontend Architecture, Installer Output (+13 more)
 
 ### Community 357 - "collections_abc"
-Cohesion: 0.11
+Cohesion: 0.12
 Nodes (21): VoiceAgentSettings, build_agent_messages(), max_tokens_for(), test_context_block_included_when_context_passed(), test_detailed_length_adds_no_reminder(), test_detailed_with_context_and_no_vision_note_ends_with_note(), test_empty_context_adds_no_block(), test_history_alternates_with_interrupted_note() (+13 more)
 
 ### Community 358 - "SettingsHolder"
@@ -1843,13 +1819,13 @@ Nodes (20): Adding a New Module, Adding a New Speech Engine, Before opening a PR
 Cohesion: 0.10
 Nodes (19): Browser Events Format, Cards (visual designs), Cleaning Up, CSS Classes Available, Design Tips, File Naming, How It Works, Mock elements (wireframe building blocks) (+11 more)
 
-### Community 360 - ".__init__"
-Cohesion: 0.13
-Nodes (9): main(), test_clause_boundary_preferred_over_word_boundary(), test_first_chunk_at_first_sentence_end_within_window(), test_first_chunk_emitted_before_target_is_reached(), test_flush_on_whitespace_only_returns_empty_list(), test_open_fence_holds_back_text_until_closed(), test_sentence_ending_inside_emphasis_is_a_boundary(), test_short_answer_is_only_emitted_at_flush() (+1 more)
+### Community 360 - "SentenceChunker"
+Cohesion: 0.18
+Nodes (7): SentenceChunker, test_flush_on_whitespace_only_returns_empty_list(), test_markup_only_chunk_is_dropped(), test_open_fence_holds_back_text_until_closed(), test_sentence_ending_inside_emphasis_is_a_boundary(), test_short_answer_is_only_emitted_at_flush(), test_trailing_backtick_run_held_back()
 
 ### Community 361 - "_speech.py"
-Cohesion: 0.18
-Nodes (7): detect_tinyasr_layout(), inspect_tinyasr_layout(), _select(), TinyAsrFile, TinyAsrLayout, _extract_gzip(), _materialize()
+Cohesion: 0.25
+Nodes (5): detect_tinyasr_layout(), inspect_tinyasr_layout(), _select(), TinyAsrFile, TinyAsrLayout
 
 ### Community 362 - "Security Policy"
 Cohesion: 0.33
@@ -1859,17 +1835,13 @@ Nodes (5): Privacy by design, Reporting a vulnerability, Scope, Security Policy,
 Cohesion: 0.10
 Nodes (18): Call-graph collapse, Candidate card, Cross-section (good for layered shallowness), Diagram patterns, Hand-built boxes-and-arrows (when Mermaid's layout fights you), Header, HTML Report Format, Mass diagram (good for "interface as wide as implementation") (+10 more)
 
-### Community 365 - "SentenceChunker"
-Cohesion: 0.16
-Nodes (3): _is_safe_cut(), SentenceChunker, test_flush_resets_code_flag()
-
 ### Community 366 - "TestMetricMath"
 Cohesion: 0.10
 Nodes (20): Chat & Messaging → [chat.md](./rules/chat.md), CLI, Component Docs, Examples, and Usage, Component Selection, Component Structure → [composition.md](./rules/composition.md), Critical Rules, Current Project Context, Design Systems from DESIGN.md (+12 more)
 
 ### Community 367 - "TestImeGuidance"
 Cohesion: 0.11
-Nodes (17): API Reference, Audio, Base URL, Connection, Downloads, Event Types (Client → Server), Event Types (Server → Client), History (+9 more)
+Nodes (18): API Reference, Audio, Base URL, Connection, Downloads, Event Types (Client → Server), Event Types (Server → Client), History (+10 more)
 
 ### Community 368 - "TestFixtureValidation"
 Cohesion: 0.11
@@ -1892,8 +1864,8 @@ Cohesion: 0.11
 Nodes (17): 1. Caching with Redis, 1. LangGraph Agents, 2. Async Batch Processing, 2. State Management, 3. Connection Pooling, 3. Memory Systems, 4. Document Processing, 5. Callbacks & Tracing (+9 more)
 
 ### Community 377 - "test_runtime_warmup.py"
-Cohesion: 0.10
-Nodes (10): IdleWarmupScheduler, RuntimeWarmupCoordinator, set_runtime_warmup(), test_idle_scheduler_default_interval_keeps_models_hot_every_three_minutes(), test_idle_scheduler_forces_warmup_and_skips_active_recording(), test_idle_scheduler_stops_cleanly(), test_resume_warmup_touches_loaded_speech_and_polish(), test_speech_warmup_never_loads_an_unloaded_model() (+2 more)
+Cohesion: 0.07
+Nodes (14): IdleWarmupScheduler, RuntimeWarmupCoordinator, set_runtime_warmup(), cuda_bin_dirs(), test_dev_cuda_bins_use_site_packages(), test_frozen_cuda_bins_use_meipass_not_venv(), test_missing_cuda_bins_and_non_windows_return_empty(), test_idle_scheduler_default_interval_keeps_models_hot_every_three_minutes() (+6 more)
 
 ### Community 378 - "test_tinyasr_worker.py"
 Cohesion: 0.31
@@ -1915,9 +1887,9 @@ Nodes (16): 1.1 Avoid Boolean Prop Proliferation, 1.2 Use Compound Components, 1
 Cohesion: 0.12
 Nodes (16): 5.10 Subscribe to Derived State, 5.11 Use Functional setState Updates, 5.12 Use Lazy State Initialization, 5.13 Use Transitions for Non-Urgent Updates, 5.14 Use useDeferredValue for Expensive Derived Renders, 5.15 Use useRef for Transient Values, 5.1 Calculate Derived State During Rendering, 5.2 Defer State Reads to Usage Point (+8 more)
 
-### Community 383 - "test_skill_script_paths.py"
-Cohesion: 0.38
-Nodes (3): resolve(), shipped_invocations(), SkillScriptPathsTest
+### Community 383 - "_venv_python"
+Cohesion: 0.40
+Nodes (3): _is_windows(), _venv_python(), test_venv_python_uses_bin_on_macos_and_posix()
 
 ### Community 384 - "Ground Control Code Signing Guide"
 Cohesion: 0.13
@@ -1983,10 +1955,6 @@ Nodes (13): Accessibility, Common Rules for Professional UI + Pre-Delivery Check
 Cohesion: 0.14
 Nodes (13): 10. Charts & Data (LOW), 1. Accessibility (CRITICAL), 2. Touch & Interaction (CRITICAL), 3. Performance (HIGH), 4. Style Selection (HIGH), 5. Layout & Responsive (HIGH), 6. Typography & Color (MEDIUM), 7. Animation (MEDIUM) (+5 more)
 
-### Community 400 - "start_mic_test"
-Cohesion: 0.14
-Nodes (6): discard_mic_test_audio(), _mic_test_chunk_callback(), MicTestAudioResponse, MicTestStatusResponse, start_mic_test(), stop_mic_test()
-
 ### Community 402 - "Executing Plans"
 Cohesion: 0.15
 Nodes (12): 1. Take the task, 2. Work the steps, 3. The completion contract, 4. Complete the task, Common Rationalizations, Executing Plans, Final Review, Finish (+4 more)
@@ -2030,6 +1998,10 @@ Nodes (12): 6.10 Use React DOM Resource Hints, 6.11 Use useTransition Over Manua
 ### Community 413 - "Writing Plans"
 Cohesion: 0.17
 Nodes (11): Execution Handoff, File Structure, Overview, Plan Document Header, Scope Check, Self-Review, Step Granularity, Task Right-Sizing (+3 more)
+
+### Community 415 - "Initial Setup"
+Cohesion: 0.40
+Nodes (5): 1. Clone and install frontend dependencies, 2. Set up the Python environment, 3. Verify Rust is installed, About Python Package Dependencies, Initial Setup
 
 ### Community 416 - "Apple Foundation Models vs Qwen2.5 for Ground Control Polish"
 Cohesion: 0.18
@@ -2167,13 +2139,17 @@ Nodes (8): Color roles, Elevation, Foundations, Motion and icons, Palette, Radiu
 Cohesion: 0.25
 Nodes (8): Buttons inside inputs use InputGroup + InputGroupAddon, Contents, Field validation and disabled states, FieldSet + FieldLegend for grouping related fields, Forms & Inputs, Forms use FieldGroup + Field, InputGroup requires InputGroupInput/InputGroupTextarea, Option sets (2–7 choices) use ToggleGroup
 
-### Community 452 - "lifespan"
-Cohesion: 0.09
-Nodes (15): _build_recording_controller(), _barge_in(), _warm_models_for_recording(), lifespan(), _on_record_press(), _on_record_release(), _on_vad_result(), _on_voice_agent_press() (+7 more)
+### Community 452 - "ExitReason"
+Cohesion: 0.50
+Nodes (4): ExitReason, HealthFailed, RestartRequested, Terminated
 
 ### Community 453 - "_appkit"
 Cohesion: 0.17
 Nodes (6): _appkit(), clear_clipboard_if_unchanged(), clipboard_sequence_number(), copy_text(), _pasteboard(), warm_up()
+
+### Community 454 - "test_vad_monitor.py"
+Cohesion: 0.12
+Nodes (8): _deliver(), _FakeClock, TestVadMonitorErrors, TestVadMonitorOnChunk, TestVadMonitorSampleRateChange, TestVadMonitorSourceSamplesNeeded, TestVadMonitorWorkerThread, on_result()
 
 ### Community 456 - "Performance Optimization"
 Cohesion: 0.29
@@ -2231,12 +2207,16 @@ Nodes (5): 1. Component Architecture (architecture), 2. State Management (state)
 Cohesion: 0.40
 Nodes (4): Build, Ground Control brand assets, Motion, Sources
 
-### Community 471 - "test_audio_devices.py"
-Cohesion: 0.11
-Nodes (12): _preferred_host_api(), _query_input_devices(), _query_output_devices(), _build_output(), _require_sounddevice(), _rescan_devices(), AudioError, AudioOutputDevice (+4 more)
+### Community 471 - "AudioDevice"
+Cohesion: 0.05
+Nodes (25): _preferred_host_api(), _query_input_devices(), _build_device(), _query_output_devices(), _build_output(), _require_sounddevice(), _rescan_devices(), resolve_sample_rate() (+17 more)
+
+### Community 472 - "AudioBuffer"
+Cohesion: 0.12
+Nodes (3): AudioBuffer, FakeCapture, FakeSession
 
 ### Community 473 - "pool.rs"
-Cohesion: 0.22
+Cohesion: 0.24
 Nodes (11): any(), CAP, clear(), give_i8(), lock(), MIN, Pool, POOL (+3 more)
 
 ### Community 475 - "UI Conventions"
@@ -2367,10 +2347,6 @@ Nodes (3): File-System Paths, Import Paths, Prefer Statically Analyzable Paths
 Cohesion: 0.22
 Nodes (7): abort(), ALLOCATOR, free(), HostAlloc, malloc(), MALLOC_ALIGN, panic()
 
-### Community 511 - "Building for Production"
-Cohesion: 0.50
-Nodes (4): Building for Production, Portable build, Step 1 - Build the Python sidecar binary, Step 2 - Build the full installer
-
 ### Community 512 - "Architecture"
 Cohesion: 0.67
 Nodes (3): Architecture, Module Boundary Rule, Process Model
@@ -2384,64 +2360,56 @@ Cohesion: 0.67
 Nodes (3): Dependency Injection, Python, TypeScript
 
 ### Community 515 - "datetime"
-Cohesion: 0.22
-Nodes (4): get_logs(), LogEntriesResponse, test_logs_merge_daily_files_and_filter_to_recent_hours(), test_logs_report_truncation()
+Cohesion: 0.15
+Nodes (5): _find_current_log(), get_logs(), LogEntriesResponse, test_logs_merge_daily_files_and_filter_to_recent_hours(), test_logs_report_truncation()
+
+### Community 521 - "SubprocessVoiceTransport"
+Cohesion: 0.09
+Nodes (12): SubprocessVoiceTransport, FakeProcess, _frames(), RecordingStdin, test_transport_corrupt_stream_still_reports_exit(), test_transport_delivers_frames_then_exit(), test_transport_is_alive_and_stop(), test_transport_requires_pipes() (+4 more)
 
 ### Community 601 - "tinyasr.h"
 Cohesion: 0.18
 Nodes (8): tinyasr_file, tinyasr_models, tinyasr_parallel_for, tinyasr_session, tinyasr_task, tinylid_parallel_for, tinylid_task, TinylidModel
 
-### Community 603 - "History.test.tsx"
-Cohesion: 0.22
-Nodes (7): fakeConnection, makePage(), mockUseMutation, mockUseQuery, mockUseQueryClient, setupQuery(), TranscriptRecord
-
-### Community 605 - "_memory.py"
-Cohesion: 0.24
-Nodes (3): AgentTurnRepository, _parse(), _utc_now()
-
 ### Community 606 - "Review Focus"
-Cohesion: 0.20
-Nodes (9): Global Constraints, Local Polish, Five-Bar Voice Meter and Settings Stability Plan, Review Focus, Task 1: Remove the Settings crash, Task 2: Five-bar voice meter and right-click overlay, Task 3: Research Detta, Gluon-2 and model candidates, Task 4: Add correction models to the on-demand catalog, Task 6: UI - separate Local Polish category and Detta-inspired glass (+1 more)
+Cohesion: 0.18
+Nodes (10): Global Constraints, Local Polish, Five-Bar Voice Meter and Settings Stability Plan, Review Focus, Task 1: Remove the Settings crash, Task 2: Five-bar voice meter and right-click overlay, Task 3: Research Detta, Gluon-2 and model candidates, Task 4: Add correction models to the on-demand catalog, Task 5: Local correction runtime, settings and pipeline routing (+2 more)
 
 ### Community 607 - "test_observability.py"
-Cohesion: 0.26
+Cohesion: 0.23
 Nodes (5): log_performance(), test_log_performance_includes_context_in_record(), test_log_performance_logs_at_debug(), test_log_performance_logs_on_exception(), test_log_performance_yields_control()
 
 ### Community 608 - "gemm.rs"
-Cohesion: 0.24
-Nodes (5): gemm_rows(), MB, MR, NR, Packed
-
-### Community 609 - "[1.4.0] - 2026-12-31"
-Cohesion: 0.40
-Nodes (5): [1.4.0] - 2026-12-31, Added, Fixed, Improved, Verification
-
-### Community 610 - "vad.rs"
-Cohesion: 0.33
-Nodes (6): CHUNK, Conv, CTX, H, im2col(), Vad
-
-### Community 612 - "test_markup_only_chunk_is_dropped"
 Cohesion: 0.25
-Nodes (3): test_chunks_emitted_counts_every_chunk_including_placeholder(), test_flush_on_empty_chunker_returns_empty_list(), test_markup_only_chunk_is_dropped()
+Nodes (6): gemm(), gemm_rows(), MB, MR, NR, Packed
+
+### Community 616 - "SounddeviceCaptureEngine"
+Cohesion: 0.06
+Nodes (8): _require_sounddevice(), SounddeviceCaptureEngine, callback(), _FakeClock, _make_engine(), TestCaptureEngineGain, TestCaptureEngineInitialState, TestStatusLogRateLimit
+
+### Community 631 - "api/models.py"
+Cohesion: 0.07
+Nodes (18): AudioDeviceInfo, AudioDeviceListResponse, AudioOutputDeviceInfo, AudioOutputDeviceListResponse, DetectedProvidersResponse, ExportFormat, HealthResponse, LLMGenerateRequest (+10 more)
 
 ## Knowledge Gaps
-- **64 isolated node(s):** `File`, `Int`, `Source<'a>`, `Bytes`, `File` (+59 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 6113 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **200 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **64 isolated node(s):** `RFC-6455`, `PackageDescription`, `Foundation`, `FoundationModels`, `groundcontrol` (+59 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 6132 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **188 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Architecture` connect `_row_identities` to `PhononEngine`, `voice_agent/_service.py`, `Ground Control on macOS`, `Process Architecture`?**
-  _High betweenness centrality (0.136) - this node is a cross-community bridge._
+- **Why does `Architecture` connect `_row_identities` to `PhononEngine`, `test_system_routes.py`, `Ground Control on macOS`, `Process Architecture`?**
+  _High betweenness centrality (0.146) - this node is a cross-community bridge._
 - **Are the 20 inferred relationships involving `SQLiteTranscriptRepository` (e.g. with `DatabaseManager` and `TranscriptCreateData`) actually correct?**
   _`SQLiteTranscriptRepository` has 20 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `File`, `Int`, `Source<'a>` to the rest of the system?**
+- **What connects `RFC-6455`, `PackageDescription`, `Foundation` to the rest of the system?**
   _64 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `search` be split into smaller, more focused modules?**
-  _Cohesion score 0.03327596098680436 - nodes in this community are weakly interconnected._
-- **Why does `WebSocketClient` connect `useConnectionStore` to `_row_identities`?**
-  _High betweenness centrality (0.126) - this node is a cross-community bridge._
+  _Cohesion score 0.031578947368421054 - nodes in this community are weakly interconnected._
+- **Why does `WebSocketClient` connect `useConnectionStore` to `OverlayIndicator.test.tsx`, `_row_identities`?**
+  _High betweenness centrality (0.136) - this node is a cross-community bridge._
 - **Should `VoiceAgent.test.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.01965552178318136 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.015828677839851025 - nodes in this community are weakly interconnected._
 - **Why does `Frontend Architecture` connect `_row_identities` to `useConnectionStore`?**
-  _High betweenness centrality (0.126) - this node is a cross-community bridge._
+  _High betweenness centrality (0.136) - this node is a cross-community bridge._

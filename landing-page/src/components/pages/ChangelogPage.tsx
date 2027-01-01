@@ -14,6 +14,20 @@ interface Release {
 
 const RELEASES: readonly Release[] = [
   {
+    version: "1.8.1",
+    date: "January 2, 2027",
+    title: "Connected means connected",
+    summary:
+      "OpenCode Go verifies keys and selected models before enabling, and onboarding presents every speech provider in one clear list.",
+    changes: [
+      "OpenCode Go now requires an API key and a live-catalog model before fetching models, saving credentials or enabling the provider.",
+      "Saving credentials runs the real connection check and reports authentication failures immediately instead of claiming success.",
+      "OpenAI-compatible and Azure providers now reject invalid credentials instead of showing Connected.",
+      "Onboarding keeps Phonon 2.5 English as the only automatic download while showing Fermion Research, Telegram TinyASR and OpenAI Whisper models with provider logos.",
+    ],
+    tags: ["Providers", "OpenCode Go", "Onboarding", "Reliability"],
+  },
+  {
     version: "1.8.0",
     date: "January 1, 2027",
     title: "TinyASR arrives with a faster model shelf",

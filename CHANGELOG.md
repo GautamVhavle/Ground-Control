@@ -6,6 +6,28 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [1.8.1] - 2027-01-02
+
+### Fixed
+
+- **Truthful AI provider connections.** Saving OpenCode Go credentials without an API key could still show a success notification, while the public model catalog loaded without authentication. The provider then looked usable even though every request returned `401 Unauthorized`. OpenCode Go now requires a trimmed API key and a selected live-catalog model, validates the key through the authenticated usage endpoint, and checks that the selected model exists before marking the connection ready.
+- **Save and connect verification.** Saving credentials now runs the real provider connection check. The app reports `Provider connected` only after that check succeeds, or shows the exact authentication error when it fails. The enable switch stays locked until the provider is connected, and models cannot be fetched for OpenCode Go without a key.
+- **Authentication failures are real failures.** Generic OpenAI-compatible and Azure providers no longer treat `401` or `403` responses as a successful connection. Generation errors also name authentication failure clearly instead of only showing a raw `401 Unauthorized`.
+- **No unauthenticated OpenCode Go requests.** Every OpenCode Go request now requires both the API key and selected model, trims surrounding whitespace, sends the current Ground Control version in its User-Agent, and never sends a request when either value is missing.
+
+### Changed
+
+- **Provider-grouped onboarding model list.** The speech model step keeps Phonon 2.5 English as the default and the only model downloaded automatically. Fermion Research, Telegram TinyASR and OpenAI Whisper now appear as organized provider groups with their logos, languages, sizes and download status. TinyASR previews six featured packs with a control to reveal all 37.
+- **Cleaner onboarding hierarchy.** The default model gets a single focused card, other models use compact two-column rows, and the list uses the full onboarding width without nested scrollbars or horizontal overflow.
+
+### Verified
+
+- The live OpenCode Go usage endpoint rejected an invalid test key, and the public model fetch route returned `401` with the actionable key message instead of returning an unauthenticated catalog.
+- Backend unit and integration suite: 2,407 passed, 4 skipped. Desktop suite: 831 passed. Playwright browser suite: 63 passed. Landing suite: 60 passed. Rust suite: 55 passed.
+- The redesigned onboarding model step was visually checked at 1200 by 900 with Fermion Research, Telegram TinyASR and OpenAI Whisper visible, provider logos rendered and zero horizontal overflow.
+
+---
+
 ## [1.8.0] - 2027-01-01
 
 ### Added
@@ -458,7 +480,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [0.1.0] - 2026-07-04
 
-[Unreleased]: https://github.com/GautamVhavle/Ground-Control/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/GautamVhavle/Ground-Control/compare/v1.8.1...HEAD
+[1.8.1]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.8.1
 [1.8.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.8.0
 [1.7.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.7.0
 [1.6.0]: https://github.com/GautamVhavle/Ground-Control/releases/tag/v1.6.0

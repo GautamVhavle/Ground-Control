@@ -8,13 +8,15 @@ import json
 import httpx
 import pytest
 
+from groundcontrol import __version__
 from groundcontrol.llm._http_providers import (
     AnthropicProvider,
+    AzureOpenAIProvider,
     OpenAICompatibleProvider,
     OpenCodeGoProvider,
     _openai_api_root,
 )
-from groundcontrol.llm._types import ChatMessage
+from groundcontrol.llm._types import ChatMessage, LLMError
 
 
 @pytest.mark.unit
@@ -45,6 +47,11 @@ def test_opencode_go_usage_chat_headers_and_endpoints() -> None:
         requests.append(request)
         if request.url.path.endswith("/usage"):
             return httpx.Response(200, json={"usage": {}})
+        if request.url.path.endswith("/models"):
+            return httpx.Response(
+                200,
+                json={"data": [{"id": "glm-5", "type": "chat", "name": "GLM 5"}]},
+            )
         return httpx.Response(
             200,
             json={"choices": [{"message": {"content": "ready"}}]},
@@ -54,15 +61,113 @@ def test_opencode_go_usage_chat_headers_and_endpoints() -> None:
     provider.initialize()
     assert provider.generate("hello") == "ready"
 
-    usage, chat = requests
+    usage, catalog, chat = requests
     assert str(usage.url) == "https://opencode.ai/inference/go/v1/usage"
+    assert str(catalog.url) == "https://opencode.ai/inference/go/v1/models"
     assert str(chat.url) == "https://opencode.ai/inference/go/openai/v1/chat/completions"
     assert usage.headers["authorization"] == "Bearer go-secret"
-    assert usage.headers["user-agent"] == "GroundControl/1.2.0"
+    assert usage.headers["user-agent"] == f"GroundControl/{__version__}"
+    assert catalog.headers["authorization"] == "Bearer go-secret"
     assert usage.headers["x-opencode-session"] == chat.headers["x-opencode-session"]
     assert chat.headers["x-opencode-session"]
     payload = json.loads(chat.content)
     assert payload["model"] == "glm-5"
+
+
+@pytest.mark.unit
+def test_opencode_go_requires_key_model_and_live_catalog_membership() -> None:
+    requests: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        if request.url.path.endswith("/usage"):
+            return httpx.Response(200, json={"usage": {}})
+        return httpx.Response(
+            200,
+            json={"data": [{"id": "glm-5", "type": "chat", "name": "GLM 5"}]},
+        )
+
+    missing_key = OpenCodeGoProvider("", "glm-5", transport=httpx.MockTransport(respond))
+    with pytest.raises(LLMError, match="enter your Go API key"):
+        missing_key.initialize()
+
+    missing_model = OpenCodeGoProvider("go-secret", "", transport=httpx.MockTransport(respond))
+    with pytest.raises(LLMError, match="choose a model"):
+        missing_model.initialize()
+    assert requests == []
+
+    wrong_model = OpenCodeGoProvider(
+        " go-secret ", "not-in-catalog", transport=httpx.MockTransport(respond)
+    )
+    with pytest.raises(LLMError, match="not available for chat"):
+        wrong_model.initialize()
+    assert len(requests) == 2
+    assert requests[0].headers["authorization"] == "Bearer go-secret"
+
+
+@pytest.mark.unit
+def test_opencode_go_rejects_bad_key_during_connection_check() -> None:
+    provider = OpenCodeGoProvider(
+        "bad-key",
+        "glm-5",
+        transport=httpx.MockTransport(lambda _request: httpx.Response(401, json={"error": "bad"})),
+    )
+    with pytest.raises(LLMError, match="rejected the API key"):
+        provider.initialize()
+    assert provider._reachable is False
+    assert provider._client is None
+
+
+@pytest.mark.unit
+def test_opencode_go_generate_guards_missing_key_and_model_before_network() -> None:
+    requests: list[httpx.Request] = []
+    transport = httpx.MockTransport(lambda request: requests.append(request) or httpx.Response(500))
+
+    with pytest.raises(LLMError, match="enter your Go API key"):
+        OpenCodeGoProvider("", "glm-5", transport=transport).generate("hello")
+    with pytest.raises(LLMError, match="choose a model"):
+        OpenCodeGoProvider("go-secret", "", transport=transport).generate("hello")
+    assert requests == []
+
+
+@pytest.mark.unit
+def test_openai_compatible_connection_check_rejects_unauthorized_key() -> None:
+    provider = OpenAICompatibleProvider(
+        "https://api.example.test/v1",
+        "model",
+        api_key="bad-key",
+        transport=httpx.MockTransport(lambda _request: httpx.Response(401, json={"error": "bad"})),
+    )
+    with pytest.raises(LLMError, match="authentication failed"):
+        provider.initialize()
+    assert provider._reachable is False
+    assert provider._client is None
+
+
+@pytest.mark.unit
+def test_azure_connection_check_rejects_unauthorized_key() -> None:
+    provider = AzureOpenAIProvider(
+        endpoint="https://example.openai.azure.com",
+        api_key="bad-key",
+        deployment_name="deployment",
+        transport=httpx.MockTransport(lambda _request: httpx.Response(401, json={"error": "bad"})),
+    )
+    with pytest.raises(LLMError, match="authentication failed"):
+        provider.initialize()
+    assert provider._reachable is False
+    assert provider._client is None
+
+
+@pytest.mark.unit
+def test_openai_compatible_generation_reports_auth_failure_clearly() -> None:
+    provider = OpenAICompatibleProvider(
+        "https://api.example.test/v1",
+        "model",
+        api_key="bad-key",
+        transport=httpx.MockTransport(lambda _request: httpx.Response(401, json={"error": "bad"})),
+    )
+    with pytest.raises(LLMError, match="authentication failed"):
+        provider.generate("hello")
 
 
 @pytest.mark.unit
@@ -164,16 +269,16 @@ def test_provider_models_route_fetches_and_filters_opencode_catalog(
     calls: list[tuple[str, dict[str, str]]] = []
 
     class FakeResponse:
+        status_code = 200
+
+        def __init__(self, body: dict[str, object]) -> None:
+            self._body = body
+
         def raise_for_status(self) -> None:
             return None
 
         def json(self) -> dict[str, object]:
-            return {
-                "data": [
-                    {"id": "glm-5", "name": "GLM 5", "type": "chat", "description": "General"},
-                    {"id": "embed-1", "name": "Embed", "type": "embedding"},
-                ]
-            }
+            return self._body
 
     class FakeClient:
         def __init__(self, **_kwargs: object) -> None:
@@ -187,12 +292,87 @@ def test_provider_models_route_fetches_and_filters_opencode_catalog(
 
         async def get(self, url: str, headers: dict[str, str] | None = None) -> FakeResponse:
             calls.append((url, headers or {}))
-            return FakeResponse()
+            if url.endswith("/usage"):
+                return FakeResponse({"usage": {}})
+            return FakeResponse(
+                {
+                    "data": [
+                        {
+                            "id": "glm-5",
+                            "name": "GLM 5",
+                            "type": "chat",
+                            "description": "General",
+                        },
+                        {"id": "embed-1", "name": "Embed", "type": "embedding"},
+                    ]
+                }
+            )
 
     monkeypatch.setattr(httpx, "AsyncClient", FakeClient)
     response = asyncio.run(
-        llm_routes.list_provider_models(llm_routes.ProviderModelsRequest(provider_id="opencode_go"))
+        llm_routes.list_provider_models(
+            llm_routes.ProviderModelsRequest(provider_id="opencode_go", api_key="go-secret")
+        )
     )
-    assert calls[0][0] == "https://opencode.ai/inference/go/v1/models"
-    assert calls[0][1]["User-Agent"] == "GroundControl/1.2.0"
+    assert calls[0][0] == "https://opencode.ai/inference/go/v1/usage"
+    assert calls[0][1]["Authorization"] == "Bearer go-secret"
+    assert calls[0][1]["User-Agent"] == f"GroundControl/{__version__}"
+    assert calls[1][0] == "https://opencode.ai/inference/go/v1/models"
     assert [model.id for model in response.models] == ["glm-5"]
+
+
+@pytest.mark.unit
+def test_provider_models_route_requires_opencode_key() -> None:
+    from fastapi import HTTPException
+
+    import groundcontrol.api.routes.llm as llm_routes
+
+    with pytest.raises(HTTPException) as exc_info:
+        asyncio.run(
+            llm_routes.list_provider_models(
+                llm_routes.ProviderModelsRequest(provider_id="opencode_go")
+            )
+        )
+    assert exc_info.value.status_code == 400
+    assert "API key" in str(exc_info.value.detail)
+
+
+@pytest.mark.unit
+def test_provider_models_route_rejects_invalid_opencode_key(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from fastapi import HTTPException
+
+    import groundcontrol.api.routes.llm as llm_routes
+
+    class UnauthorizedResponse:
+        status_code = 401
+
+        def raise_for_status(self) -> None:
+            raise AssertionError("401 should be handled before raise_for_status")
+
+    class FakeClient:
+        def __init__(self, **_kwargs: object) -> None:
+            pass
+
+        async def __aenter__(self) -> FakeClient:
+            return self
+
+        async def __aexit__(self, *_args: object) -> None:
+            return None
+
+        async def get(
+            self, _url: str, headers: dict[str, str] | None = None
+        ) -> UnauthorizedResponse:
+            _ = headers
+            return UnauthorizedResponse()
+
+    monkeypatch.setattr(httpx, "AsyncClient", FakeClient)
+    with pytest.raises(HTTPException) as exc_info:
+        asyncio.run(
+            llm_routes.list_provider_models(
+                llm_routes.ProviderModelsRequest(provider_id="opencode_go", api_key="bad")
+            )
+        )
+    assert exc_info.value.status_code == 401
+    assert "rejected" in str(exc_info.value.detail)
