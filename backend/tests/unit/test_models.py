@@ -19,6 +19,7 @@ from groundcontrol.models._catalog import (
     SPEECH_CATALOG,
     get_catalog_entry,
 )
+from groundcontrol.models._tinyasr_catalog import tinyasr_catalog_summary, tinyasr_pack_languages
 from groundcontrol.models._types import ModelError, ModelInfo, ModelType
 
 # ---------------------------------------------------------------------------
@@ -219,10 +220,11 @@ class TestDefaultModelRegistrySeed:
         speech = [
             entry
             for entry in SPEECH_CATALOG
-            if entry.id != KOKORO_MODEL_ID and entry.model_type.value in {"phonon", "whisper"}
+            if entry.id != KOKORO_MODEL_ID
+            and entry.model_type.value in {"phonon", "whisper", "tinyasr"}
         ]
-        assert len(speech) == 14
-        assert {entry.engine for entry in speech} == {"phonon", "whisper"}
+        assert len(speech) == 51
+        assert {entry.engine for entry in speech} == {"phonon", "whisper", "tinyasr"}
         assert [entry.id for entry in speech if entry.engine == "phonon"] == [
             "phonon-2.5-en",
             "phonon-2",
@@ -238,6 +240,7 @@ class TestDefaultModelRegistrySeed:
                 pinned_sizes.extend(size for _name, size in entry.file_sizes)
             assert sum(pinned_sizes) == entry.size_bytes, entry.id
             assert entry.repo_url.startswith("https://huggingface.co/"), entry.id
+
             assert entry.required_files, entry.id
             assert all(len(sha) == 64 for _name, sha in entry.file_sha256), entry.id
             for file in entry.files:
@@ -254,6 +257,40 @@ class TestDefaultModelRegistrySeed:
         turbo = get_catalog_entry("whisper-large-v3-turbo")
         assert turbo is not None and "vocabulary.json" in turbo.required_files
         assert "recommended" in turbo.tags
+
+    def test_tinyasr_catalog_matches_pinned_upstream_manifest(self) -> None:
+        summary = tinyasr_catalog_summary()
+        assert summary["packs"] == 37
+        assert summary["codes"] == 94
+        assert set(summary["helpers"]) == {
+            "silero_vad.onnx.gz",
+            "tinylid.bin.gz",
+            "tinypar.tpar.gz",
+        }
+        entries = [entry for entry in SPEECH_CATALOG if entry.engine == "tinyasr"]
+        assert len(entries) == 37
+        assert all(entry.model_type == ModelType.TINYASR for entry in entries)
+        assert all(entry.platforms == ("darwin",) for entry in entries)
+        assert all(entry.requires_worker == "tinyasr" for entry in entries)
+        assert all(len(entry.files) == 4 for entry in entries)
+        assert all(
+            "/resolve/688bb321efd4609a4ff1378647faba0a6ce4e48e/models/" in file.url
+            for entry in entries
+            for file in entry.files
+        )
+        assert all(len(file.sha256) == 64 for entry in entries for file in entry.files)
+        flagship = get_catalog_entry("tinyasr-en-ru-uk")
+        assert flagship is not None
+        assert flagship.languages == ("en", "ru", "uk")
+        assert flagship.required_files == (
+            "en-ru-uk.tzf.gz",
+            "silero_vad.onnx.gz",
+            "tinylid.bin.gz",
+            "tinypar.tpar.gz",
+        )
+        assert get_catalog_entry("tinyasr-en-fa") is None
+        assert tinyasr_pack_languages("en-ru-uk.tzf.gz") == ("en", "ru", "uk")
+        assert tinyasr_pack_languages("custom-pack.tzf") is None
 
     def test_list_models_sorted_by_name(self, tmp_path: Path) -> None:
         registry = _make_registry(tmp_path / "models")

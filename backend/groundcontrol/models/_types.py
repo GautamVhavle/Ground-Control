@@ -42,6 +42,7 @@ class ModelType(StrEnum):
 
     WHISPER = "whisper"
     PHONON = "phonon"
+    TINYASR = "tinyasr"
     VOICE = "voice"
     CORRECTION = "correction"
     GGUF = "gguf"
@@ -53,6 +54,9 @@ ENGINE_WHISPER: Final[str] = ModelType.WHISPER.value
 
 ENGINE_PHONON: Final[str] = ModelType.PHONON.value
 """Engine identifier for Phonon-2 models."""
+
+ENGINE_TINYASR: Final[str] = ModelType.TINYASR.value
+"""Engine identifier for Telegram TinyASR INT4 packs."""
 
 ENGINE_VOICE: Final[str] = ModelType.VOICE.value
 """Engine identifier for the Kokoro text-to-speech model."""
